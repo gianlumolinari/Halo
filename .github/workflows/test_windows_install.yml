@@ -1,0 +1,24 @@
+name: test-windows-install
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-clean-install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke-test Windows installer under path with spaces
+        shell: pwsh
+        run: |
+          $target = "C:\Halo Test Dir"
+          Copy-Item -Path . -Destination $target -Recurse -Force
+          & powershell -ExecutionPolicy Bypass -File "$target\install_windows.ps1" -EnvName halo-smoke -InstallDir $target
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:HALO_NO_WINDOW_STATE = "1"
+          # start it the way the shortcut does: the second line of Halo.bat activates the environment
+          if (-not (Test-Path "$target\Halo.bat")) { throw "Halo.bat is missing" }
+          $activate = (Get-Content "$target\Halo.bat")[1]
+          $check = 'python -c "import sys; from halo.gui import app; sys.exit(app.self_check())"'
+          Set-Content -Path "$target\check.bat" -Value @("@echo off", $activate, $check, "exit /b %ERRORLEVEL%") -Encoding ASCII
+          & "$target\check.bat"
+          if ($LASTEXITCODE) { throw "the installed application failed its self-check (exit code $LASTEXITCODE)" }

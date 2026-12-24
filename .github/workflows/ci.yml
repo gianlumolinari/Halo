@@ -1,0 +1,71 @@
+name: ci
+# GitHub often has no Mac free and then cancels the job, which marks the whole run as failed. The Mac is therefore tested on request:
+#   gh workflow run ci -f os='["macos-latest"]'
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Runners, as a JSON list
+        default: '["macos-latest"]'
+      command:
+        description: A command to run instead of the tests, for example pytest tests/test_mga.py --durations=9
+        default: ""
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          create-args: pykep=2.6 ruff    # pykep: the independent Lambert and flyby solutions of tests/test_mga.py
+          cache-environment: true
+      - name: Cache SPICE kernels
+        id: cache-kernels
+        uses: actions/cache@v4
+        with:
+          path: kernels
+          key: spice-kernels-naif0012-pck00011-de440s
+      - name: SPICE kernels
+        if: steps.cache-kernels.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p kernels
+          cd kernels
+          curl -sSfLO https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls
+          curl -sSfLO https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc
+          curl -sSfLO https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp
+      - name: Build (gfortran + meson-python)
+        run: pip install --no-build-isolation -e . -Cbuild-dir=build
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          HALO_NO_WINDOW_STATE: "1"
+          COMMAND: ${{ inputs.command }}
+        # In groups, each its own process: the windows of the tests stay in memory, and a change of theme restyles all of them,
+        # which took Windows an hour when all the tests ran in one process.
+        run: |
+          if [ -n "$COMMAND" ]; then eval "$COMMAND"; exit; fi
+          failed=0
+          for g in a-f g h-o p-r s-z; do
+            echo "tests/test_[$g]*.py"
+            pytest -q -m "not slow and not network" --durations=5 -o faulthandler_timeout=600 tests/test_[$g]*.py || failed=1
+          done
+          exit $failed
+      - name: Fortran debug build check
+        if: runner.os == 'Linux'
+        run: |
+          meson setup build-dbg --buildtype=debug -Dopenmp=false \
+            "-Dfortran_args=['-Wall','-Wextra','-fcheck=all','-ffpe-trap=invalid,zero,overflow','-finit-real=snan']"
+          ninja -C build-dbg
+      - name: Lint (ruff)
+        run: |
+          if command -v ruff >/dev/null 2>&1; then
+            ruff check --select E9,F63,F7,F82 src tests tools
+          fi

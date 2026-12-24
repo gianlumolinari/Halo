@@ -1,0 +1,60 @@
+# Sources
+
+The works Halo's methods and checks come from. Each page of the application lists its own under Theory and Checks.
+
+**Orbits and transfers**
+
+- Curtis, H. D. *Orbital Mechanics for Engineering Students*, 3rd ed., Butterworth-Heinemann, 2014.
+- Vallado, D. A. *Fundamentals of Astrodynamics and Applications*, Microcosm Press.
+- Izzo, D. Revisiting Lambert's problem. *Celestial Mechanics and Dynamical Astronomy* 121, 1–15, 2015.
+- Sims, J. A., Flanagan, S. N. Preliminary design of low-thrust interplanetary missions. AAS 99-338, 1999.
+
+**Three-body problem**
+
+- Szebehely, V. *Theory of Orbits: The Restricted Problem of Three Bodies*. Academic Press, 1967.
+- Broucke, R. A. *Periodic Orbits in the Restricted Three-Body Problem with Earth–Moon Masses*. JPL Technical Report 32-1168, 1968.
+- Howell, K. C. Three-dimensional, periodic, "halo" orbits. *Celestial Mechanics* 32, 53–71, 1984.
+- Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics. *Chaos* 10, 427–469, 2000.
+- Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. *Dynamical Systems, the Three-Body Problem and Space Mission Design*. Marsden Books.
+- Zimovan-Spreen, E. M., Howell, K. C., Davis, D. C. Near rectilinear halo orbits and nearby higher-period dynamical structures: orbital stability and resonance properties. *Celestial Mechanics and Dynamical Astronomy* 132, 28, 2020.
+- Ross, S. D., Roberts-Tsoukkas, M. Stable low-energy prograde Earth–Moon cycler orbits. AAS 25-621, 2025.
+- Parker, J. S., Anderson, R. L. *Low-Energy Lunar Trajectory Design*. JPL Deep Space Communications and Navigation Series, 2013.
+- Gómez, G., Llibre, J., Martínez, R., Simó, C. *Dynamics and Mission Design Near Libration Points*, Vol. I. World Scientific, 2001.
+- Howell, K. C., Barden, B. T., Lo, M. W. Application of dynamical systems theory to trajectory design for a libration point mission. *Journal of the Astronautical Sciences* 45(2), 161–178, 1997.
+- Muralidharan, V. *Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design*. PhD thesis, Purdue University, 2021.
+- Ueda, S. Temporal deep unrolling-based global search for Earth-Moon L2 NRHO transfer trajectories. IAC-26-C1.7.1, 2026.
+- JPL Three-Body Periodic Orbit Catalog, <https://ssd.jpl.nasa.gov/tools/periodic_orbits.html>.
+
+**Moon tours**
+
+- Campagnola, S., Russell, R. P. Endgame problem part 1: V-infinity-leveraging technique and the leveraging graph. *Journal of Guidance, Control, and Dynamics* 33, 463–475, 2010.
+- Campagnola, S., Russell, R. P. Endgame problem part 2: multibody technique and the Tisserand–Poincaré graph. *Journal of Guidance, Control, and Dynamics* 33, 476–486, 2010.
+
+**Ephemerides and software**
+
+- CCSDS 502.0-B, *Orbit Data Messages*, for the files read and written.
+- NAIF SPICE toolkit and kernels, JPL Horizons, JPL Small-Body Database, ESA SPICE Service.
+- NASA GMAT, ESA GODOT, REBOUND, pykep and heyoka, for comparison only; Halo does not need them.
+- Rein, H., Liu, S.-F. REBOUND: an open-source multi-purpose N-body code for collisional dynamics. *Astronomy and Astrophysics* 537, A128, 2012.
+
+**Numerical methods**
+
+- Hairer, E., Lubich, C., Wanner, G. *Geometric Numerical Integration*, 2nd ed., Springer, 2006.
+- Yoshida, H. Construction of higher order symplectic integrators. *Physics Letters A* 150, 262–268, 1990.
+- Wisdom, J., Holman, M. Symplectic maps for the N-body problem. *Astronomical Journal* 102, 1528–1538, 1991.
+- Stoer, J., Bulirsch, R. *Introduction to Numerical Analysis*, Springer.
+- Hénon, M. Numerical exploration of the restricted problem. V. Hill's case: periodic orbits and their stability. *Astronomy and Astrophysics* 1, 223–238, 1969.
+- Ross, S. D., Scheeres, D. J. Multiple gravity assists, capture, and escape in the restricted three-body problem. *SIAM Journal on Applied Dynamical Systems* 6(3), 576–596, 2007.
+- Nocedal, J., Wright, S. J. *Numerical Optimization*, 2nd ed., Springer, 2006.
+- Storn, R., Price, K. Differential evolution: a simple and efficient heuristic for global optimization over continuous spaces. *Journal of Global Optimization* 11, 341–359, 1997.
+- Wales, D. J., Doye, J. P. K. Global optimization by basin-hopping and the lowest energy structures of Lennard-Jones clusters containing up to 110 atoms. *Journal of Physical Chemistry A* 101, 5111–5116, 1997.
+- Addis, B., Cassioli, A., Locatelli, M., Schoen, F. A global optimization method for the design of space trajectories. *Computational Optimization and Applications* 48, 635–652, 2011.
+- European Space Agency, Advanced Concepts Team. Global Trajectory Optimisation Problems: Cassini1 and Cassini2.
+- Capitaine, N., Wallace, P. T., Chapront, J. Expressions for IAU 2000 precession quantities. *Astronomy and Astrophysics* 412, 567–586, 2003.
+- McCarthy, D. D., Luzum, B. J. An abridged model of the precession–nutation of the celestial pole. *Celestial Mechanics and Dynamical Astronomy* 85, 37–49, 2003.
+- Petit, G., Luzum, B. (eds.) *IERS Conventions (2010)*, IERS Technical Note 36.
+- European Space Agency (ESOC). GODOT tutorials: burn epoch and delta-v trade.
+- Gómez, G., Mondelo, J. M. The dynamics around the collinear equilibrium points of the RTBP. *Physica D* 157, 283–321, 2001.
+- Olikara, Z. P., Scheeres, D. J. Numerical method for computing quasi-periodic orbits and their stability in the restricted three-body problem. *Advances in the Astronautical Sciences* 145, 911–930, 2012.
+
+The payload figures of the rockets have their source next to each entry, in the application and in `halo.launch_vehicles`.

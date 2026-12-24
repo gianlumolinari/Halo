@@ -1,0 +1,13 @@
+{
+  "source": "R. A. Broucke, Periodic Orbits in the Restricted Three-Body Problem With Earth-Moon Masses, JPL Technical Report 32-1168 (1968)",
+  "place": "Sec. V.A (motion close to L1), Table 1 (family G) and Table 8 (family C): number, x0, ydot0, half period, k",
+  "convention": "Earth at -mu, Moon at 1 - mu; E = -C/2 with the Jacobi constant C of Halo; k = trace of the planar monodromy matrix minus 2, stable for |k| < 2",
+  "mu_text": 0.012155099,
+  "mu_tables": 0.012155092,
+  "L1": {"x": 0.836892919, "alpha": 2.93211180, "beta": 2.33442108, "period": 2.69153896, "axis_ratio": 3.58655032},
+  "orbits": {
+    "L1 orbit, no. 17": [0.758727924, 0.507149178, 2.303944467, 234.86048],
+    "L1 orbit, no. 30": [0.700000053, 0.638373705, 2.919180452, 122.20746],
+    "Family C orbit, no. 116": [0.960000022, -2.282360917, 3.953380345, -7.38388]
+  }
+}

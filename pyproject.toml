@@ -1,0 +1,46 @@
+[build-system]
+build-backend = "mesonpy"
+requires = ["meson-python>=0.15", "meson>=1.1", "ninja", "numpy>=1.26"]
+
+[project]
+name = "halo"
+version = "0.11.1"
+description = "Trajectory design and three-body dynamics: desktop application and library"
+readme = "README.md"
+license = { text = "BSD-3-Clause" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "spiceypy>=6",
+    "h5py>=3",
+    "requests>=2.28",
+    "requests-cache>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/gianlumolinari/Halo"
+Repository = "https://github.com/gianlumolinari/Halo"
+
+[project.scripts]
+halo = "halo.cli:main"
+
+[project.gui-scripts]
+halo-gui = "halo.gui.__main__:main"
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.5", "pyqtgraph>=0.13.4", "PyOpenGL>=3.1", "pillow>=10", "matplotlib>=3.8", "contourpy>=1.2"]
+opt = ["cyipopt>=1.4"]
+test = ["pytest>=7", "hypothesis>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests/data"]
+markers = [
+    "slow: long-running validation cases",
+    "network: needs the JPL APIs (cached after the first run)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

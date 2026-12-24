@@ -1,0 +1,652 @@
+"""Halo's results against published numbers.
+
+    from halo import checks
+    for r in checks.run("ross_2025"): print(r)
+
+Each check computes the quantity again with Halo and returns rows with the
+published value, Halo's value and the difference. The app shows them on the
+page they belong to (Checks); `tests/test_checks.py` asserts the tolerances.
+"""
+from __future__ import annotations
+
+import json
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from . import constants as C
+
+DATA = Path(__file__).resolve().parent / "data"
+DAY = 86400.0
+
+
+@dataclass
+class Row:
+    quantity: str
+    published: float
+    halo: float
+    unit: str = ""
+    digits: int = 4                       # decimals shown: those of the published number
+    tol: float | None = None              # largest difference expected
+    note: str = ""
+    known: bool = False                   # a difference larger than allowed that the text of the check names
+
+    @property
+    def difference(self) -> float:
+        return self.halo - self.published
+
+    @property
+    def ok(self) -> bool | None:
+        return None if self.tol is None else abs(self.difference) <= self.tol
+
+
+@dataclass
+class Check:
+    key: str
+    page: str                             # class name of the page it belongs to
+    title: str
+    source: str                           # full reference
+    what: str                             # what is computed, and any difference in the inputs; formulas in $LaTeX$
+    fn: object = field(repr=False, default=None)
+
+
+CHECKS: dict[str, Check] = {}
+
+
+def check(key, page, title, source, what):
+    def deco(fn):
+        CHECKS[key] = Check(key, page, title, source, what, fn)
+        return fn
+    return deco
+
+
+def run(key) -> list[Row]:
+    return CHECKS[key].fn()
+
+
+def for_page(page) -> list[Check]:
+    return [c for c in CHECKS.values() if c.page == page]
+
+
+# ------------------------------------------------------------------ one orbit about one body
+@check("curtis_j2", "OrbitBasicsPage", "Drift of an orbit due to J₂",
+       "Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Examples 4.8 and 4.9",
+       "Node and perigee drift of a 280 × 400 km orbit at 51.43°, and the inclination of a Sun-synchronous circular "
+       "orbit with a period of 100 min. The constants of the book are used.")
+def _curtis_j2():
+    from . import orbit as O
+    b = O.Body.get("EARTH", 0.0)
+    b.mu, b.R, b.J2 = 398600.0, 6378.0, 1.08263e-3
+    for a in ("J3", "J4"):
+        if hasattr(b, a):
+            setattr(b, a, 0.0)
+    rp, ra = 6658.0, 6778.0
+    d = O.secular_rates((rp + ra) / 2, (ra - rp) / (ra + rp), np.radians(51.43), b)
+    a = (398600.0 * (6000.0 / (2 * np.pi)) ** 2) ** (1 / 3)
+    n = np.sqrt(b.mu / a**3)
+    inc = np.degrees(np.arccos(-2 * np.pi / (365.26 * DAY) / (1.5 * b.J2 * n * (b.R / a) ** 2)))
+    rate = O.secular_rates(a, 0.0, np.radians(inc), b)[0]
+    return [Row("Node drift", -5.181, np.degrees(d[0]) * DAY, "°/day", 3, 2e-3),
+            Row("Perigee drift", 3.920, np.degrees(d[1]) * DAY, "°/day", 3, 2e-3),
+            Row("Sun-synchronous altitude", 758.63, a - b.R, "km", 2, 0.02),
+            Row("Sun-synchronous inclination", 98.43, inc, "°", 2, 0.01),
+            Row("Node drift at that inclination", 1.991e-7 * 1e7, rate * 1e7, "10⁻⁷ rad/s", 3, 1e-3)]
+
+
+# ------------------------------------------------------------------ interplanetary
+@check("curtis_lambert", "TransferPage", "Lambert's problem",
+       "Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 5.2",
+       "Velocities that connect two positions around the Earth in one hour, with $\\mu = 398\\,600$ km³/s².")
+def _curtis_lambert():
+    from .orbit import lambert_between
+    r1, r2 = [5000.0, 10000.0, 2100.0], [-14600.0, 2500.0, 7000.0]
+    s = next(q for q in lambert_between(r1 + [0, 0, 0], 0.0, r2 + [0, 0, 0], 3600.0, 398600.0, 0) if q["direction"] == "prograde")
+    return [Row(f"{n} velocity, {c}", p, float(v), "km/s", dg, 6e-5 if dg > 3 else 1e-3)
+            for n, pub, vel in (("First", (-5.9925, 1.9254, 3.2456), s["v1"]), ("Second", (-3.3125, -4.1966, -0.38529), s["v2"]))
+            for c, p, v, dg in zip("xyz", pub, vel, (4, 4, 4))]
+
+
+@check("curtis_mars", "TransferPage", "Earth to Mars, 1996–1997",
+       "Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 8.8",
+       "Launch on 7 November 1996, arrival on 12 September 1997. The book uses approximate planetary elements, Halo uses "
+       "JPL's DE440 ephemeris, so differences of a few m/s are expected.")
+def _curtis_mars():
+    from . import constants as C
+    from . import spice
+    from .orbit import lambert_between
+    e0, e1 = spice.utc2et("1996-11-07T00:00:00"), spice.utc2et("1997-09-12T00:00:00")
+    A = spice.state("EARTH", e0, "SUN", "ECLIPJ2000")
+    B = spice.state("MARS BARYCENTER", e1, "SUN", "ECLIPJ2000")
+    s = min((q for q in lambert_between(A, e0, B, e1, C.GM["SUN"], 0) if q["direction"] == "prograde"), key=lambda q: q["total"])
+    return [Row("Excess speed at the Earth", 3.1656, s["dv1"], "km/s", 4, 0.02),
+            Row("Excess speed at Mars", 2.8852, s["dv2"], "km/s", 4, 0.02)]
+
+
+# ------------------------------------------------------------------ moon tours
+@check("campagnola_costs", "MoonToursPage", "Least and largest cost between moons",
+       "Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Table 1",
+       "Circular orbit at 100 km (Titan 1,500 km) to circular orbit, by many small v-infinity leveraging manoeuvres "
+       "(least) or a single transfer (largest). Moon data from the paper's Table A2.")
+def _campagnola_costs():
+    from . import endgame as E
+    out = []
+    for (a, b), t in E.TABLE_1.items():
+        c = E.transfer_costs(E.TABLE_A2[a], E.TABLE_A2[b])
+        out += [Row(f"{a} to {b}, least", t[0], c["dv_min"], "km/s", 2, 0.0051),
+                Row(f"{a} to {b}, largest", t[1], c["dv_max"], "km/s", 2, 0.0051)]
+    # Halo: 1.0052. Table A2 gives GM of Enceladus as 7 km³/s²; between 6.5 and 7.5 the cost changes by ±0.0035 km/s
+    out[-1] = replace(out[-1], tol=0.0086, note="The paper rounds GM of Enceladus to 7 km³/s², which changes the largest cost from Tethys to Enceladus by up to 0.0035 km/s.")
+    return out
+
+
+@check("ross_scheeres", "MoonToursPage", "Energy kick of a distant moon flyby",
+       "Ross and Scheeres, Multiple Gravity Assists, Capture, and Escape in the Restricted Three-Body Problem, SIAM J. Appl. Dyn. Syst. 6(3), 576–596 (2007), Sec. 2 and Figs. 3.1 and 6.1",
+       "The energy that a moon gives to an orbit outside its own in one passage, to first order in the mass ratio: the angle from the moon to the closest point at which it is largest, and its size divided by $\\mu$. "
+       "The $C$ of L2 is printed in the text. The other values were read from the curves of the figures, to about 0.00005 in the angle and 0.3 % in the size. "
+       "The text also prints the angle for $a=1.35$, $C=3$, as 0.01. The caption of Fig. 3.1(a) gives $a=15$, and the curve agrees with that value.")
+def _ross_scheeres():
+    from .models import CR3BP
+    from .tours3b import ecc_from_tisserand, kick
+    mu = 5.667e-5                                            # Jupiter and Callisto
+    moon = SimpleNamespace(gm=mu, planet_gm=1.0 - mu, sma=1.0)
+    m = CR3BP(mu=mu)
+    c2 = float(m.jacobi(np.r_[m.lagrange_points()["L2"], 0.0, 0.0, 0.0])) + mu * (1.0 - mu)
+
+    def largest(a, C):
+        e = ecc_from_tisserand(a, C)
+        w = np.linspace(1e-5, 0.05, 101) * np.pi
+        for _ in range(2):                                   # the second time around the largest one, 50 times finer
+            f = -kick(moon, a, e, w, n=8001) / mu
+            k = int(np.argmax(f))
+            best = w[k] / np.pi, f[k]
+            w = np.linspace(w[max(k - 1, 0)], w[min(k + 1, w.size - 1)], 101)
+        return best
+
+    rows = [Row("C of L2, Jupiter–Callisto, with the term μ(1 − μ)", 3.00618, c2, "", 5, 5e-6)]
+    for a, C, angle, size in ((1.2, 3.0, 0.00728, 593.0), (1.35, 3.0, 0.01116, 252.2), (1.5, 3.0, 0.01421, 156.1),
+                              (1.3, 2.99, 0.00631, 992.2), (1.4, 2.99, 0.00975, 401.1)):
+        h = largest(a, C)
+        rows += [Row(f"a = {a}, C = {C}: angle of the largest kick / π", angle, h[0], "", 5, 1e-4),
+                 Row(f"a = {a}, C = {C}: largest kick / μ", size, h[1], "", 1, 0.006 * size)]
+    return rows + [Row("a = 15, C = 3: largest kick / μ", 23.27, largest(15.0, 3.0)[1], "", 2, 0.05)]
+
+
+@check("campagnola_europa", "MoonToursPage", "Endgame at Europa with three manoeuvres",
+       "Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Figs. 9–11",
+       "v-infinity reduced from 1.8 km/s on the branches 3:2 (+, 1), 4:3 (+, 0) and 6:5 (+, 0) of Fig. 9. The second one is labelled 5:4 in the paper, but the "
+       "paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the burn and its cost belong to 4:3; on 5:4 the burn would need about 107 m/s. The paper counts whole "
+       "revolutions of Europa for the flight time, 13 of them or 46.2 days; Halo adds the exact times.")
+def _campagnola_europa():
+    from . import endgame as E
+    eu = E.TABLE_A2["Europa"]
+    v, dv, t = 1.8 / eu.v, [], 0.0
+    for n, m, k in ((3, 2, 1), (4, 3, 0), (6, 5, 0)):
+        r = E.vilm(v, n, m, k, long=True)
+        v, t = r["v_low"], t + r["tof"] * eu.a / eu.v / DAY
+        dv.append(r["dv"] * eu.v * 1e3)
+    return [Row(f"Manoeuvre {i}", p, d, "m/s", 0, 1.0) for i, p, d in zip((1, 2, 3), (31, 59, 64), dv)] + [
+        Row("Total", 154, sum(dv), "m/s", 0, 1.5), Row("Final v-infinity", 0.77, v * eu.v, "km/s", 2, 0.01),
+        Row("Flight time", 46, t, "days", 0, 1.0)]
+
+
+# ------------------------------------------------------------------ periodic orbits
+def broucke_model():
+    from .models import CR3BP
+    e = CR3BP.system("earth-moon")
+    return CR3BP(mu=0.012155092, lstar=e.lstar, tstar=e.tstar, primaries=e.primaries)
+
+
+# printed lines: name, x0, speed, half period, stability index k, which of Halo's two indices is the planar one
+BROUCKE_LINES = (("L1 orbit, no. 17", 0.758727924, 0.507149178, 2.303944467, 234.86048, 0),
+                 ("L1 orbit, no. 30", 0.700000053, 0.638373705, 2.919180452, 122.20746, 0),
+                 ("Family C orbit, no. 116", 0.960000022, -2.282360917, 3.953380345, -7.38388, 1))
+
+
+def broucke_orbit(m, line):
+    from .cr3bp import correct_symmetric
+    _name, x, vy, h, _k, _i = line
+    return correct_symmetric(m, np.array([x, 0, 0, 0, vy, 0.0]), h, fix="x")
+
+
+@check("broucke_1968", "CR3BPPage", "Planar orbits about L1 and the Moon",
+       "Broucke, Periodic Orbits in the Restricted Three-Body Problem with Earth–Moon Masses, JPL TR 32-1168 (1968), "
+       "Sec. V.A and Tables 1 (family G) and 8 (family C)",
+       "The motion close to L1, and three printed orbits: start from the printed position, correct the speed, and compare the half period, the speed and the "
+       "stability index k (the trace of the in-plane part of the monodromy matrix minus 2). $\\mu = 0.012155099$ for L1 and $0.012155092$ for the tables, as printed.")
+def _broucke():
+    from .models import CR3BP
+    m, out = broucke_model(), []
+    L = CR3BP(mu=0.012155099, lstar=m.lstar, tstar=m.tstar, primaries=m.primaries)
+    x = float(L.lagrange_points()["L1"][0])
+    c = (1 - L.mu) / (x + L.mu) ** 3 + L.mu / (1 - L.mu - x) ** 3
+    Oxx, Oyy = 1 + 2 * c, 1 - c                                    # second derivatives of the effective potential at L1
+    s2 = np.roots([1.0, 4.0 - Oxx - Oyy, Oxx * Oyy]).real          # characteristic equation, in s^2
+    al, be = np.sqrt(s2.max()), np.sqrt(-s2.min())
+    out += [Row("L1: position", 0.836892919, x, "", 9, 2e-9), Row("L1: growth rate α", 2.93211180, al, "", 8, 2e-8),
+            Row("L1: frequency β", 2.33442108, be, "", 8, 2e-8), Row("L1: period of the small ellipses", 2.69153896, 2 * np.pi / be, "", 8, 2e-8),
+            Row("L1: ratio of the axes of the ellipses", 3.58655032, (be**2 + Oxx) / (2 * be), "", 8, 2e-8)]
+    for line in BROUCKE_LINES:
+        name, _x, vy, h, k, i = line
+        o = broucke_orbit(m, line)
+        out += [Row(f"{name}: initial speed", vy, o.x0[4], "", 7, 2e-6),
+                Row(f"{name}: half period", h, o.period / 2, "", 7, 2e-6),
+                Row(f"{name}: stability index", k, 2 * float(np.real(o.stability_indices()[i])), "", 5, 2e-3)]
+    return out
+
+
+def zimovan_family():
+    """The L2 halo family from the bifurcation to close to the Moon, with the closest distance to the Moon's centre [km]
+    and the two stability indices of each member."""
+    from .cr3bp import halo_family
+    from .models import CR3BP
+    e = CR3BP.system("earth-moon")
+    m = CR3BP(mu=e.mu, lstar=385692.5, tstar=377084.15268, primaries=e.primaries)
+    fam = list(halo_family(m, "L2", n=220))
+    rp = np.array([np.linalg.norm(o.states(4001).x[:, :3] - [1 - m.mu, 0, 0], axis=1).min() for o in fam]) * m.lstar
+    nu = np.array([np.real(o.stability_indices()) for o in fam])
+    for k in range(1, len(nu)):                                     # follow each index along the family
+        if abs(nu[k] - nu[k - 1]).sum() > abs(nu[k, ::-1] - nu[k - 1]).sum():
+            nu[k] = nu[k, ::-1]
+    return dict(model=m, orbits=fam, rp=rp, nu=nu)
+
+
+@check("zimovan_2020", "CR3BPPage", "Near-rectilinear halo orbits about L2",
+       "Zimovan-Spreen, Howell and Davis, Near rectilinear halo orbits and nearby higher-period dynamical structures, "
+       "Celest. Mech. Dyn. Astron. 132:28 (2020)",
+       "Largest stability index of the near-rectilinear orbits, index at the start of the family, and closest distance to the Moon's centre of the orbits whose "
+       "period is 2/9 and 1/4 of the synodic month (29.5 days), "
+       "rounded in the paper. The paper does not print its units; 385,692.5 km and 377,084.15 s are assumed here, values "
+       "common in the authors' other work. JPL's catalogue and the rest of Halo use 389,703 km and 382,981 s, which give 2,919 "
+       "and 5,305 km for the same periods: distances in km depend on the units chosen, the stability indices do not.")
+def _zimovan():
+    f = zimovan_family()
+    m, rp, nu = f["model"], f["rp"], np.abs(f["nu"]).max(axis=1)
+    T = np.array([o.period for o in f["orbits"]]) * m.tstar / DAY
+    o = np.argsort(rp)
+    T, rp, nu = T[o], rp[o], nu[o]
+    use = (rp > 1840) & (rp < 17000)                                # the near-rectilinear part
+    i = np.flatnonzero(use)[np.argmax(nu[use])]
+    c = np.polyfit(rp[i - 2:i + 3] - rp[i], nu[i - 2:i + 3], 2)     # its maximum lies between two members
+    out = [Row("Largest stability index of the near-rectilinear orbits", 1.69, float(c[2] - c[1] ** 2 / (4 * c[0])), "", 2, 0.0051),
+           Row("Stability index where the family starts", 606.11, float(nu[-1]), "", 2, 0.15,
+               "Halo's first member is a small step away from the start of the family.")]
+    use = (rp > 1700) & (rp < 17000)
+    T, rp = T[use], rp[use]
+    k = np.argsort(T)
+    return out + [Row(f"{name}: closest distance", r, float(np.interp(per, T[k], rp[k])), "km", 0, 30.0)
+                  for name, per, r in (("9:2 orbit", 29.5 * 2 / 9, 3150.0), ("4:1 orbit", 29.5 / 4, 5600.0))]
+
+
+@check("jpl_catalogue", "CR3BPPage", "Orbits of the JPL catalogue",
+       "JPL Three-Body Periodic Orbit Catalog, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026)",
+       "Correct a rounded copy of the catalogue's initial state (three decimals) and compare period and Jacobi constant.")
+def _jpl_catalogue():
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    cat = json.loads((DATA / "jpl_periodic_subset.json").read_text(encoding="utf-8"))
+    out = []
+    for key, name, fix in (("halo-1-N", "L1 halo", "z"), ("lyapunov-1-None", "L1 Lyapunov", "x"), ("dro-None-None", "Distant retrograde", "x")):
+        d = cat[key]
+        m = CR3BP(mu=float(d["system"]["mass_ratio"]), lstar=float(d["system"]["lunit"]), tstar=float(d["system"]["tunit"]))
+        row = [float(v) for v in d["data"][len(d["data"]) // 2]]
+        s = np.array(row[:6])
+        i = 2 if fix == "z" else 0
+        start = np.round(s, 3)
+        start[i] = s[i]
+        o = correct_symmetric(m, start, row[7] / 2, fix=fix)
+        out += [Row(f"{name}: period", row[7], o.period, "", 8, 1e-7), Row(f"{name}: Jacobi constant", row[6], o.jacobi, "", 8, 1e-7)]
+    return out
+
+
+# ------------------------------------------------------------------ connections
+def klmr_reference():
+    """μ, C and the points read from Fig. 3.13(b) of Koon et al. (2000)."""
+    return json.loads((DATA / "klmr_sun_jupiter_c3037.json").read_text(encoding="utf-8"))
+
+
+@check("klmr_2000", "ConnectionsPage", "Heteroclinic connection, Sun–Jupiter",
+       "Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial "
+       "mechanics, Chaos 10(2), 427–469 (2000), Fig. 3.13(b)",
+       "Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\\mu(1-\\mu)$). The points on "
+       "the section $x = 1-\\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\\dot y$.")
+def _klmr():
+    from . import cr3bp
+    from .models import CR3BP
+    from .propagate import section
+    ref = klmr_reference()
+    mu = ref["mu"]
+    m = CR3BP(mu=mu, lstar=7.785e8, tstar=float(np.sqrt(7.785e8**3 / 1.26713e11)), primaries=("SUN", "JUPITER"))
+    Cm = ref["C_klmr"] - mu * (1 - mu)
+    a = cr3bp.lyapunov_family(m, "L1", n=60).at_jacobi(Cm)
+    b = cr3bp.lyapunov_family(m, "L2", n=60).at_jacobi(Cm)
+    kw = dict(point=(1 - mu, 0.0, 0.0), events=[section(0, 1 - mu, 0)], n=300, t_max=8.0, max_events=3)
+    Wu, Ws = cr3bp.manifold_toward(a, stable=False, **kw), cr3bp.manifold_toward(b, stable=True, **kw)
+    got = sorted((c.x_patch_a[1], c.x_patch_a[4]) for c in cr3bp.heteroclinic(Wu, Ws, k_u=2, k_s=2))
+    out = []
+    tol = ref["digitised"]["uncertainty"]
+    for i, ((y, yd), (yr, ydr)) in enumerate(zip(got, sorted(map(tuple, ref["digitised"]["points"]))), 1):
+        out += [Row(f"Connection {i}: y", yr, y, "", 4, tol["y"]), Row(f"Connection {i}: ẏ", ydr, yd, "", 3, tol["ydot"])]
+    out[0] = replace(out[0], note="The paper draws these points without printing their coordinates; they were read from Fig. 3.13(b).")
+    return out
+
+
+# ------------------------------------------------------------------ cyclers
+@check("ross_2025", "CyclersPage", "Stable prograde Earth–Moon cyclers",
+       "Ross and Roberts-Tsoukkas, Stable Low-Energy Prograde Earth–Moon Cycler Orbits, AAS 25-621 (2025), Table 3",
+       "Period and Jacobi constant of the orbit with stability index zero in each class. Halo finds the orbit from that condition; the printed values are not "
+       "used in the search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.")
+def _ross():
+    from .discovery import ROSS_AAS_25_621_BENCHMARKS, ROSS_MODEL, ross_benchmark
+    out = []
+    for k in ROSS_AAS_25_621_BENCHMARKS:
+        o = ross_benchmark(k)
+        p = o.tag["paper"]
+        out += [Row(f"({k[0]},{k[1]}): period", p["T"], o.period_days * DAY / ROSS_MODEL["tstar"], "", 5, 0.0016),
+                Row(f"({k[0]},{k[1]}): Jacobi constant", p["C"], o.C, "", 6, 2e-5)]
+    return out
+
+
+# ------------------------------------------------------------------ reaching an orbit of the three-body problem
+@check("parker_transfers", "OrbitTransferPage", "From low Earth orbit to halo orbits near the Moon",
+       "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), "
+       "Tables 3-3, 3-4 and 3-11",
+       "Two burns: from a circular orbit at 185 km, and onto the stable manifold of a northern L1 or southern L2 halo orbit, along the velocity. "
+       "The book names an orbit by $x_0$, a point on it by $\\tau$ and gives the time on the manifold; Halo takes the cheapest transfer within 0.012 of "
+       "$\\tau$ and a quarter of a day of that time. The book's values for the Earth and for $\\mu$ are used.")
+def _parker_transfers():
+    from . import cr3bp
+    from . import orbit_transfer as ot
+    from .models import CR3BP
+    from .propagate import propagate
+    gm, mu, L = 398600.433, 0.0121505843, 384400.0
+    m = CR3BP(mu=mu, lstar=L, tstar=np.sqrt(L**3 * (1.0 - mu) / gm))
+    out = []
+    cases = {("L1", "N"): ((320569, 0.543, 0.7, 3670.3, 30.0), (335440, 0.566, 0.8, 3624.5, 47.7), (350325, 0.500, 1.3, 4073.9, 8.6),
+                           (317035, 0.281, 20.1, 3643.0, 5.0), (318745, 0.453, 22.6, 3623.4, 7.5)),
+             ("L2", "S"): ((382074, 0.547, 0.6, 3947.7, 19.0), (412311, 0.506, 0.3, 4032.8, 12.1), (430202, 0.506, 0.2, 4109.9, 2.0))}
+    for (point, side), rows in cases.items():
+        fam = []
+        for o in cr3bp.halo_family(m, point, branch=side, n=120):        # every orbit from its crossing of y = 0 with vy > 0
+            x = o.x0 if o.x0[4] > 0 else propagate(m, o.x0, 0.0, o.period / 2).xf
+            fam.append((x * np.array([1, 0, 1, 0, 1, 0]), o.period))
+        for x0, tau, coast, total, inc in rows:
+            a, b = next((a, b) for a, b in zip(fam[:-1], fam[1:]) if (a[0][0] * L - x0) * (b[0][0] * L - x0) <= 0)
+            w = (x0 / L - a[0][0]) / (b[0][0] - a[0][0])
+            o = cr3bp.correct_symmetric(m, a[0] + w * (b[0] - a[0]), (a[1] + w * (b[1] - a[1])) / 2, fix="x")
+            ph, tm = np.meshgrid(tau + np.linspace(-0.012, 0.012, 9), np.maximum(coast + np.linspace(-0.25, 0.25, 7), 0.0))
+            found = [ot.along_velocity(o, ph.ravel(), tm.ravel(), k, h_km=185.0) for k in (1, -1)]
+            best = min(((r["total"][i], r["inclination"][i]) for r in found if len(r["total"]) for i in [int(np.argmin(r["total"]))]),
+                       key=lambda q: abs(q[0] - total))
+            name = f"{point}, x₀ = {x0:,} km"
+            out += [Row(f"{name}: both burns", total, best[0], "m/s", 1, 1.0), Row(f"{name}: inclination", inc, best[1], "°", 1, 1.0)]
+    return out
+
+
+@check("ueda_flyby", "OrbitTransferPage", "To the Gateway orbit with a burn at the Moon",
+       "Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories, IAC-26-C1.7.1 (2026), Table 6, transfer 7",
+       "From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to "
+       "the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; "
+       "the paper also weighs the flight time, so the two need not be equal.")
+def _ueda_flyby():
+    from . import cr3bp
+    from . import orbit_transfer as ot
+    from .models import CR3BP
+    ge, gm, L = 398600.435507, 4902.800118, 384748.0
+    m = CR3BP(mu=gm / (ge + gm), lstar=L, tstar=np.sqrt(L**3 / (ge + gm)))
+    x0 = [1 - m.mu + 13090.394 / L, 0.0, -70021.838 / L, 0.0, -0.105411 / m.vstar, 0.0]
+    o = cr3bp.correct_symmetric(m, x0, 6.5624 * DAY / m.tstar / 2, fix="z")
+    q = min(ot.flyby(o, h_km=200.0, t_max_days=6.0492, h_flyby_km=50.0, inclination=30.0, count=8, faster=False), key=lambda q: q.total_ms)
+    return [Row("Period of the orbit", 6.5624, o.period * m.tstar / DAY, "days", 4, 1e-4),
+            Row("Speed at the furthest point", 0.105411, abs(o.x0[4]) * m.vstar, "km/s", 6, 2e-6),
+            Row("Burn at departure", 3131.7, q.dv_departure, "m/s", 1, 2.0),
+            Row("The two burns after it", 390.19, q.dv_after, "m/s", 2, 3.0),
+            Row("Flight time", 6.0492, q.days, "days", 4, 0.3)]
+
+
+def _first_harmonic(o):
+    """Amplitude of the first harmonic of z along the orbit, in the units of the model."""
+    from .propagate import propagate_batch
+    t = np.arange(1, 2001) / 2000
+    z = propagate_batch(o.model, np.tile(o.x0, (len(t), 1)), 0.0, t * o.period).xf[:, 2]
+    return float(abs(2.0 * np.mean(z * np.exp(-2j * np.pi * t))))
+
+
+@check("gomez_manifold", "OrbitTransferPage", "How close the manifold of a Sun–Earth halo orbit comes to the Earth",
+       "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), section 3.4.2",
+       "Smallest distance from the centre of the Earth reached on the stable manifold of an L1 halo orbit, with the speed and the inclination there. The size "
+       "$\\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The Earth has the mass of the Moon added; the last speed is with "
+       "that mass taken away.")
+def _gomez_manifold():
+    from scipy.optimize import brentq
+
+    from . import cr3bp
+    from . import orbit_transfer as ot
+    from .models import CR3BP
+    m = CR3BP(mu=3.040357143e-6, lstar=1.495978707e8, tstar=365.25636 * DAY / (2 * np.pi), primaries=("SUN", "EARTH"))
+    home = ot.Home(m)
+    gamma = brentq(lambda q: (1 - m.mu - q) - (1 - m.mu) / (1 - q) ** 2 + m.mu / q**2, 0.005, 0.02)
+    fam = cr3bp.halo_family(m, "L1", branch="N", n=60, z_kick=4e-4)
+    size = [_first_harmonic(o) / gamma for o in fam]
+    out = []
+    for beta, d, v, inc, v_earth in ((0.08, 11327.0, 8.3968, 6.3, None), (0.199, 6562.2, 11.057, 15.7, 10.990), (0.2, 6514.0, 11.099, None, None)):
+        i = next(i for i in range(len(size) - 1) if (size[i] - beta) * (size[i + 1] - beta) <= 0)
+        a, b = fam[i], fam[i + 1]
+
+        def orbit(w):
+            return cr3bp.correct_symmetric(m, a.x0 + w * (b.x0 - a.x0), (a.period + w * (b.period - a.period)) / 2, fix="z")
+        o = orbit(brentq(lambda w: _first_harmonic(orbit(w)) / gamma - beta, 0.0, 1.0, xtol=1e-6))
+        q = min((ot.closest_on_manifold(o, k, eps_km=20.0) for k in (1, -1)), key=lambda q: q["distance"])
+        name = f"β = {beta:g}"
+        out += [Row(f"{name}: smallest distance", d, q["distance"], "km", 1, 2.0), Row(f"{name}: speed there", v, q["speed"], "km/s", 4, 0.003)]
+        if inc:
+            out.append(Row(f"{name}: inclination", inc, q["inclination"], "°", 1, 0.1))
+        if v_earth:
+            out.append(Row(f"{name}: speed without the Moon's mass", v_earth, float(np.sqrt(
+                q["speed"] ** 2 - 2 * (home.gm_model - home.gm) / q["distance"])), "km/s", 3, 0.002))
+    return out
+
+
+@check("howell_isee3", "OrbitTransferPage", "To a Sun–Earth halo orbit of the size of ISEE-3's",
+       "Howell, Barden and Lo, Application of Dynamical Systems Theory to Trajectory Design for a Libration Point Mission, "
+       "J. Astronaut. Sci. 45(2), 161–178 (1997), Fig. 3",
+       "The burn onto an L1 halo orbit that reaches 120,000 km from the ecliptic. Its manifold does not come down to a parking orbit, so a burn "
+       "is needed. Halo gives the cheapest transfer from a circular orbit at 185 km; the paper does not print the altitude or the flight time.")
+def _howell_isee3():
+    from . import orbit_transfer as ot
+    o = ot.target_orbit("sun-earth", "L1 halo (north)", 120_000.0)
+    return [Row("Burn on arrival", 20.8, ot.direct(o, h_km=185.0, t_max_days=260.0)[-1].dv_after, "m/s", 1, 0.3)]
+
+
+# ------------------------------------------------------------------ staying on an orbit
+@check("parker_keeping", "CR3BPPage", "Station-keeping on a halo orbit near the Moon",
+       "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5",
+       "Cost of staying on a southern L2 halo orbit that reaches 10,000 km from the plane, with a burn at each crossing of $y=0$ that makes $\\dot{x}$ zero at the second or "
+       "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book flies in a model with the real positions of the Sun, the Earth and the Moon, "
+       "Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: "
+       "there the cost comes from the eccentric orbit of the Moon, which Halo's model does not have. Tab Station-keeping.")
+def _parker_keeping():
+    from . import orbit_transfer as ot
+    from . import station_keeping as sk
+    o = ot.target_orbit("earth-moon", "L2 halo (south)", 10_000.0)
+    out = []
+    for name, ahead, year, burn, spread in (("Second crossing", 1.0, 3.1067, 0.0643, 0.0525), ("Third crossing", 1.5, 3.2276, 0.0667, 0.0522)):
+        r = sk.simulate(o, look_ahead=ahead, burns_per_rev=2, position_km=0.1, velocity_cms=0.1, burn_percent=0.0, burn_cms=0.2, days=365.25)
+        b = r["burns"][:, r["alive"]]
+        out += [Row(f"{name}: cost in a year", year, r["mean"], "m/s", 2, 0.2), Row(f"{name}: average burn", burn, r["burn_ms"], "m/s", 4, 0.004),
+                Row(f"{name}: spread of the burns (1σ)", spread, float(b.std()), "m/s", 4, 0.003)]
+    return out
+
+
+@check("muralidharan_keeping", "CR3BPPage", "Station-keeping on a near-rectilinear halo orbit",
+       "Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, "
+       "PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km",
+       "One burn per revolution at the furthest point makes $\\dot{x}$ zero some revolutions later. Errors (3σ): 1 km and 1 cm/s, which Halo takes for each component; "
+       "the burn knows the state with its error, as in the thesis. Aiming 1.5 revolutions ahead does not hold the orbit there either. Allowed: the rounding "
+       "of the printed number, 0.005 m/s, and three times the scatter of Halo's result between runs with other random errors, 0.003 m/s. Two of the five costs agree. The other three, at 0.5, 3.5 "
+       "and 4.5 revolutions, differ by 9 to 28 %, and the reason is not known. The thesis also gives costs for errors ten times "
+       "larger. Those are not ten times these, 0.91 m/s instead of 1.6 at 6.5 revolutions, and Halo does not reproduce them. Tab Station-keeping.")
+def _muralidharan_keeping():
+    from . import station_keeping as sk
+    from .cislunar import get_catalog_orbit
+    o = get_catalog_orbit("NRHO L2 S 9:2")
+    kw = dict(burns_per_rev=1, position_km=1 / 3, velocity_cms=1 / 3, burn_percent=0.0, burn_cms=0.01, estimated=False, days=240.0, trials=50)
+    return [Row(f"{h:g} revolutions ahead: cost in a year", v, sk.simulate(o, look_ahead=h, **kw)["mean"], "m/s", 2, 0.014, known=h in (0.5, 3.5, 4.5))
+            for h, v in ((0.5, 0.28), (2.5, 0.18), (3.5, 0.13), (4.5, 0.14), (6.5, 0.16))]
+
+
+# ------------------------------------------------------------------ files from other programs
+@check("gmat_flight", "OwnTrajectoryPage", "A flight past the Moon with one burn, written by GMAT",
+       "NASA GMAT R2026a, script in tools/gmat_compare/make_flight.py, planets from DE421",
+       "GMAT flew from low Earth orbit past the Moon and wrote a CCSDS OEM. The file has the state just before and just after the burn, whose difference is the burn. Here both are left out, so that the burn "
+       "lies between two points two minutes apart, and Halo finds its moment and size from the points around it. Then it flies the first state with its own model and this burn. GMAT also wrote one state relative to the Moon and one in its own axes that turn with the Earth and the Moon. GMAT's velocity there leaves out the slow "
+       "tilt of the plane of the Moon's orbit, $\\omega_x$, so it is compared without this term; with it, Halo's velocity is the slope of the position.")
+def _gmat_flight():
+    from . import own_trajectory as own_
+    from . import synodic
+    own = own_.read(DATA / "example_flight.oem")
+    k = int(np.nonzero(np.diff(own.et) == 0.0)[0][0])                   # the state before and the state after the burn, at one time
+    own = replace(own, et=np.delete(own.et, [k, k + 1]), x=np.delete(own.x, [k, k + 1], axis=0), starts=[0])
+    ref = json.loads((DATA / "checks_gmat_flight.json").read_text(encoding="utf-8"))
+    with de421():
+        r = own_.intervals(own)
+        b = r["burns"][0]
+        end = own_.compare(own, burns=r["burns"])[-1]
+        moon = synodic.convert_many(ref["earth"], ref["et"], "J2000/EARTH", own_.VIEWS["J2000/MOON"])[0]
+        c = synodic.conversion(ref["earth"], ref["et"], "J2000/EARTH", "EM")
+    q, v = c.qb[0], c.qb[1] + np.cross([c.b.omega[0], 0.0, 0.0], c.qb[0])
+    rows = [Row(f"Burn along {n}", p, float(h), "m/s", 4, 1e-3) for n, p, h in zip("xyz", ref["burn_ms"], b.dv)]
+    rows += [Row("Moment of the burn", ref["t_burn"], b.et - ref["et0"], "s after the start", 2, 0.01),
+             Row("Distance from the Earth after nine days", float(np.linalg.norm(own.x[-1, :3])), float(np.linalg.norm(end.x[-1, :3])), "km", 1, 2.0,
+                 "the dates in the file are rounded to 1 ms")]
+    rows += [Row(f"Relative to the Moon, {n}", p, float(h), "km", 3, 2e-3) for n, p, h in zip("xyz", ref["moon"], moon)]
+    rows += [Row(f"Turning axes, {n}", p, float(h), "km", 3, 2e-3) for n, p, h in zip("xyz", ref["turning"], q)]
+    return rows + [Row(f"Turning axes, velocity along {n}", p, float(h), "km/s", 8, 2e-8) for n, p, h in zip("xyz", ref["turning"][3:], v)]
+
+
+# ------------------------------------------------------------------ models
+def _final_states(name):
+    """Halo's last state of each flight stored in `name`, against the other program's."""
+    from .gmat import force_terms
+    from .models import EphemerisNBody
+    from .propagate import propagate
+    out = []
+    for c in json.loads((DATA / name).read_text(encoding="utf-8")):
+        x0, G = np.array(c["x0"]), np.array(c["x_end"])
+        bodies = tuple(c["bodies"])                                             # without any: the Sun with no mass
+        m = EphemerisNBody(center=c["center"], bodies=bodies or ("SUN",), eps=1.0 if bodies else 0.0, et_ref=c["et0"], lstar=float(np.linalg.norm(x0[:3])),
+                           span=(-1.0, c["days"] + 1.0), gm=c["gm"] | ({} if bodies else {"SUN": 1.0}), slot=6, **force_terms(c))
+        s = propagate(m, m.from_dim(x0), 0.0, float(m.tau(c["et0"] + c["t_end"])), rtol=1e-13, atol=1e-13)
+        X = m.to_dim(s.x[-1])
+        out.append(Row(f"{c['title']}: final distance", float(np.linalg.norm(G[:3])), float(np.linalg.norm(X[:3])), "km", 6,
+                       1e-3 if c["days"] < 50 else 3e-3, f"position {1e3 * np.linalg.norm(X[:3] - G[:3]):.3f} m apart"))
+    return out
+
+
+@contextmanager
+def de421():
+    """JPL's DE421 in place of DE440 while the block runs. The file holds only the days the comparison with GMAT needs."""
+    import spiceypy as sp
+
+    from . import spice
+    spice.load_default()
+    k = str(DATA / "spk" / "de421_excerpt.bsp")
+    sp.furnsh(k)
+    try:
+        yield
+    finally:
+        sp.unload(k)
+
+
+@check("gmat", "ModelFidelityPage", "Flights computed by NASA GMAT",
+       "General Mission Analysis Tool (GMAT) R2026a, NASA Goddard Space Flight Center: PrinceDormand78, accuracy 1e-13, DE421",
+       "The same initial state, bodies, gravitational parameters and ephemeris (DE421) in both programs. The published column is GMAT's distance from "
+       "the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the whole flights.")
+def _gmat():
+    with de421():
+        return _final_states("checks_gmat.json")
+
+
+@check("godot", "ModelFidelityPage", "Propagation with the DE440 ephemeris",
+       "ESA GODOT 1.20.1, states computed with the same ephemeris file and GM values (tools/godot_compare)",
+       "Final position after the same initial state. The published column is GODOT's distance from the central body.")
+def _godot():
+    return _final_states("checks_godot.json")
+
+
+@lru_cache(maxsize=1)
+def rebound_differences():
+    """Distance between Halo and REBOUND in each stored case, and what the number is measured against."""
+    from . import steppers as S
+    from .models import EphemerisNBody
+    from .propagate import propagate
+    out = {}
+    for name, c in json.loads((DATA / "checks_rebound.json").read_text(encoding="utf-8"))["cases"].items():
+        x0, G = np.array(c["x0"]), np.array(c["answer"])
+        if c["kind"] == "planets":
+            m = EphemerisNBody(center="SUN", bodies=tuple(c["planets"]), et_ref=c["et0"], lstar=C.AU, frame="ECLIPJ2000", span=(-5.0, 366 * c["years"][-1]),
+                               seg_days=8.0, ncoef=14, gm={**{b: v["gm"] for b, v in c["planets"].items()}, "SUN": c["gm_sun"]}, slot=6)
+            s = propagate(m, m.from_dim(x0), 0.0, float(m.tau(c["et0"] + 365.25 * C.DAY * c["years"][-1])), rtol=1e-13, atol=1e-13)
+            X = m.to_dim(s.xf)
+        else:
+            system = {"hilda": "sun-jupiter", "dro": "earth-moon", "halo": "earth-moon"}.get(name, "")
+            p = S.Problem(name, c["gm1"], c.get("gm2", 0.0), 1.0 if system else 0.0, x0, c["period"], system)
+            method = {"ias15": S.METHODS["dop853"], "whfast": S.METHODS["wisdom_holman"]}.get(c["kind"]) or S.Method(name, name, c["order"], True, 3, tuple(c["weights"]))
+            r = S.run(p, method, c["revolutions"], c.get("steps", 1) * method.evaluations, records=c["revolutions"], tol=1e-13)
+            X = r.x[-1]
+        out[name] = (float(np.linalg.norm(G[:3])), float(np.linalg.norm(X[:3])), float(np.linalg.norm(X[:3] - G[:3])))
+    return out
+
+
+@check("cassini2", "TransferPage", "Published trajectories of the Cassini2 problem",
+       "ESA Advanced Concepts Team, Global Trajectory Optimisation Problems, Cassini2: five of the solutions listed there, "
+       "www.esa.int/gsp/ACT/projects/gtop/cassini2",
+       "Earth, Venus, Venus, Earth, Jupiter, Saturn, with one deep-space manoeuvre on each leg. Halo computes the cost of each published "
+       "trajectory: launch $v_\\infty$, manoeuvres and arrival $v_\\infty$. The planets move as in the published problem and not as in DE440.")
+def _cassini2():
+    from .gtop import CASSINI2, Cassini2
+    p = Cassini2()
+    return [Row(who, f, float(p.fitness(p.from_gtop(x))[0]), "km/s", 3, 1e-3) for who, f, x in CASSINI2]
+
+
+@check("rebound", "IntegratorsPage", "Integrators against REBOUND",
+       "REBOUND 5.2.5, Rein and Liu, A&A 537 (2012) A128; WHFast: Rein and Tamayo, MNRAS 452 (2015) 376; IAS15: Rein and Spiegel, MNRAS 446 (2015) 1424",
+       "The same initial state and the same steps in both programs. The published column is REBOUND's distance from the central body at the end. With the same method only the rounding differs. "
+       "In the last row REBOUND integrates the planets too, while Halo takes them from DE440. tools/rebound_compare holds the scripts.")
+def _rebound():
+    d = rebound_differences()
+    text = {"kepler_2": "Two bodies, leapfrog, 20 revolutions", "kepler_4": "Two bodies, leapfrog of order 4", "kepler_6": "Two bodies, leapfrog of order 6",
+            "kepler_8": "Two bodies, leapfrog of order 8", "hilda": "Asteroid 3:2 with Jupiter, Wisdom–Holman, 200 revolutions",
+            "dro": "Distant retrograde orbit, 5 revolutions, against IAS15", "halo": "Halo orbit at L2, 1 revolution, against IAS15"}
+    rows = [Row(t, d[k][0], d[k][1], "", 10, 1e-8 if k == "hilda" else 1e-10, f"positions {d[k][2]:.0e} apart") for k, t in text.items()]
+    G, X, apart = (q / C.AU for q in d["oterma"])
+    return rows + [Row("Comet Oterma, 1950 to 1970, past Jupiter at 0.1 au", G, X, "au", 7, 1e-5, f"positions {apart * C.AU:,.0f} km apart")]
+
+
+@check("jpl_resonant", "PoincarePage", "Resonant orbits of the JPL catalogue",
+       "JPL Three-Body Periodic Orbit Catalog, resonant families 2:1 and 3:1, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026)",
+       r"Only the Jacobi constant and the resonance are given to Halo. It finds the orbits, and the period and the stability index $(|\lambda|+1/|\lambda|)/2$ are compared with the catalogue.")
+def _jpl_resonant():
+    from .models import CR3BP
+    from .poincare import resonant_orbits
+    m = CR3BP(mu=0.01215058560962404)
+    rows = []
+    for p, q, C, T, s in ((2, 1, 3.14997195636094, 6.021622492500535, 1.0), (3, 1, 3.14996422041254, 6.47269919940745, 6.06676136695714),
+                          (3, 1, 3.02000132991767, 6.37798971123301, 8.42278930084355), (3, 1, 2.89999996690524, 6.330016940237347, 8.17918846036753)):
+        o = min(resonant_orbits(m, C, p, q), key=lambda o: abs(o.orbit.period - T))
+        rows += [Row(f"{p}:{q} at C = {C:.4f}: period", T, o.orbit.period, "", 9, 1e-8), Row(f"{p}:{q} at C = {C:.4f}: stability index", s, max(1.0, abs(o.nu)), "", 4, 2e-4)]
+    return rows
+
+
+@check("godot_burn", "BurnSearchPage", "Burn epoch and Δv of ESA's tutorial",
+       "GODOT tutorials 2, Optimisation, Burn epoch and delta-v trade, European Space Agency (ESOC), with GODOT 1.20.1",
+       "The same first orbit, target and direction. GODOT finds the burn with Newton's method and automatic derivatives, Halo from an equation of second degree. The first row is printed in the tutorial; the others "
+       "come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so these times are left out.")
+def _godot_burn():
+    from .burn_search import Problem
+    p = Problem()
+    return [Row(f"Burn after {t} periods", 1e3 * v, 1e3 * float(p.delta_v(t)), "m/s", 6, 1e-4)
+            for t, v in ((0.2, -0.10771350052681486), (0.1, -0.1126851094469232), (0.3, -0.1608179292386908), (0.6, 0.1173999886072281), (0.7, 0.1077413706121748), (0.8, 0.1521965327332959))]

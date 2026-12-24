@@ -1,0 +1,452 @@
+# Checks against published numbers
+
+Halo computes each quantity again and compares it with the number printed in the source. The same tables are in the
+application, on the page they belong to (**Checks**), and `halo validate` prints them.
+This page is written by `tools/make_validation_page.py`; `tests/test_checks.py` asserts the tolerances.
+
+192 of 195 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. The other 3 are marked, and the text above their table says what is known about them.
+
+## Drift of an orbit due to J₂
+
+Page: Orbit basics. Source: Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Examples 4.8 and 4.9.
+
+Node and perigee drift of a 280 × 400 km orbit at 51.43°, and the inclination of a Sun-synchronous circular orbit with a period of 100 min. The constants of the book are used.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Node drift [°/day] | -5.181 | -5.181 | +5.5e-05 | 2.0e-03 |
+| Perigee drift [°/day] | 3.920 | 3.920 | +4.9e-04 | 2.0e-03 |
+| Sun-synchronous altitude [km] | 758.63 | 758.63 | +2.8e-03 | 2.0e-02 |
+| Sun-synchronous inclination [°] | 98.43 | 98.43 | -1.1e-03 | 1.0e-02 |
+| Node drift at that inclination [10⁻⁷ rad/s] | 1.991 | 1.991 | +5.2e-05 | 1.0e-03 |
+
+## Lambert's problem
+
+Page: Interplanetary. Source: Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 5.2.
+
+Velocities that connect two positions around the Earth in one hour, with $\mu = 398\,600$ km³/s².
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| First velocity, x [km/s] | -5.9925 | -5.9925 | +5.4e-06 | 6.0e-05 |
+| First velocity, y [km/s] | 1.9254 | 1.9254 | -3.7e-05 | 6.0e-05 |
+| First velocity, z [km/s] | 3.2456 | 3.2456 | +3.7e-05 | 6.0e-05 |
+| Second velocity, x [km/s] | -3.3125 | -3.3125 | +4.0e-05 | 6.0e-05 |
+| Second velocity, y [km/s] | -4.1966 | -4.1966 | -1.7e-05 | 6.0e-05 |
+| Second velocity, z [km/s] | -0.3853 | -0.3853 | +2.4e-06 | 6.0e-05 |
+
+## Earth to Mars, 1996–1997
+
+Page: Interplanetary. Source: Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 8.8.
+
+Launch on 7 November 1996, arrival on 12 September 1997. The book uses approximate planetary elements, Halo uses JPL's DE440 ephemeris, so differences of a few m/s are expected.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Excess speed at the Earth [km/s] | 3.1656 | 3.1625 | -3.1e-03 | 2.0e-02 |
+| Excess speed at Mars [km/s] | 2.8852 | 2.8848 | -3.5e-04 | 2.0e-02 |
+
+## Least and largest cost between moons
+
+Page: Moon tours. Source: Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Table 1.
+
+Circular orbit at 100 km (Titan 1,500 km) to circular orbit, by many small v-infinity leveraging manoeuvres (least) or a single transfer (largest). Moon data from the paper's Table A2.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Callisto to Ganymede, least [km/s] | 1.81 | 1.81 | -4.4e-03 | 5.1e-03 |
+| Callisto to Ganymede, largest [km/s] | 2.13 | 2.13 | -3.8e-03 | 5.1e-03 |
+| Callisto to Europa, least [km/s] | 1.94 | 1.94 | -2.6e-03 | 5.1e-03 |
+| Callisto to Europa, largest [km/s] | 3.75 | 3.75 | -3.2e-03 | 5.1e-03 |
+| Callisto to Io, least [km/s] | 2.43 | 2.43 | -4.4e-03 | 5.1e-03 |
+| Callisto to Io, largest [km/s] | 6.00 | 6.00 | +2.2e-03 | 5.1e-03 |
+| Ganymede to Europa, least [km/s] | 1.71 | 1.71 | +3.8e-03 | 5.1e-03 |
+| Ganymede to Europa, largest [km/s] | 2.18 | 2.18 | -3.1e-03 | 5.1e-03 |
+| Ganymede to Io, least [km/s] | 2.30 | 2.30 | +4.1e-03 | 5.1e-03 |
+| Ganymede to Io, largest [km/s] | 4.38 | 4.38 | +4.3e-03 | 5.1e-03 |
+| Europa to Io, least [km/s] | 1.76 | 1.76 | -1.0e-04 | 5.1e-03 |
+| Europa to Io, largest [km/s] | 2.54 | 2.54 | +4.6e-03 | 5.1e-03 |
+| Titan to Rhea, least [km/s] | 1.15 | 1.15 | -3.8e-03 | 5.1e-03 |
+| Titan to Rhea, largest [km/s] | 2.19 | 2.19 | +6.0e-04 | 5.1e-03 |
+| Titan to Dione, least [km/s] | 1.28 | 1.28 | -3.7e-03 | 5.1e-03 |
+| Titan to Dione, largest [km/s] | 3.33 | 3.33 | -4.0e-03 | 5.1e-03 |
+| Titan to Tethys, least [km/s] | 1.37 | 1.37 | -1.9e-03 | 5.1e-03 |
+| Titan to Tethys, largest [km/s] | 4.31 | 4.31 | -2.8e-03 | 5.1e-03 |
+| Titan to Enceladus, least [km/s] | 1.43 | 1.43 | -2.5e-03 | 5.1e-03 |
+| Titan to Enceladus, largest [km/s] | 5.27 | 5.27 | -1.1e-04 | 5.1e-03 |
+| Rhea to Dione, least [km/s] | 0.52 | 0.52 | -1.0e-03 | 5.1e-03 |
+| Rhea to Dione, largest [km/s] | 1.12 | 1.12 | -2.8e-03 | 5.1e-03 |
+| Rhea to Tethys, least [km/s] | 0.66 | 0.66 | +4.4e-03 | 5.1e-03 |
+| Rhea to Tethys, largest [km/s] | 2.30 | 2.30 | +2.0e-04 | 5.1e-03 |
+| Rhea to Enceladus, least [km/s] | 0.78 | 0.78 | -2.6e-03 | 5.1e-03 |
+| Rhea to Enceladus, largest [km/s] | 3.53 | 3.53 | -1.8e-03 | 5.1e-03 |
+| Dione to Tethys, least [km/s] | 0.42 | 0.42 | +1.8e-03 | 5.1e-03 |
+| Dione to Tethys, largest [km/s] | 0.97 | 0.97 | +3.0e-03 | 5.1e-03 |
+| Dione to Enceladus, least [km/s] | 0.55 | 0.55 | +1.6e-03 | 5.1e-03 |
+| Dione to Enceladus, largest [km/s] | 2.19 | 2.19 | +4.1e-03 | 5.1e-03 |
+| Tethys to Enceladus, least [km/s] | 0.34 | 0.34 | -3.3e-04 | 5.1e-03 |
+| Tethys to Enceladus, largest [km/s] | 1.00 | 1.01 | +5.2e-03 | 8.6e-03 |
+
+## Energy kick of a distant moon flyby
+
+Page: Moon tours. Source: Ross and Scheeres, Multiple Gravity Assists, Capture, and Escape in the Restricted Three-Body Problem, SIAM J. Appl. Dyn. Syst. 6(3), 576–596 (2007), Sec. 2 and Figs. 3.1 and 6.1.
+
+The energy that a moon gives to an orbit outside its own in one passage, to first order in the mass ratio: the angle from the moon to the closest point at which it is largest, and its size divided by $\mu$. The $C$ of L2 is printed in the text. The other values were read from the curves of the figures, to about 0.00005 in the angle and 0.3 % in the size. The text also prints the angle for $a=1.35$, $C=3$, as 0.01. The caption of Fig. 3.1(a) gives $a=15$, and the curve agrees with that value.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| C of L2, Jupiter–Callisto, with the term μ(1 − μ) | 3.00618 | 3.00618 | -3.8e-06 | 5.0e-06 |
+| a = 1.2, C = 3.0: angle of the largest kick / π | 0.00728 | 0.00728 | -1.5e-06 | 1.0e-04 |
+| a = 1.2, C = 3.0: largest kick / μ | 593.0 | 592.3 | -7.3e-01 | 3.6e+00 |
+| a = 1.35, C = 3.0: angle of the largest kick / π | 0.01116 | 0.01117 | +7.8e-06 | 1.0e-04 |
+| a = 1.35, C = 3.0: largest kick / μ | 252.2 | 251.8 | -3.5e-01 | 1.5e+00 |
+| a = 1.5, C = 3.0: angle of the largest kick / π | 0.01421 | 0.01421 | -2.8e-06 | 1.0e-04 |
+| a = 1.5, C = 3.0: largest kick / μ | 156.1 | 155.8 | -3.1e-01 | 9.4e-01 |
+| a = 1.3, C = 2.99: angle of the largest kick / π | 0.00631 | 0.00630 | -1.1e-05 | 1.0e-04 |
+| a = 1.3, C = 2.99: largest kick / μ | 992.2 | 989.7 | -2.5e+00 | 6.0e+00 |
+| a = 1.4, C = 2.99: angle of the largest kick / π | 0.00975 | 0.00972 | -3.2e-05 | 1.0e-04 |
+| a = 1.4, C = 2.99: largest kick / μ | 401.1 | 401.2 | +7.3e-02 | 2.4e+00 |
+| a = 15, C = 3: largest kick / μ | 23.27 | 23.28 | +1.1e-02 | 5.0e-02 |
+
+## Endgame at Europa with three manoeuvres
+
+Page: Moon tours. Source: Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Figs. 9–11.
+
+v-infinity reduced from 1.8 km/s on the branches 3:2 (+, 1), 4:3 (+, 0) and 6:5 (+, 0) of Fig. 9. The second one is labelled 5:4 in the paper, but the paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the burn and its cost belong to 4:3; on 5:4 the burn would need about 107 m/s. The paper counts whole revolutions of Europa for the flight time, 13 of them or 46.2 days; Halo adds the exact times.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Manoeuvre 1 [m/s] | 31 | 31 | -2.4e-01 | 1.0e+00 |
+| Manoeuvre 2 [m/s] | 59 | 59 | -4.4e-01 | 1.0e+00 |
+| Manoeuvre 3 [m/s] | 64 | 64 | +2.7e-01 | 1.0e+00 |
+| Total [m/s] | 154 | 154 | -4.2e-01 | 1.5e+00 |
+| Final v-infinity [km/s] | 0.77 | 0.77 | +4.4e-03 | 1.0e-02 |
+| Flight time [days] | 46 | 47 | +9.9e-01 | 1.0e+00 |
+
+## Planar orbits about L1 and the Moon
+
+Page: Periodic orbits. Source: Broucke, Periodic Orbits in the Restricted Three-Body Problem with Earth–Moon Masses, JPL TR 32-1168 (1968), Sec. V.A and Tables 1 (family G) and 8 (family C).
+
+The motion close to L1, and three printed orbits: start from the printed position, correct the speed, and compare the half period, the speed and the stability index k (the trace of the in-plane part of the monodromy matrix minus 2). $\mu = 0.012155099$ for L1 and $0.012155092$ for the tables, as printed.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| L1: position | 0.836892919 | 0.836892920 | +8.3e-10 | 2.0e-09 |
+| L1: growth rate α | 2.93211180 | 2.93211181 | +1.3e-08 | 2.0e-08 |
+| L1: frequency β | 2.33442108 | 2.33442110 | +1.6e-08 | 2.0e-08 |
+| L1: period of the small ellipses | 2.69153896 | 2.69153895 | -9.7e-09 | 2.0e-08 |
+| L1: ratio of the axes of the ellipses | 3.58655032 | 3.58655033 | +1.2e-08 | 2.0e-08 |
+| L1 orbit, no. 17: initial speed | 0.5071492 | 0.5071492 | +5.1e-09 | 2.0e-06 |
+| L1 orbit, no. 17: half period | 2.3039445 | 2.3039446 | +1.0e-07 | 2.0e-06 |
+| L1 orbit, no. 17: stability index | 234.86048 | 234.86046 | -2.4e-05 | 2.0e-03 |
+| L1 orbit, no. 30: initial speed | 0.6383737 | 0.6383737 | +1.1e-09 | 2.0e-06 |
+| L1 orbit, no. 30: half period | 2.9191805 | 2.9191805 | +7.3e-08 | 2.0e-06 |
+| L1 orbit, no. 30: stability index | 122.20746 | 122.20746 | +2.2e-06 | 2.0e-03 |
+| Family C orbit, no. 116: initial speed | -2.2823609 | -2.2823609 | +2.5e-08 | 2.0e-06 |
+| Family C orbit, no. 116: half period | 3.9533803 | 3.9533803 | -5.5e-08 | 2.0e-06 |
+| Family C orbit, no. 116: stability index | -7.38388 | -7.38388 | -2.0e-06 | 2.0e-03 |
+
+## Near-rectilinear halo orbits about L2
+
+Page: Periodic orbits. Source: Zimovan-Spreen, Howell and Davis, Near rectilinear halo orbits and nearby higher-period dynamical structures, Celest. Mech. Dyn. Astron. 132:28 (2020).
+
+Largest stability index of the near-rectilinear orbits, index at the start of the family, and closest distance to the Moon's centre of the orbits whose period is 2/9 and 1/4 of the synodic month (29.5 days), rounded in the paper. The paper does not print its units; 385,692.5 km and 377,084.15 s are assumed here, values common in the authors' other work. JPL's catalogue and the rest of Halo use 389,703 km and 382,981 s, which give 2,919 and 5,305 km for the same periods: distances in km depend on the units chosen, the stability indices do not.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Largest stability index of the near-rectilinear orbits | 1.69 | 1.69 | +2.7e-03 | 5.1e-03 |
+| Stability index where the family starts | 606.11 | 606.03 | -8.4e-02 | 1.5e-01 |
+| 9:2 orbit: closest distance [km] | 3,150 | 3,153 | +2.9e+00 | 3.0e+01 |
+| 4:1 orbit: closest distance [km] | 5,600 | 5,621 | +2.1e+01 | 3.0e+01 |
+
+## Orbits of the JPL catalogue
+
+Page: Periodic orbits. Source: JPL Three-Body Periodic Orbit Catalog, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026).
+
+Correct a rounded copy of the catalogue's initial state (three decimals) and compare period and Jacobi constant.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| L1 halo: period | 3.01075363 | 3.01075363 | +8.9e-14 | 1.0e-07 |
+| L1 halo: Jacobi constant | 2.29454940 | 2.29454940 | -2.9e-13 | 1.0e-07 |
+| L1 Lyapunov: period | 5.57821563 | 5.57821563 | +3.9e-13 | 1.0e-07 |
+| L1 Lyapunov: Jacobi constant | 2.95071844 | 2.95071844 | -1.4e-13 | 1.0e-07 |
+| Distant retrograde: period | 6.22130140 | 6.22130140 | -1.7e-13 | 1.0e-07 |
+| Distant retrograde: Jacobi constant | 2.43729860 | 2.43729860 | -3.6e-15 | 1.0e-07 |
+
+## Heteroclinic connection, Sun–Jupiter
+
+Page: Manifolds & connections. Source: Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics, Chaos 10(2), 427–469 (2000), Fig. 3.13(b).
+
+Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\mu(1-\mu)$). The points on the section $x = 1-\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\dot y$.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Connection 1: y | 0.0412 | 0.0411 | -2.9e-05 | 4.0e-04 |
+| Connection 1: ẏ | -0.062 | -0.061 | +1.2e-03 | 8.0e-03 |
+| Connection 2: y | 0.0422 | 0.0422 | +2.7e-05 | 4.0e-04 |
+| Connection 2: ẏ | -0.013 | -0.013 | -2.5e-04 | 8.0e-03 |
+
+## Stable prograde Earth–Moon cyclers
+
+Page: Cyclers. Source: Ross and Roberts-Tsoukkas, Stable Low-Energy Prograde Earth–Moon Cycler Orbits, AAS 25-621 (2025), Table 3.
+
+Period and Jacobi constant of the orbit with stability index zero in each class. Halo finds the orbit from that condition; the printed values are not used in the search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| (1,1): period | 10.29207 | 10.29207 | -6.9e-07 | 1.6e-03 |
+| (1,1): Jacobi constant | 3.151176 | 3.151176 | +2.7e-12 | 2.0e-05 |
+| (2,1): period | 19.44043 | 19.44016 | -2.7e-04 | 1.6e-03 |
+| (2,1): Jacobi constant | 3.129390 | 3.129390 | -4.5e-13 | 2.0e-05 |
+| (3,1): period | 14.78849 | 14.78850 | +5.9e-06 | 1.6e-03 |
+| (3,1): Jacobi constant | 3.161784 | 3.161784 | -3.7e-07 | 2.0e-05 |
+| (3,2): period | 17.90058 | 17.90050 | -8.3e-05 | 1.6e-03 |
+| (3,2): Jacobi constant | 3.182763 | 3.182763 | +2.9e-09 | 2.0e-05 |
+| (3,3): period | 18.14546 | 18.14405 | -1.4e-03 | 1.6e-03 |
+| (3,3): Jacobi constant | 3.177224 | 3.177227 | +2.7e-06 | 2.0e-05 |
+
+## From low Earth orbit to halo orbits near the Moon
+
+Page: Reaching an orbit. Source: Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Tables 3-3, 3-4 and 3-11.
+
+Two burns: from a circular orbit at 185 km, and onto the stable manifold of a northern L1 or southern L2 halo orbit, along the velocity. The book names an orbit by $x_0$, a point on it by $\tau$ and gives the time on the manifold; Halo takes the cheapest transfer within 0.012 of $\tau$ and a quarter of a day of that time. The book's values for the Earth and for $\mu$ are used.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| L1, x₀ = 320,569 km: both burns [m/s] | 3,670.3 | 3,670.5 | +1.8e-01 | 1.0e+00 |
+| L1, x₀ = 320,569 km: inclination [°] | 30.0 | 30.1 | +7.2e-02 | 1.0e+00 |
+| L1, x₀ = 335,440 km: both burns [m/s] | 3,624.5 | 3,624.3 | -1.6e-01 | 1.0e+00 |
+| L1, x₀ = 335,440 km: inclination [°] | 47.7 | 48.6 | +8.7e-01 | 1.0e+00 |
+| L1, x₀ = 350,325 km: both burns [m/s] | 4,073.9 | 4,074.3 | +3.9e-01 | 1.0e+00 |
+| L1, x₀ = 350,325 km: inclination [°] | 8.6 | 8.8 | +1.6e-01 | 1.0e+00 |
+| L1, x₀ = 317,035 km: both burns [m/s] | 3,643.0 | 3,642.8 | -1.7e-01 | 1.0e+00 |
+| L1, x₀ = 317,035 km: inclination [°] | 5.0 | 5.0 | +1.7e-03 | 1.0e+00 |
+| L1, x₀ = 318,745 km: both burns [m/s] | 3,623.4 | 3,623.2 | -1.6e-01 | 1.0e+00 |
+| L1, x₀ = 318,745 km: inclination [°] | 7.5 | 7.5 | -9.9e-03 | 1.0e+00 |
+| L2, x₀ = 382,074 km: both burns [m/s] | 3,947.7 | 3,947.6 | -7.5e-02 | 1.0e+00 |
+| L2, x₀ = 382,074 km: inclination [°] | 19.0 | 19.0 | +4.0e-02 | 1.0e+00 |
+| L2, x₀ = 412,311 km: both burns [m/s] | 4,032.8 | 4,032.7 | -1.4e-01 | 1.0e+00 |
+| L2, x₀ = 412,311 km: inclination [°] | 12.1 | 12.2 | +5.3e-02 | 1.0e+00 |
+| L2, x₀ = 430,202 km: both burns [m/s] | 4,109.9 | 4,109.8 | -7.0e-02 | 1.0e+00 |
+| L2, x₀ = 430,202 km: inclination [°] | 2.0 | 2.1 | +6.2e-02 | 1.0e+00 |
+
+## To the Gateway orbit with a burn at the Moon
+
+Page: Reaching an orbit. Source: Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories, IAC-26-C1.7.1 (2026), Table 6, transfer 7.
+
+From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; the paper also weighs the flight time, so the two need not be equal.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Period of the orbit [days] | 6.5624 | 6.5624 | -4.6e-05 | 1.0e-04 |
+| Speed at the furthest point [km/s] | 0.105411 | 0.105411 | -6.6e-08 | 2.0e-06 |
+| Burn at departure [m/s] | 3,131.7 | 3,131.7 | +1.2e-02 | 2.0e+00 |
+| The two burns after it [m/s] | 390.19 | 390.64 | +4.5e-01 | 3.0e+00 |
+| Flight time [days] | 6.0492 | 6.0221 | -2.7e-02 | 3.0e-01 |
+
+## How close the manifold of a Sun–Earth halo orbit comes to the Earth
+
+Page: Reaching an orbit. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), section 3.4.2.
+
+Smallest distance from the centre of the Earth reached on the stable manifold of an L1 halo orbit, with the speed and the inclination there. The size $\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The Earth has the mass of the Moon added; the last speed is with that mass taken away.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| β = 0.08: smallest distance [km] | 11,327.0 | 11,326.9 | -6.1e-02 | 2.0e+00 |
+| β = 0.08: speed there [km/s] | 8.3968 | 8.3987 | +1.9e-03 | 3.0e-03 |
+| β = 0.08: inclination [°] | 6.3 | 6.3 | -2.9e-02 | 1.0e-01 |
+| β = 0.199: smallest distance [km] | 6,562.2 | 6,561.6 | -5.8e-01 | 2.0e+00 |
+| β = 0.199: speed there [km/s] | 11.0570 | 11.0586 | +1.6e-03 | 3.0e-03 |
+| β = 0.199: inclination [°] | 15.7 | 15.7 | -4.6e-02 | 1.0e-01 |
+| β = 0.199: speed without the Moon's mass [km/s] | 10.990 | 10.991 | +9.8e-04 | 2.0e-03 |
+| β = 0.2: smallest distance [km] | 6,514.0 | 6,513.5 | -5.0e-01 | 2.0e+00 |
+| β = 0.2: speed there [km/s] | 11.0990 | 11.0996 | +6.5e-04 | 3.0e-03 |
+
+## To a Sun–Earth halo orbit of the size of ISEE-3's
+
+Page: Reaching an orbit. Source: Howell, Barden and Lo, Application of Dynamical Systems Theory to Trajectory Design for a Libration Point Mission, J. Astronaut. Sci. 45(2), 161–178 (1997), Fig. 3.
+
+The burn onto an L1 halo orbit that reaches 120,000 km from the ecliptic. Its manifold does not come down to a parking orbit, so a burn is needed. Halo gives the cheapest transfer from a circular orbit at 185 km; the paper does not print the altitude or the flight time.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Burn on arrival [m/s] | 20.8 | 20.8 | +4.0e-03 | 3.0e-01 |
+
+## Station-keeping on a halo orbit near the Moon
+
+Page: Periodic orbits. Source: Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5.
+
+Cost of staying on a southern L2 halo orbit that reaches 10,000 km from the plane, with a burn at each crossing of $y=0$ that makes $\dot{x}$ zero at the second or third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book flies in a model with the real positions of the Sun, the Earth and the Moon, Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: there the cost comes from the eccentric orbit of the Moon, which Halo's model does not have. Tab Station-keeping.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Second crossing: cost in a year [m/s] | 3.11 | 3.09 | -1.4e-02 | 2.0e-01 |
+| Second crossing: average burn [m/s] | 0.0643 | 0.0640 | -3.1e-04 | 4.0e-03 |
+| Second crossing: spread of the burns (1σ) [m/s] | 0.0525 | 0.0520 | -5.4e-04 | 3.0e-03 |
+| Third crossing: cost in a year [m/s] | 3.23 | 3.09 | -1.4e-01 | 2.0e-01 |
+| Third crossing: average burn [m/s] | 0.0667 | 0.0640 | -2.7e-03 | 4.0e-03 |
+| Third crossing: spread of the burns (1σ) [m/s] | 0.0522 | 0.0520 | -2.3e-04 | 3.0e-03 |
+
+## Station-keeping on a near-rectilinear halo orbit
+
+Page: Periodic orbits. Source: Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km.
+
+One burn per revolution at the furthest point makes $\dot{x}$ zero some revolutions later. Errors (3σ): 1 km and 1 cm/s, which Halo takes for each component; the burn knows the state with its error, as in the thesis. Aiming 1.5 revolutions ahead does not hold the orbit there either. Allowed: the rounding of the printed number, 0.005 m/s, and three times the scatter of Halo's result between runs with other random errors, 0.003 m/s. Two of the five costs agree. The other three, at 0.5, 3.5 and 4.5 revolutions, differ by 9 to 28 %, and the reason is not known. The thesis also gives costs for errors ten times larger. Those are not ten times these, 0.91 m/s instead of 1.6 at 6.5 revolutions, and Halo does not reproduce them. Tab Station-keeping.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| 0.5 revolutions ahead: cost in a year [m/s] | 0.28 | 0.26 | -2.5e-02 | 1.4e-02, **not met** |
+| 2.5 revolutions ahead: cost in a year [m/s] | 0.18 | 0.19 | +6.9e-03 | 1.4e-02 |
+| 3.5 revolutions ahead: cost in a year [m/s] | 0.13 | 0.17 | +3.6e-02 | 1.4e-02, **not met** |
+| 4.5 revolutions ahead: cost in a year [m/s] | 0.14 | 0.17 | +2.6e-02 | 1.4e-02, **not met** |
+| 6.5 revolutions ahead: cost in a year [m/s] | 0.16 | 0.16 | +2.4e-03 | 1.4e-02 |
+
+## A flight past the Moon with one burn, written by GMAT
+
+Page: Your own trajectory. Source: NASA GMAT R2026a, script in tools/gmat_compare/make_flight.py, planets from DE421.
+
+GMAT flew from low Earth orbit past the Moon and wrote a CCSDS OEM. The file has the state just before and just after the burn, whose difference is the burn. Here both are left out, so that the burn lies between two points two minutes apart, and Halo finds its moment and size from the points around it. Then it flies the first state with its own model and this burn. GMAT also wrote one state relative to the Moon and one in its own axes that turn with the Earth and the Moon. GMAT's velocity there leaves out the slow tilt of the plane of the Moon's orbit, $\omega_x$, so it is compared without this term; with it, Halo's velocity is the slope of the position.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Burn along x [m/s] | 12.0000 | 12.0000 | +2.0e-06 | 1.0e-03 |
+| Burn along y [m/s] | -10.0000 | -10.0000 | +1.1e-06 | 1.0e-03 |
+| Burn along z [m/s] | -5.0000 | -5.0000 | +6.6e-07 | 1.0e-03 |
+| Moment of the burn [s after the start] | 108,417.00 | 108,417.00 | +6.2e-04 | 1.0e-02 |
+| Distance from the Earth after nine days [km] | 243,956.2 | 243,955.7 | -4.9e-01 | 2.0e+00 |
+| Relative to the Moon, x [km] | -55,993.558 | -55,993.558 | -1.3e-05 | 2.0e-03 |
+| Relative to the Moon, y [km] | 60,313.589 | 60,313.589 | +2.2e-05 | 2.0e-03 |
+| Relative to the Moon, z [km] | 22,872.889 | 22,872.889 | +8.9e-06 | 2.0e-03 |
+| Turning axes, x [km] | 379,048.149 | 379,048.149 | -5.6e-06 | 2.0e-03 |
+| Turning axes, y [km] | 83,319.250 | 83,319.250 | +2.6e-05 | 2.0e-03 |
+| Turning axes, z [km] | -176.459 | -176.459 | -9.2e-09 | 2.0e-03 |
+| Turning axes, velocity along x [km/s] | 0.42350957 | 0.42350957 | +5.0e-11 | 2.0e-08 |
+| Turning axes, velocity along y [km/s] | -0.75892804 | -0.75892804 | +3.1e-11 | 2.0e-08 |
+| Turning axes, velocity along z [km/s] | 0.01333196 | 0.01333196 | -1.9e-14 | 2.0e-08 |
+
+## Flights computed by NASA GMAT
+
+Page: Model fidelity. Source: General Mission Analysis Tool (GMAT) R2026a, NASA Goddard Space Flight Center: PrinceDormand78, accuracy 1e-13, DE421.
+
+The same initial state, bodies, gravitational parameters and ephemeris (DE421) in both programs. The published column is GMAT's distance from the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the whole flights.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| GEO with Moon and Sun point masses (DE421), 10 days: final distance [km] | 42,154.652366 | 42,154.652366 | -2.5e-09 | 1.0e-03 |
+| CAPSTONE NRHO about the Moon (Earth, Sun), one period 6.5 days: final distance [km] | 54,405.535678 | 54,405.535675 | -3.7e-06 | 1.0e-03 |
+| Heliocentric Earth-Mars arc 10 d after departure (Earth, Moon, Venus, Mars, Jupiter), 200 days: final distance [km] | 223,980,854.941498 | 223,980,854.942862 | +1.4e-03 | 3.0e-03 |
+| Low Earth orbit to the Moon, past it at 100 km, and three days on: final distance [km] | 295,994.896455 | 295,994.896443 | -1.2e-05 | 1.0e-03 |
+| Earth-Moon (3,1) cycler, one period of 64 days: final distance [km] | 394,260.460448 | 394,260.460311 | -1.4e-04 | 3.0e-03 |
+| Geostationary orbit with the pressure of the sunlight, in June: final distance [km] | 42,164.346496 | 42,164.346496 | -9.3e-10 | 1.0e-03 |
+| Geostationary orbit with the pressure of the sunlight and the Earth's shadow, in March: final distance [km] | 42,164.039658 | 42,164.039658 | -1.4e-07 | 1.0e-03 |
+| Low orbit in the turning gravity field of degree and order 4: final distance [km] | 6,729.664105 | 6,729.664105 | +1.1e-07 | 1.0e-03 |
+
+## Propagation with the DE440 ephemeris
+
+Page: Model fidelity. Source: ESA GODOT 1.20.1, states computed with the same ephemeris file and GM values (tools/godot_compare).
+
+Final position after the same initial state. The published column is GODOT's distance from the central body.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| GEO with Moon and Sun point masses (DE440), 10 days: final distance [km] | 42,154.652366 | 42,154.652366 | -5.9e-09 | 1.0e-03 |
+| CAPSTONE NRHO about the Moon (Earth, Sun), one period 6.5 days: final distance [km] | 54,405.535627 | 54,405.535627 | +9.6e-09 | 1.0e-03 |
+| Heliocentric Earth–Mars arc 10 d after departure (Earth, Moon, Venus, Mars, Jupiter), 200 days: final distance [km] | 223,980,854.929882 | 223,980,854.929939 | +5.7e-05 | 3.0e-03 |
+
+## Published trajectories of the Cassini2 problem
+
+Page: Interplanetary. Source: ESA Advanced Concepts Team, Global Trajectory Optimisation Problems, Cassini2: five of the solutions listed there, www.esa.int/gsp/ACT/projects/gtop/cassini2.
+
+Earth, Venus, Venus, Earth, Jupiter, Saturn, with one deep-space manoeuvre on each leg. Halo computes the cost of each published trajectory: launch $v_\infty$, manoeuvres and arrival $v_\infty$. The planets move as in the published problem and not as in DE440.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Vinkó and Izzo, March 2008 [km/s] | 8.924 | 8.924 | +1.0e-05 | 1.0e-03 |
+| Addis, Cassioli, Locatelli and Schoen, May 2008 [km/s] | 8.530 | 8.530 | +2.8e-04 | 1.0e-03 |
+| Vasile, Minisci and Locatelli, July 2008 [km/s] | 8.409 | 8.409 | +1.8e-04 | 1.0e-03 |
+| Addis, Cassioli, Locatelli and Schoen, September 2008 [km/s] | 8.405 | 8.406 | +6.8e-04 | 1.0e-03 |
+| Vasile, Minisci and Locatelli, July 2008, second solution [km/s] | 8.385 | 8.385 | +1.5e-04 | 1.0e-03 |
+
+## Integrators against REBOUND
+
+Page: Numerical integrators. Source: REBOUND 5.2.5, Rein and Liu, A&A 537 (2012) A128; WHFast: Rein and Tamayo, MNRAS 452 (2015) 376; IAS15: Rein and Spiegel, MNRAS 446 (2015) 1424.
+
+The same initial state and the same steps in both programs. The published column is REBOUND's distance from the central body at the end. With the same method only the rounding differs. In the last row REBOUND integrates the planets too, while Halo takes them from DE440. tools/rebound_compare holds the scripts.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Two bodies, leapfrog, 20 revolutions | 0.5003445453 | 0.5003445453 | +1.0e-13 | 1.0e-10 |
+| Two bodies, leapfrog of order 4 | 0.5000026113 | 0.5000026113 | -1.1e-16 | 1.0e-10 |
+| Two bodies, leapfrog of order 6 | 0.5000000057 | 0.5000000057 | +4.0e-15 | 1.0e-10 |
+| Two bodies, leapfrog of order 8 | 0.5000000000 | 0.5000000000 | +1.4e-15 | 1.0e-10 |
+| Asteroid 3:2 with Jupiter, Wisdom–Holman, 200 revolutions | 0.8287493426 | 0.8287493426 | -5.3e-11 | 1.0e-08 |
+| Distant retrograde orbit, 5 revolutions, against IAS15 | 0.9486887066 | 0.9486887066 | +1.2e-13 | 1.0e-10 |
+| Halo orbit at L2, 1 revolution, against IAS15 | 1.1245949504 | 1.1245949504 | +3.1e-12 | 1.0e-10 |
+| Comet Oterma, 1950 to 1970, past Jupiter at 0.1 au [au] | 8.1854424 | 8.1854439 | +1.6e-06 | 1.0e-05 |
+
+## Resonant orbits of the JPL catalogue
+
+Page: Poincaré map. Source: JPL Three-Body Periodic Orbit Catalog, resonant families 2:1 and 3:1, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026).
+
+Only the Jacobi constant and the resonance are given to Halo. It finds the orbits, and the period and the stability index $(|\lambda|+1/|\lambda|)/2$ are compared with the catalogue.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| 2:1 at C = 3.1500: period | 6.021622493 | 6.021622493 | +1.4e-12 | 1.0e-08 |
+| 2:1 at C = 3.1500: stability index | 1.0000 | 1.0000 | +0.0e+00 | 2.0e-04 |
+| 3:1 at C = 3.1500: period | 6.472699199 | 6.472699199 | +9.8e-13 | 1.0e-08 |
+| 3:1 at C = 3.1500: stability index | 6.0668 | 6.0668 | -2.6e-06 | 2.0e-04 |
+| 3:1 at C = 3.0200: period | 6.377989711 | 6.377989711 | -3.5e-14 | 1.0e-08 |
+| 3:1 at C = 3.0200: stability index | 8.4228 | 8.4228 | -8.7e-06 | 2.0e-04 |
+| 3:1 at C = 2.9000: period | 6.330016940 | 6.330016940 | -2.6e-13 | 1.0e-08 |
+| 3:1 at C = 2.9000: stability index | 8.1792 | 8.1791 | -8.5e-05 | 2.0e-04 |
+
+## Burn epoch and Δv of ESA's tutorial
+
+Page: Optimising a manoeuvre. Source: GODOT tutorials 2, Optimisation, Burn epoch and delta-v trade, European Space Agency (ESOC), with GODOT 1.20.1.
+
+The same first orbit, target and direction. GODOT finds the burn with Newton's method and automatic derivatives, Halo from an equation of second degree. The first row is printed in the tutorial; the others come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so these times are left out.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Burn after 0.2 periods [m/s] | -107.713501 | -107.713501 | +1.6e-12 | 1.0e-04 |
+| Burn after 0.1 periods [m/s] | -112.685109 | -112.685109 | +3.4e-13 | 1.0e-04 |
+| Burn after 0.3 periods [m/s] | -160.817929 | -160.817929 | -5.0e-12 | 1.0e-04 |
+| Burn after 0.6 periods [m/s] | 117.399989 | 117.399968 | -2.1e-05 | 1.0e-04 |
+| Burn after 0.7 periods [m/s] | 107.741371 | 107.741371 | +9.2e-13 | 1.0e-04 |
+| Burn after 0.8 periods [m/s] | 152.196533 | 152.196533 | -1.2e-12 | 1.0e-04 |
+
+## Comparisons with other software
+
+These are run by the test suite, against stored results or against the other library when it is installed.
+
+| What | Against | Test |
+| --- | --- | --- |
+| Lambert's problem, up to five revolutions; flybys; the cost of a gravity-assist sequence | pykep 2.6 | `tests/test_mga.py` |
+| Direction of the Earth-fixed axes, 2010 to 2028: at most 2 m on the ground | ERFA 2.0 | `tests/test_earth.py` |
+| Propagation in the DE440 model: low, geostationary and near-rectilinear halo orbits | ESA GODOT 1.20.1 | `tests/test_godot_compare.py` |
+| Eleven flights with DE421, from one day in low Earth orbit to a flyby of the Moon at 100 km and 64 days on a cycler, three of them with sunlight pressure, shadow or a gravity field of degree 4: at most 2.7 m apart, 0.6 m without the 200-day arc about the Sun | NASA GMAT R2026a | `tests/test_gmat.py` |
+| Leapfrog, Yoshida, Kahan–Li and Wisdom–Holman steps over 20 to 200 revolutions; a distant retrograde and a halo orbit; comet Oterma past Jupiter, 1950 to 1970 | REBOUND 5.2.5 (leapfrog, WHFast, IAS15) | `tests/test_rebound.py` |
+| The path of comet 39P/Oterma, 1910 to 1990 | JPL Horizons | `tests/test_oterma.py` |
+| The flybys of the lesson on gravity assists | the trajectories of the missions, from NAIF and JPL Horizons | `tests/test_flyby_lesson.py` |
+| Multiple shooting and quasi-periodic orbits: the orbit closes, and a flight stays on the torus | SciPy's DOP853 | `tests/test_correction_page.py`, `tests/test_tori.py` |
+| The GMAT scripts that 15 results in the application export, flown in GMAT | NASA GMAT R2026a, where it is installed | `tests/test_gmat.py` |
+| Period, stability and size of five of the 20 less common families (butterfly, dragonfly, two axial, one vertical). The others are not in the catalogue: they are only checked to close, or to stay on their torus, with another integrator | JPL's orbit catalogue; SciPy's DOP853 | `tests/test_special_orbits.py` |
+| Rotation matrices, all twelve sequences of Euler angles, and launch times into an orbital plane | NAIF SPICE | `tests/test_rotations.py`, `tests/test_halo_v4_research.py` |
+| Eclipses of the Sun and the Moon, 2026 to 2030 | NASA Five Millennium catalogue | `tests/test_orbit.py` |
+| The flybys of the JUICE reference trajectory | ESA SPICE kernels, CReMA 5.2 | `tests/test_tours_juice.py` |
+
+GMAT and Halo use the same bodies, gravitational parameters and starting state. Four differences were found and are left as they are in GMAT: it reads
+planets from an SPK file with a small rotation that changes with time, so the comparison uses its own DE421 file; it leaves out the pull of the Moon and the
+Sun on the Earth's oblateness, 0.6 m in ten days on a geostationary orbit, which Halo and GODOT include; it stops within a few microseconds of the time
+asked for; and it counts the rotation of a turning gravity field in atomic time, 32 s behind TDB.
+
+## Limits
+
+- The three-body pages use circular orbits of the two bodies. Model fidelity shows how far a trajectory drifts from that in the elliptic problem, with the Sun, and with the DE440 ephemeris.
+- The Earth–Moon problem has the units of JPL's orbit catalogue, 389,703 km and 382,981 s, so its month has 27.85 days. Periods in days are 1.9 % longer than with the mean month of 27.32 days: the orbit in 9:2 resonance has 6.70 days here and about 6.56 in papers on the Gateway. In the units of the problem they are the same. `CR3BP(mu, lstar, tstar)` takes others.
+- Interplanetary transfers are patched conics; the refinement with the ephemeris is under More options.
+- Moon tours use circular coplanar orbits of the moons and instantaneous flybys. Below an excess speed of about 2 km/s this is not adequate, and the three-body tools of the page apply.
+- Rocket capacities are the published ones, interpolated between the published energies and never extrapolated.
+- Halo is not flight software.

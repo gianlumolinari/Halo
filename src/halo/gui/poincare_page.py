@@ -1,0 +1,382 @@
+"""Page: Poincaré map of the planar three-body problem, with the resonant orbits and their manifolds on it."""
+from __future__ import annotations
+
+import numpy as np
+import pyqtgraph as pg
+from PySide6 import QtCore, QtWidgets
+
+from .. import poincare as P
+from .. import workflows as W
+from .common import SYSTEMS, Page, SideOrStack, _button, _group, _ispin, _spin
+from .frames_text import Text, number
+from .theme import current_theme
+from .views import Table, pen, plot2d, polylines, zero_velocity_lines
+
+ORDERED, CHAOS = (96, 150, 225), (140, 146, 160)
+UNSTABLE, STABLE, CHOSEN = (255, 96, 84), (70, 205, 130), (255, 205, 70)
+AXES = {"periapsis": ("direction of the closest point [°]", "semi-major axis [LU]"),
+        "up": ("x [LU]", "velocity along x [LU/TU]"), "down": ("x [LU]", "velocity along x [LU/TU]")}
+SHOWN = 16                                                 # crossings of the path that are drawn
+
+
+def dots(plot, u, v, color, size=2.2, alpha=230, name=None):
+    it = pg.ScatterPlotItem(x=np.asarray(u, float), y=np.asarray(v, float), size=size, pen=None, brush=pg.mkBrush(*color, alpha), symbol="s")
+    plot.addItem(it)
+    if name:                                              # a larger sign in the legend than on the map
+        sign = pg.PlotDataItem([0], [0], pen=None, symbol="s", symbolSize=9, symbolPen=None, symbolBrush=pg.mkBrush(*color))
+        plot.getPlotItem().legend.addItem(sign, name)
+        it.sign = sign
+    return it
+
+
+class PoincarePage(Page):
+    title = "Poincaré map"
+    summary = "All motions of one energy in one picture: ordered orbits draw curves, chaotic ones fill areas, and resonant orbits sit between them."
+
+    HEAD = ("Orbit", "Kind", "Period [days]", "Stability index ν", "Points on the map")
+
+    def __init__(self, win):
+        super().__init__(win, controls_width=(290, 340))
+        self.map, self.res, self.chosen = None, None, None
+        self.system = QtWidgets.QComboBox()
+        self.system.addItems(SYSTEMS)
+        self.C = _spin(3.15, 2.0, 4.0, 0.01, 5)
+        self.C.setToolTip("The same for every orbit of the map. A smaller value means more energy")
+        self.gates = QtWidgets.QLabel()
+        self.gates.setObjectName("hint")
+        self.gates.setWordWrap(True)
+        self.section = QtWidgets.QComboBox()
+        for k, name in P.SECTIONS.items():
+            self.section.addItem(name, k)
+        self.section.setToolTip("When a point is put on the map: at each closest point to the larger body, or at each crossing of the line through the two bodies")
+        self.form.addWidget(_group("Motion", [("System", self.system), ("Jacobi constant", self.C), self.gates, ("A point at", self.section)]))
+        self.which = QtWidgets.QComboBox()
+        for p, q in P.RESONANCES:
+            self.which.addItem(f"{p}:{q}", (p, q))
+        self.which.addItem("None", None)
+        self.which.setCurrentIndex(1)
+        self.which.setToolTip("3:1 means three revolutions of the spacecraft while the smaller body makes one")
+        self.tubes = QtWidgets.QCheckBox("Manifolds of the unstable orbit")
+        self.tubes.setChecked(True)
+        self.form.addWidget(_group("Resonant orbit", [("Resonance", self.which), self.tubes]))
+        self.orbits = _ispin(90, 10, 600, 10)
+        self.crossings = _ispin(300, 60, 3000, 50)
+        self.b_map = _button("Compute the map", True)
+        self.b_zoom = _button("Fill the part on the screen")
+        self.b_zoom.setToolTip("Zoom in on the map first. New orbits then start inside this part only")
+        self.form.addWidget(_group("Map", [("Orbits", self.orbits), ("Points of each", self.crossings), self.b_map, self.b_zoom]))
+        self.finish()
+
+        self.plot = plot2d("", *AXES["periapsis"])
+        self.plot.setToolTip("Click to fly the orbit that starts at this point. The direction is counted from that of the smaller body")
+        self.turning = plot2d("Turning frame", "x, turning frame [LU]", "y [LU]", equal=True)
+        self.fixed = plot2d("Fixed axes", "X, fixed axes [LU]", "Y [LU]", equal=True)
+        paths = QtWidgets.QSplitter(QtCore.Qt.Vertical)
+        paths.addWidget(self.turning)
+        paths.addWidget(self.fixed)
+        both = SideOrStack(self.plot, paths, [640, 380], inner=paths)
+        self.tabs.addTab(both, "Map")
+        self.tabs.tabBar().hide()
+        self.table = Table([*self.HEAD, "Closest to Earth [km]", "Closest to Moon [km]"])
+        self.table.setToolTip("Select a row to see this orbit")
+        self.add_bottom("Resonant orbits at this Jacobi constant", self.table, 120)
+        self.text = self.live_text()
+
+        self.b_map.clicked.connect(lambda: self.compute())
+        self.b_zoom.clicked.connect(lambda: self.compute(box=self.visible_box()))
+        self.system.currentTextChanged.connect(self._system)
+        self.C.valueChanged.connect(lambda *_: (self._gates(), self._later.start()))
+        self.section.currentIndexChanged.connect(lambda *_: self.compute())
+        self.which.currentIndexChanged.connect(lambda *_: self.find_resonant())
+        self.tubes.toggled.connect(lambda *_: self.find_resonant())
+        self.table.itemSelectionChanged.connect(self._row)
+        self.plot.scene().sigMouseClicked.connect(self._clicked)
+        self._later = QtCore.QTimer(self)
+        self._later.setSingleShot(True)
+        self._later.setInterval(500)
+        self._later.timeout.connect(self.compute)
+        self._gates()
+
+    # ---- inputs
+    def model(self):
+        return W.cr3bp_model(self.system.currentText())
+
+    def names(self):
+        return tuple(n.replace("_BARYCENTER", "").title() for n in self.model().primaries)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if self.map is None and not self._later.isActive():
+            self.compute()
+
+    def theme_changed(self):
+        self.draw()
+        if self.chosen:
+            self.draw_path()
+
+    def run_primary(self):
+        self.compute()
+
+    def _gate_values(self):
+        m = self.model()
+        L = m.lagrange_points()
+        return tuple(float(m.jacobi(np.r_[np.asarray(L[k], float)[:3], 0, 0, 0])) for k in ("L1", "L2", "L3"))
+
+    def _system(self, *_):
+        c1 = self._gate_values()[0]
+        self.C.blockSignals(True)
+        self.C.setValue(3.15 if self.system.currentText() == "earth-moon" else round(c1 - 0.2 * (c1 - 3.0), 5))
+        self.C.blockSignals(False)
+        self._gates()
+        self.compute()
+
+    def _gates(self):
+        c, (c1, c2, c3) = self.C.value(), self._gate_values()
+        way = ("No way between the two bodies" if c >= c1 else "Open at L1, closed to the outside" if c >= c2 else
+               "Open at L1 and L2" if c >= c3 else "Open at L1, L2 and L3")
+        self.gates.setText(f"{way}. L1 opens below {c1:.5f}, L2 below {c2:.5f}.")
+
+    def key(self):
+        return self.system.currentText(), round(self.C.value(), 9), self.section.currentData()
+
+    def visible_box(self):
+        (u0, u1), (v0, v1) = self.plot.getPlotItem().getViewBox().viewRange()
+        if self.section.currentData() == "periapsis":
+            u0, u1, v0, v1 = max(u0, -180.0), min(u1, 180.0), max(v0, 0.05), min(v1, 0.98)
+        return ((u0, u1), (v0, v1)) if u1 > u0 and v1 > v0 else None
+
+    # ---- jobs
+    def compute(self, box=None):
+        self._later.stop()
+        system, C, section = self.key()
+        self.keep_view = box is not None
+        self.run("poincare_map_job", self.show_map, guard=self.key, system=system, C=C, section=section, orbits=self.orbits.value(),
+                 crossings=self.crossings.value(), box=box)
+        if box is None:
+            self.find_resonant()
+
+    def show_map(self, r):
+        self.map = r
+        if self.chosen and self.chosen["key"] != self.key():
+            self.chosen = None
+        self.draw()
+        if not self.keep_view:
+            self._frame()
+        n, k = int(r["regular"].sum()), len(r["regular"])
+        self.note(f"{n} of {k} orbits are ordered")
+
+    def find_resonant(self):
+        pq = self.which.currentData()
+        if pq is None:
+            self.res = None
+            self.table.fill([])
+            self.draw()
+            return
+        system, C, section = self.key()
+        self.run("resonant_orbits_job", self.show_resonant, guard=lambda: (*self.key(), self.which.currentData(), self.tubes.isChecked()),
+                 system=system, C=C, section=section, p=pq[0], q=pq[1], tubes=self.tubes.isChecked())
+
+    def show_resonant(self, r):
+        self.res = r
+        m, rows = self.model(), []
+        for o in r["orbits"]:
+            from ..cr3bp import PeriodicOrbit
+            a = PeriodicOrbit(m, o["x0"], o["period"]).states(1500).x
+            rows.append([f"{r['p']}:{r['q']}", "stable" if abs(o["nu"]) < 1 else "unstable", f"{o['period'] * m.tstar / 86400:.3f}", f"{o['nu']:.4f}", str(len(o["points"])),
+                         f"{np.hypot(a[:, 0] + m.mu, a[:, 1]).min() * m.lstar:,.0f}", f"{np.hypot(a[:, 0] - 1 + m.mu, a[:, 1]).min() * m.lstar:,.0f}"])
+        big, small = self.names()
+        self.table.setHorizontalHeaderLabels([*self.HEAD, f"Closest to {big} [km]", f"Closest to {small} [km]"])
+        self.table.blockSignals(True)
+        self.table.fill(rows)
+        self.table.clearSelection()
+        self.table.blockSignals(False)
+        self.draw()
+        if r["orbits"] and (self.chosen is None or self.chosen.get("resonant")):
+            self.fly(r["orbits"][-1]["x0"], r["orbits"][-1]["period"], resonant=(r["p"], r["q"]))
+        elif not r["orbits"]:
+            self.note(f"No symmetric {r['p']}:{r['q']} orbit at this Jacobi constant")
+        self._text()
+
+    # ---- one orbit
+    def _clicked(self, e):
+        if e.button() != QtCore.Qt.LeftButton or not self.plot.sceneBoundingRect().contains(e.scenePos()):
+            return
+        q = self.plot.getPlotItem().getViewBox().mapSceneToView(e.scenePos())
+        self.choose(q.x(), q.y())
+
+    def choose(self, u, v):
+        x0 = P.state_at(self.model(), self.section.currentData(), u, v, self.C.value())[0]
+        if not np.isfinite(x0[0]):
+            self.note("No motion with this Jacobi constant passes here")
+            return
+        self.table.blockSignals(True)
+        self.table.clearSelection()
+        self.table.blockSignals(False)
+        self.fly(x0)
+
+    def _row(self):
+        i = self.table.currentRow()
+        if self.res and self.table.selectedItems() and 0 <= i < len(self.res["orbits"]):
+            o = self.res["orbits"][i]
+            self.fly(o["x0"], o["period"], resonant=(self.res["p"], self.res["q"]))
+
+    def fly(self, x0, period=None, resonant=None):
+        m, kind = self.model(), self.section.currentData()
+        x0 = np.asarray(x0, float)
+        n = self.crossings.value()
+        U, V, T, end, growth = P.follow(m, kind, x0[None], n, growth=True)
+        if period is not None:
+            t_end = period
+        else:
+            t_end = float(T[0][min(SHOWN, len(T[0])) - 1]) if len(T[0]) else 20.0
+        from ..propagate import propagate
+        s = propagate(m, x0, 0.0, t_end, t_eval=np.linspace(0, t_end, int(min(8000, 400 + 120 * t_end))))
+        self.chosen = dict(key=self.key(), x0=x0, period=period, resonant=resonant, u=U[0], v=V[0], end=int(end[0]), growth=float(growth[0]), t=s.t, x=s.x)
+        self.draw_marks()
+        self.draw_path()
+        if resonant is None:
+            what = {1: "hits a body", 2: "stays away from the section", 3: "leaves the system"}.get(int(end[0]))
+            self.note(f"This orbit {what} after {len(U[0])} points" if what else "This orbit is ordered" if growth[0] <= P.ORDERED else "This orbit is chaotic")
+        self._text()
+
+    # ---- drawing
+    def draw(self):
+        p, r = self.plot, self.map
+        p.clear()
+        p.addLegend(offset=(10, 10))
+        p.getPlotItem().legend.clear()
+        self._marks = []
+        kind = self.section.currentData()
+        for side, name in zip(("bottom", "left"), AXES[kind]):
+            p.getAxis(side)._unit_orig = None                 # the label for the switch between LU and km
+            p.getPlotItem().setLabel(side, name)
+        if r is not None and r["section"] == kind:
+            order = np.repeat(r["regular"], np.diff(r["start"]))
+            u, v = r["u"], r["v"]
+            dots(p, u[~order], v[~order], CHAOS, 2.0, 170, "chaotic orbits")
+            dots(p, u[order], v[order], ORDERED, 2.0, 230, "ordered orbits")
+        q = self.res
+        if q is not None and (q["system"], q["C"], q["section"]) == self.key():
+            for o in q["orbits"]:
+                if o["manifold"] is not None:
+                    a = o["manifold"]
+                    dots(p, *P.mirror(kind, a[:, 0], a[:, 1]), STABLE, 1.8, 200, "stable manifold")
+                    dots(p, a[:, 0], a[:, 1], UNSTABLE, 1.8, 200, "unstable manifold")
+            ink = (20, 24, 32) if current_theme() == "light" else (245, 247, 252)
+            for o in q["orbits"]:
+                w, good = o["points"], abs(o["nu"]) < 1
+                if len(w):
+                    p.plot(w[:, 0], w[:, 1], pen=None, symbol="o" if good else "x", symbolSize=11, symbolBrush=None if good else pg.mkBrush(*ink), symbolPen=pen(ink, 2.0),
+                           name=f"{q['p']}:{q['q']} orbit, {'stable' if good else 'unstable'}")
+        if kind == "periapsis":
+            m = self.model()
+            for a, b in P.RESONANCES:
+                line = pg.InfiniteLine(pos=P.resonant_axis(m, a, b), angle=0, pen=pg.mkPen(150, 158, 175, 90, width=1, style=QtCore.Qt.DashLine))
+                line.setZValue(-5)
+                p.addItem(line)
+            p.getAxis("right").setTicks([[(P.resonant_axis(m, a, b), f"{a}:{b}") for a, b in P.RESONANCES]])
+        p.showAxis("right", kind == "periapsis")
+        self.draw_marks()
+
+    def draw_marks(self):
+        for it in getattr(self, "_marks", []):
+            self.plot.removeItem(it)
+            self.plot.getPlotItem().legend.removeItem(it.sign)
+        self._marks = []
+        c = self.chosen
+        if c is None or c["key"] != self.key() or c["resonant"]:
+            return
+        self._marks.append(dots(self.plot, c["u"], c["v"], CHOSEN, 4.0, 255, "chosen orbit"))
+
+    def _frame(self):
+        kind, r = self.section.currentData(), self.map
+        if kind == "periapsis":
+            self.plot.setXRange(-180, 180, padding=0.01)
+            v = r["v"][np.repeat(r["ended"] == 0, np.diff(r["start"]))]
+            lo, hi = (np.percentile(v, 0.2), np.percentile(v, 99.8)) if len(v) else (0.3, 0.7)
+            self.plot.setYRange(lo - 0.02, min(hi + 0.03, 1.0), padding=0)
+        else:
+            (u0, u1), _ = P.limits(self.model(), self.C.value(), kind)
+            self.plot.setXRange(u0, u1, padding=0.03)
+            self.plot.setYRange(-2.2, 2.2, padding=0)
+
+    def draw_path(self):
+        c, m = self.chosen, self.model()
+        x, t = c["x"], c["t"]
+        big, small = self.names()
+        R1, R2 = m.primary_radii_lu()
+        X = np.column_stack([x[:, 0] * np.cos(t) - x[:, 1] * np.sin(t), x[:, 0] * np.sin(t) + x[:, 1] * np.cos(t)])
+        lim = 1.2 * max(1.0, min(1.6, np.abs(x[:, :2]).max()))
+        name = f"{c['resonant'][0]}:{c['resonant'][1]} resonant orbit" if c["resonant"] else "Chosen orbit"
+        days = t[-1] * m.tstar / 86400
+        for p, y, title in ((self.turning, x[:, :2], f"{name}, {days:,.1f} days"), (self.fixed, X, "The same path, fixed axes")):
+            p.clear()
+            p.getPlotItem().setTitle(title)
+            if p is self.turning:
+                polylines(p, [a[:, :2] for a in zero_velocity_lines(m.mu, self.C.value(), (-1.6, 1.6), (-1.6, 1.6))], (130, 138, 155), 1.0)
+                p.plot([1 - m.mu], [0.0], pen=None, symbol="o", symbolSize=max(7, 600 * R2), symbolBrush=(190, 194, 204), symbolPen=None)
+            else:
+                a = np.linspace(0, 2 * np.pi, 200)
+                p.plot((1 - m.mu) * np.cos(a), (1 - m.mu) * np.sin(a), pen=pen((150, 158, 175), 1.0, "dash"))
+            p.plot([-m.mu if p is self.turning else 0.0], [0.0], pen=None, symbol="o", symbolSize=11, symbolBrush=(90, 160, 255), symbolPen=None)
+            p.plot(y[:, 0], y[:, 1], pen=pen(CHOSEN if current_theme() == "dark" else (205, 130, 0), 1.6))
+            p.setXRange(-lim, lim, padding=0)
+            p.setYRange(-lim, lim, padding=0)
+        self.turning.setToolTip(f"{big} on the left, {small} on the right. The grey curves are the limits of the motion")
+
+    def _text(self):
+        c, r, kind = self.chosen, self.res, self.section.currentData()
+        if c is None:
+            return
+        m, C = self.model(), self.C.value()
+        self.text.set_math(lambda: text_html(m, C, kind, c, r, current_theme()))
+
+
+def text_html(m, C, kind, c, res, theme):
+    T = Text(theme)
+    x0 = c["x0"]
+    om2 = float(P._omega2(m.mu, x0[0], x0[1]))
+    v2 = float(x0[3] ** 2 + x0[4] ** 2)
+    T.head("Why a plane is enough", False)
+    T.par("The position and velocity in the plane are four numbers. The Jacobi constant fixes one of them and the section another, so two are left: the two axes of the map. "
+          "For the start of the orbit on the right:")
+    T.eq(rf"x={number(x0[0])}\,,\quad y={number(x0[1])}\,,\quad \dot{{x}}={number(x0[3])}")
+    T.eq(rf"\dot{{x}}^2+\dot{{y}}^2=2\Omega-C={number(om2)}-{number(C, 5)}={number(v2)}")
+    T.eq(rf"|\dot{{y}}|=\sqrt{{{number(v2)}-({number(x0[3])})^2}}={number(abs(x0[4]))}")
+    if kind == "periapsis":
+        T.head("From this state to the point on the map")
+        X, Y = x0[0] + m.mu, x0[1]
+        r = float(np.hypot(X, Y))
+        a, b = x0[3] - Y, x0[4] + X
+        th, sma = P.coordinates(m, kind, x0)
+        T.par("Seen from the larger body and along axes that do not turn, the position is $(x+\\mu,\\ y)$ and the velocity gains the turn of the frame, $\\hat{\\mathbf{z}}\\times\\mathbf{r}$:")
+        T.eq(rf"r=\sqrt{{({number(X)})^2+({number(Y)})^2}}={number(r)}")
+        T.eq(rf"v^2=(\dot{{x}}-y)^2+(\dot{{y}}+x+\mu)^2=({number(a)})^2+({number(b)})^2={number(a * a + b * b)}")
+        T.eq(rf"\frac{{1}}{{a}}=\frac{{2}}{{r}}-\frac{{v^2}}{{1-\mu}}=\frac{{2}}{{{number(r)}}}-\frac{{{number(a * a + b * b)}}}{{{number(1 - m.mu)}}}\ \Rightarrow\ a={number(float(sma))}")
+        T.eq(rf"\theta=\arctan\frac{{y}}{{x+\mu}}={number(float(th), 3)}^\circ")
+    if c["resonant"]:
+        p, q = c["resonant"]
+        nu = next((o["nu"] for o in (res or {}).get("orbits", []) if np.allclose(o["x0"], x0)), None)
+        T.head(f"The {p}:{q} resonance")
+        T.par(f"The spacecraft makes {p} revolutions while the smaller body makes {q}. Kepler's third law gives the semi-major axis:")
+        T.eq(rf"a=\left[(1-\mu)\,\frac{{q^2}}{{p^2}}\right]^{{1/3}}={number(P.resonant_axis(m, p, q))}")
+        T.par("The pull of the smaller body moves the orbit slightly away from this value. The period in the turning frame is")
+        T.eq(rf"T={number(c['period'])}=2\pi\cdot{number(c['period'] / 2 / np.pi)}\ \rightarrow\ {number(c['period'] * m.tstar / 86400, 3)}\ \mathrm{{days}}")
+        if nu is not None:
+            T.head("Stable or unstable")
+            T.par("After one period the orbit is back at its point. The return map $M$ of a small deviation is a 2 × 2 matrix with determinant 1, so its trace decides:")
+            T.eq(rf"\nu=\frac{{\mathrm{{tr}}\,M}}{{2}}={number(nu, 4)}\,,\qquad\lambda=\nu\pm\sqrt{{\nu^2-1}}")
+            if abs(nu) < 1:
+                T.par("$|\\nu|<1$: a deviation only turns about the point. Around it there is an island of closed curves.")
+            else:
+                L = abs(nu) + np.sqrt(nu * nu - 1)
+                T.par(f"$|\\nu|>1$: a deviation grows by the factor $|\\lambda|={number(L, 3)}$ in each period. The directions in which it grows and shrinks continue as the unstable and the stable manifold. "
+                      "Where the two cross, an orbit leaves the resonant orbit and comes back to it. Such crossings make the motion around them chaotic.")
+    else:
+        T.head("Ordered or chaotic")
+        T.par("The state transition matrix $\\Phi$ says how much a small change of the start has grown. On an ordered orbit it grows in proportion to the time, on a chaotic one exponentially. "
+              "Halo fits a power of the time:")
+        T.eq(r"|\Phi(t)|\sim t^{\,p}" + (rf"\,,\qquad p={number(c['growth'], 2)}" if np.isfinite(c["growth"]) else ""))
+        T.par({1: "This orbit hits one of the bodies.", 2: "This orbit stops crossing the section.", 3: f"This orbit goes farther than {P.FAR:g} LU and is not followed any longer."}.get(
+            c["end"], f"Up to $p={P.ORDERED:g}$ the orbit counts as ordered. Close to the limit the answer can change if more points are taken."))
+    return T.html()

@@ -1,0 +1,27 @@
+name: halo
+channels: [conda-forge]
+dependencies:
+  - python=3.12
+  - numpy
+  - scipy
+  - spiceypy
+  - h5py
+  - requests
+  - requests-cache
+  - cyipopt
+  # desktop application
+  - pyside6
+  - pyqtgraph
+  - pyopengl
+  - pillow
+  - matplotlib
+  # compiler for the Fortran kernels
+  - meson
+  - meson-python
+  - ninja
+  - pkg-config
+  - gfortran
+  - pip
+  # tests
+  - pytest
+  - hypothesis

@@ -1,0 +1,9 @@
+{
+  "source": "E. M. Zimovan-Spreen, K. C. Howell and D. C. Davis, Near rectilinear halo orbits and nearby higher-period dynamical structures: orbital stability and resonance properties, Celest. Mech. Dyn. Astron. 132:28 (2020)",
+  "place": "text about Fig. 2b (stability indices); section on synodic resonances (closest distances, synodic period)",
+  "convention": "stability index nu = (lambda + 1/lambda)/2; distances from the centre of the Moon, rounded in the paper; the units of length and time are not printed",
+  "max_stability_index_nrho": 1.69,
+  "stability_index_at_bifurcation": 606.11,
+  "synodic_month_days": 29.5,
+  "perilune_km": {"9:2": 3150, "4:1": 5600}
+}

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "Halo: trajectory design and three-body dynamics"
+message: "If you use Halo in research or teaching, please cite it with these data."
+type: software
+authors:
+  - family-names: Molinari
+    given-names: Gianluca
+version: "0.11.1"
+date-released: "2026-12-25"
+license: BSD-3-Clause
+repository-code: "https://github.com/gianlumolinari/Halo"
+keywords:
+  - astrodynamics
+  - trajectory design
+  - circular restricted three-body problem
+  - invariant manifolds
+  - periodic orbits
+  - gravity assist

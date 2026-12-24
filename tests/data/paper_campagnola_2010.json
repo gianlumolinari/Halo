@@ -1,0 +1,22 @@
+{
+  "source": "S. Campagnola and R. P. Russell, Endgame Problem Part 1: V-Infinity-Leveraging Technique and the Leveraging Graph, J. Guidance, Control, and Dynamics 33(2), 463-475 (2010)",
+  "place": "Table 1 (all 16 transfers: dv_min, dv_max, escape, begin, end, capture in km/s), Table A2 (GM km^3/s^2, orbit radius km, speed km/s, radius of the circular orbit km), Figs. 9-11 and their text for the endgame at Europa",
+  "table_1": {
+    "Callisto-Ganymede": [1.81, 2.13, 0.73, 0.13, 0.13, 0.81], "Callisto-Europa": [1.94, 3.75, 0.73, 0.30, 0.31, 0.59], "Callisto-Io": [2.43, 6.00, 0.73, 0.46, 0.48, 0.75],
+    "Ganymede-Europa": [1.71, 2.18, 0.82, 0.14, 0.16, 0.59], "Ganymede-Io": [2.30, 4.38, 0.82, 0.36, 0.37, 0.75], "Europa-Io": [1.76, 2.54, 0.60, 0.21, 0.20, 0.75],
+    "Titan-Rhea": [1.15, 2.19, 0.64, 0.15, 0.18, 0.18], "Titan-Dione": [1.28, 3.33, 0.64, 0.23, 0.27, 0.14], "Titan-Tethys": [1.37, 4.31, 0.64, 0.29, 0.33, 0.11],
+    "Titan-Enceladus": [1.43, 5.27, 0.64, 0.33, 0.40, 0.06], "Rhea-Dione": [0.52, 1.12, 0.18, 0.10, 0.10, 0.14], "Rhea-Tethys": [0.66, 2.30, 0.18, 0.19, 0.19, 0.11],
+    "Rhea-Enceladus": [0.78, 3.53, 0.18, 0.27, 0.27, 0.06], "Dione-Tethys": [0.42, 0.97, 0.14, 0.08, 0.09, 0.11], "Dione-Enceladus": [0.55, 2.19, 0.14, 0.17, 0.18, 0.06],
+    "Tethys-Enceladus": [0.34, 1.00, 0.11, 0.08, 0.09, 0.06]
+  },
+  "table_A2": {
+    "Io": [5960, 421800, 17.330, 1922], "Europa": [3203, 671100, 13.739, 1661], "Ganymede": [9888, 1070400, 10.879, 2731], "Callisto": [7179, 1882700, 8.203, 2510],
+    "Enceladus": [7, 238040, 12.624, 352], "Tethys": [41, 294670, 11.346, 633], "Dione": [73, 377420, 10.025, 662], "Rhea": [154, 527070, 8.484, 864], "Titan": [8978, 1221870, 5.572, 4076]
+  },
+  "table_A2_v_inf_bar_km_s": {
+    "Io": [0.351, 0.368], "Europa": [0.277, 0.290], "Ganymede": [0.372, 0.404], "Callisto": [0.328, 0.361], "Enceladus": [0.029, 0.029],
+    "Tethys": [0.052, 0.052], "Dione": [0.067, 0.068], "Rhea": [0.085, 0.087], "Titan": [0.283, 0.321]
+  },
+  "europa_note": "Labels in Fig. 9: 3:2+1, 5:4+0, 6:5+0. The text adds the flight time as 6 + 4 + 3 = 13 revolutions of Europa, and Fig. 9 gives 1.16 km/s after the second manoeuvre; both, and the printed costs, belong to 4:3+0 and not to 5:4+0.",
+  "europa": {"v_inf_start_km_s": 1.8, "resonances": [[3, 2], [4, 3], [6, 5]], "v_inf_after_km_s": [1.56, 1.16, 0.77], "dv_m_s": [31, 59, 64], "total_m_s": 154, "v_inf_end_km_s": 0.77, "days": 46}
+}
