@@ -29,13 +29,13 @@ It comes in two parts, which can be used separately:
 
 ### Download
 
-| System | File on the [releases page](https://github.com/gianlumolinari/Halo/releases/latest) | First start |
+| System | How | First start |
 | --- | --- | --- |
-| Windows 10, 11 | `Halo-…-Windows-Setup.exe` | *More info*, then *Run anyway* |
-| macOS, Apple silicon | `Halo-…-macOS-arm64.dmg` | System Settings, Privacy & Security, *Open Anyway* |
-| Linux | `Halo-….AppImage` | Make it executable, then open it; Ubuntu also needs `libfuse2` |
+| macOS 11 or later, Apple silicon | `Halo-…-macOS-arm64.dmg` from the [releases page](https://github.com/gianlumolinari/Halo/releases/latest) | System Settings, Privacy & Security, *Open Anyway* |
+| Windows 10, 11 | [One command](#the-application-from-source) in PowerShell; it installs everything, Python included | The Halo shortcut on the Desktop |
+| Linux, Intel Mac | [From source](#the-application-from-source) with one script | From the applications menu or folder |
 
-Python is not needed for these. The files are not signed, which is why the system asks the first time. On an Intel Mac, [install it from source](#the-application-from-source).
+The Mac file needs no Python. It is not signed, which is why macOS asks the first time.
 
 ### From a body to a mission
 

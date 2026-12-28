@@ -4,9 +4,9 @@ Halo runs on Linux, macOS (Apple Silicon and Intel) and Windows 10/11. It needs 
 
 ---
 
-## Option A: desktop installers
+## Option A: the Mac application
 
-The [releases page](https://github.com/gianlumolinari/Halo/releases) has a Windows setup `.exe`, a macOS `.dmg` for Apple silicon and a Linux AppImage. They need neither conda nor Python. They are not code-signed: on macOS open the app once, then choose Open Anyway in System Settings, Privacy & Security (or run `xattr -dr com.apple.quarantine /Applications/Halo.app`), on Windows click More info, then Run anyway.
+The [releases page](https://github.com/gianlumolinari/Halo/releases) has a `.dmg` for Macs with Apple silicon and macOS 11 or later. It needs neither conda nor Python. It is not code-signed: open the app once, then choose Open Anyway in System Settings, Privacy & Security (or run `xattr -dr com.apple.quarantine /Applications/Halo.app`). For Windows, Linux and Intel Macs, use option B.
 
 ---
 
