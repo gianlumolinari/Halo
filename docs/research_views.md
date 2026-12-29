@@ -19,5 +19,3 @@ Change **Family appearance** to apply the same scale to 3D, top view, animation 
 In **Compare**, add two orbits from families in the same system. Select a common C and a local seed for each branch, then **Match first pair**. **Trace manifolds** sends that corrected pair to the connections search using the current section settings. Inspect the position gap, velocity cost and flight time. Equal C alone does not establish a ballistic connection. Recomputing from the Connections form starts a new search with the form’s own inputs.
 
 On **Poincaré map**, colour points by elapsed flight time or starting orbit. Clicking near a point retrieves the originating seed and displays its initial segment. A click in empty space starts a new orbit at the selected coordinates.
-
-See also [the cycler comparison](cycler_stability.md).

@@ -1934,34 +1934,10 @@ def resonant_orbits_job(system="earth-moon", C=3.15, section="periapsis", p=3, q
 
 
 def cycler_experiment(action,index=1,target=.01215,n=20,span=1e-5,progress=print,cancel=_noop):
-    """Numerical experiments for Ross and Roberts-Tsoukkas (2026) and AAS 25-621."""
+    """Explore local continuation and section returns."""
     from . import cycler_study as lab
-    from . import discovery as D
     if action=="returns":
         return lab.islands(index,span,progress,cancel)
     if action=="track":
         return lab.track(index,target,n,progress,cancel)
-    if action=="window":
-        model=lab.CR3BP(**D.ROSS_MODEL)
-        found=[]
-        for seed in D.find_cyclers(model,C=[3.129389531092325-2e-4],n=4000,klass=(2,1),progress=progress,cancel=cancel):
-            if cancel():
-                raise Cancelled()
-            for w in D.follow(seed,n=150,progress=progress,cancel=cancel).windows:
-                if abs(w["mid"].C-3.129389531088256)<1e-8:
-                    found.append(w)
-                    break
-            if found:
-                break
-        if not found:
-            raise ValueError("No local (2,1) stability interval found near the Table 3 energy.")
-        w = found[0]
-        points = [w["lo"],w["hi"],w["mid"]]
-        for level in (-.8,-.6,-.4,-.2,.2,.4,.6,.8):
-            if cancel():
-                raise Cancelled()
-            q = D._between(D.system_data(model), w["lo"], w["hi"], lambda o: o.nu-level)
-            if q is not None and abs(q.nu-level)<1e-4:
-                points.append(q)
-        return dict(w, samples=sorted(points,key=lambda o:o.x1))
     raise ValueError(action)

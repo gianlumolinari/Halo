@@ -19,7 +19,7 @@ class CyclerExperiment(W.QWidget):
         layout=FlowLayout(top,margin=0,hspacing=7,vspacing=4)
         root.addWidget(top)
         self.mode=W.QComboBox()
-        self.mode.addItems(["Table I • 2026","Mass ratio","Return map","(2,1) window • 2025"])
+        self.mode.addItems(["Orbit gallery","Mass ratio","Return map"])
         self.mu=_spin(.01215,1e-7,.5,1e-6,14)
         self.mu.setPrefix("Target μ   ")
         self.n=_ispin(16,2,120)
@@ -34,7 +34,7 @@ class CyclerExperiment(W.QWidget):
         for w in (self.mode,self.mu,self.n,self.span,self.go):
             layout.addWidget(w)
         self.plot=plot2d()
-        self.table=Table(["μ","Class","C","T [TU]","sₚ paper","sₚ Halo","sᵥ paper","sᵥ Halo","Half defect"])
+        self.table=Table(["μ","Class","C","T [TU]","x₀ [DU]"])
         split=W.QSplitter(QtCore.Qt.Vertical)
         split.addWidget(self.plot)
         split.addWidget(self.table)
@@ -42,9 +42,8 @@ class CyclerExperiment(W.QWidget):
         root.addWidget(split,1)
         root.addWidget(self.status)
         self.seeds=[study.printed(i) for i in range(len(study.cases))]
-        self.table.fill([[f"{mu:.13g}",str(k),f"{c:.15g}",f"{t:.12g}",f"{sp:.4f}",f"{q.nu:.7f}",
-                          f"{sv:.4f}",f"{q.nu_z:.7f}",f"{q.defect:.2e}"]
-                         for (mu,k,x,c,t,sp,sv),q in zip(study.cases,self.seeds)])
+        self.table.fill([[f"{mu:.13g}", str(k), f"{c:.15g}", f"{t:.12g}", f"{x:.12g}"]
+                         for mu,k,x,c,t in study.cases])
         self.table.currentCellChanged.connect(self.reset)
         self.mode.currentIndexChanged.connect(self.reset)
         self.table.selectRow(1)
@@ -65,28 +64,22 @@ class CyclerExperiment(W.QWidget):
         k,i,*_=self.key()
         if i<0:
             return
-        self.table.setVisible(k!=3)
         self.mu.setVisible(k==1)
         self.n.setVisible(k==1)
         self.span.setVisible(k==2)
         self.go.setVisible(k!=0)
         q=self.seeds[i]
         self.mu.setValue(q.model.mu*.99999)
-        if k==3:
-            self.axes("Earth–Moon (2,1) • AAS 25-621, Table 3","Far-side distance relative to ν ≈ 0 [m]","Planar index")
-            self.status.setText("Compute to search from a Jacobi ladder seed, continue the family and locate the two planar boundaries.")
-            return
         self.axes(f"μ = {q.model.mu:.12g}   •   {q.klass}   •   rotating frame","x [DU]","y [DU]",True)
         _,x=q.path()
         self.plot.plot(x[:,0],x[:,1],pen=pen(BLUE,1.8))
         self.plot.plot([-q.model.mu,1-q.model.mu],[0,0],pen=None,symbol="o",symbolBrush=GOLD,symbolSize=11)
         self.status.setText('<a href="https://doi.org/10.1103/6jy8-bls1">Ross &amp; Roberts-Tsoukkas (2026), Table I</a>'
-            ' • Printed initial data, no correction. The residual is ‖(y, ẋ)‖ at T/2. '
-            'Stability indices can be sensitive to printed precision. Select a row for local experiments.')
+            ' • Select an orbit to explore its return map or continue it in mass ratio.')
 
     def run(self):
         k,i,target,n,span=self.key()
-        self.page.run("cycler_experiment",self.done,guard=self.key,action=["","track","returns","window"][k],
+        self.page.run("cycler_experiment",self.done,guard=self.key,action=["","track","returns"][k],
                       index=i,target=target,n=n,span=span)
 
     def done(self,r):
@@ -112,16 +105,3 @@ class CyclerExperiment(W.QWidget):
             self.plot.setYRange(-limit,limit)
             self.status.setText(f"{len(r)} fixed-C starts • up to 120 crossings per start. Zoom out for distant returns. "
                                 "A finite set of returns cannot establish nonlinear stability.")
-        elif k==3:
-            q=r["mid"]
-            self.axes("Local planar stability interval • (2,1)","Far-side distance relative to ν ≈ 0 [m]","Planar index")
-            pts=r["samples"]
-            x=[(a.x1-q.x1)*q.model.lstar*1000 for a in pts]
-            y=[a.nu for a in pts]
-            self.plot.addItem(pg.LinearRegionItem((-1,1),orientation="horizontal",movable=False,brush=pg.mkBrush(50,192,147,30)))
-            self.plot.plot(x,y,pen=pen(BLUE,1.5),symbol="o",symbolSize=9,symbolBrush=BLUE)
-            self.plot.plot([x[0],x[-1]],[y[0],y[-1]],pen=None,symbol="d",symbolSize=16,symbolBrush=GOLD)
-            self.plot.setTitle(f"Earth–Moon (2,1) • {abs(x[-1]-x[0]):.4f} m between planar boundaries")
-            self.status.setText(f"Local span {abs(x[-1]-x[0]):.4f} m • C = {q.C:.15f} • T = {q.period:.9f} TU. "
-                "AAS 25-621 Tables 3–4 give 4.23 km. Diamonds show the planar boundaries. "
-                "Whether the same branch and observable were used remains open.")

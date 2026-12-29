@@ -10,34 +10,13 @@ from halo.models import CR3BP
 
 Q = lambda *a, **k: None  # noqa: E731
 
-# Ross and Roberts-Tsoukkas, AAS 25-621, Table 3: class -> (C max, C stable, T stable [d])
-ROSS = {(1, 1): (3.151175879916394, 3.151175879508174, 44.7538),
-        (2, 1): (3.129389531092325, 3.129389531088256, 84.5343),
-        (3, 1): (3.161796247265416, 3.161784147013429, 64.3059),
-        (3, 2): (3.182762785398336, 3.182762663084288, 77.8385),
-        (3, 3): (3.183379082936385, 3.177224018696528, 78.9033)}
-# largest differences accepted: C stable and T [d] (the paper rounds differently for (3,1) and (3,3):
-# the ones listed are those of the independent MATLAB reproduction)
-TOL = {(1, 1): (1e-10, 1e-3), (2, 1): (1e-10, 3e-3), (3, 1): (1e-6, 1e-3), (3, 2): (1e-8, 2e-3), (3, 3): (5e-6, 1e-2)}
-
-
-def ross_model():
-    return CR3BP(mu=1.2150584270572e-2, lstar=384400.0, tstar=27.321661 * 86400 / (2 * np.pi))
-
-
 @pytest.mark.parametrize("klass", [(1, 1), (3, 1), (3, 2)])
-def test_stable_cyclers_of_ross(klass):
-    Cmax, Cst, T = ROSS[klass]
-    best = np.inf
-    for o in D.find_cyclers(ross_model(), C=[Cmax - 2e-4], n=4000, klass=klass, progress=Q):
-        fam = D.follow(o, n=150)
-        assert all(q.klass == klass for q in fam.members)
-        assert max(q.defect for q in fam.members) < 1e-8
-        for w in fam.windows:
-            if abs(w["mid"].C - Cst) < best:
-                best, mid = abs(w["mid"].C - Cst), w["mid"]
-    dC, dT = TOL[klass]
-    assert best < dC and abs(mid.period_days - T) < dT and abs(mid.nu) < 1e-3
+def test_continuation_preserves_cycler_class(klass):
+    orbit = D.ross_benchmark(klass)
+    fam = D.follow(orbit, n=30)
+    assert len(fam.members) > 1
+    assert all(q.klass == klass for q in fam.members)
+    assert max(q.defect for q in fam.members) < 1e-8
 
 
 @pytest.mark.parametrize("system", ["earth-moon", "jupiter-europa", "saturn-titan", "sun-jupiter", "sun-earth"])

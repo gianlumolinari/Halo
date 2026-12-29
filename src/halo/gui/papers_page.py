@@ -110,7 +110,7 @@ def draw(plot, spec):
 class PapersPage(Page):
     FLOATING = False
     title = "Reproduce a paper"
-    summary = "Five papers and reports: background, equations, the steps, and the printed numbers next to Halo's."
+    summary = "Explore five papers through equations, worked examples and interactive figures."
 
     def __init__(self, win):
         super().__init__(win, controls_width=(240, 300))
@@ -146,7 +146,7 @@ class PapersPage(Page):
         top.addWidget(self.text)
         top.addWidget(figs)
         top.setSizes([460, 440])
-        low = QtWidgets.QWidget()
+        self.comparison = low = QtWidgets.QWidget()
         v = QtWidgets.QVBoxLayout(low)
         v.setContentsMargins(6, 4, 6, 2)
         v.setSpacing(3)
@@ -186,6 +186,7 @@ class PapersPage(Page):
 
     def _changed(self, *_):
         p = self.paper()
+        self.comparison.setVisible(bool(p.checks))
         self.result = self._done.get(p.key)
         self._show_text()
         from .registry import page_classes
@@ -233,6 +234,10 @@ class PapersPage(Page):
             q.setVisible(i < len(r["plots"]))
             if i < len(r["plots"]):
                 draw(q, r["plots"][i])
+        if not r["rows"]:
+            self.table.setRowCount(0)
+            self.state.clear()
+            return
         self.state.setText("The values of the paper, next to those of Halo. " + fill_rows(self.table, r["rows"]))
 
     def open_page(self):

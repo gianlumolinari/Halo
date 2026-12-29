@@ -1,6 +1,6 @@
 # The library
 
-The library is everything in `halo` except `halo.gui`, which is the application. It needs neither Qt nor a screen; installing it alone is in the [README](../README.md#the-python-library). Everything the application computes can be called from Python, and each page of the application has a **Code** button that gives its last result as a script using the library.
+The library is everything in `halo` except `halo.gui`, which is the application. It needs neither Qt nor a screen; installing it alone is in the [installation guide](INSTALL_GUIDE.md#option-c-the-python-library-alone). Everything the application computes can be called from Python, and each page of the application has a **Code** button that gives its last result as a script using the library.
 
 | Subject | Modules |
 | --- | --- |
@@ -272,7 +272,7 @@ for r in launch_vehicles.rank_vehicles(9.1, 1360.0, sc_diam_m=2.6, sc_height_m=4
 ```python
 from halo import checks
 
-for row in checks.run("ross_2025")[:3]:
+for row in checks.run("campagnola_costs")[:3]:
     print(row.quantity, row.published, row.halo, row.difference)
 ```
 

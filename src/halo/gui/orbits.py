@@ -565,7 +565,7 @@ class CyclersPage(OrbitPage):
             self.table.horizontalHeaderItem(col).setToolTip(words)
         from .cycler_experiment import CyclerExperiment
         self.study = CyclerExperiment(self)
-        self.tabs.addTab(self.study, "Cycler papers")
+        self.tabs.addTab(self.study, "Orbit explorer")
         self.player.show_ine.setChecked(True)
         self.kind.currentIndexChanged.connect(self.kind_changed)
         self.system_changed()
@@ -708,5 +708,3 @@ class CyclersPage(OrbitPage):
 LOCAL_KINDS = ("lyapunov", "halo-N", "halo-S", "vertical", "dro")
 CATALOGUE_KINDS = ("axial", "butterfly", "dragonfly", "dpo", "lpo", "longp", "resonant", "short")
 CATALOGUE_SYSTEMS = ("earth-moon", "sun-earth", "sun-mars", "jupiter-europa", "saturn-titan", "saturn-enceladus")
-
-

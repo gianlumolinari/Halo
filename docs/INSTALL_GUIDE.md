@@ -64,7 +64,16 @@ The shortcut starts `Halo.bat`, which activates the environment and keeps a mini
 
 ## Option C: the Python library alone
 
-For scripts and notebooks, without the application and without Qt. The commands are in the [README](../README.md#the-python-library). The ephemeris goes to the folder that `halo kernels status` prints; the environment variable `HALO_KERNELS` names another one, which several environments can share.
+For scripts and notebooks, without the application and without Qt.
+
+```bash
+conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py requests requests-cache meson meson-python ninja pkg-config gfortran pip git
+conda activate halo
+pip install --no-build-isolation git+https://github.com/gianlumolinari/Halo.git
+halo kernels fetch        # the DE440 ephemeris, 32 MB
+```
+
+The ephemeris goes to the folder that `halo kernels status` prints; the environment variable `HALO_KERNELS` names another one, which several environments can share.
 
 ---
 

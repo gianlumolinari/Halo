@@ -4,7 +4,7 @@ Halo computes each quantity again and compares it with the number printed in the
 application, on the page they belong to (**Checks**), and `halo validate` prints them.
 This page is written by `tools/make_validation_page.py`; `tests/test_checks.py` asserts the tolerances.
 
-192 of 195 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. The other 3 are marked, and the text above their table says what is known about them.
+182 of 185 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. The other 3 are marked, and the text above their table says what is known about them.
 
 ## Drift of an orbit due to J₂
 
@@ -186,25 +186,6 @@ Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ 
 | Connection 1: ẏ | -0.062 | -0.061 | +1.2e-03 | 8.0e-03 |
 | Connection 2: y | 0.0422 | 0.0422 | +2.7e-05 | 4.0e-04 |
 | Connection 2: ẏ | -0.013 | -0.013 | -2.5e-04 | 8.0e-03 |
-
-## Stable prograde Earth–Moon cyclers
-
-Page: Cyclers. Source: Ross and Roberts-Tsoukkas, Stable Low-Energy Prograde Earth–Moon Cycler Orbits, AAS 25-621 (2025), Table 3.
-
-Period and Jacobi constant of the orbit with stability index zero in each class. Halo re-evaluates stored initial states and half-periods. This check does not run a new family search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.
-
-| Quantity | Published | Halo | Difference | Allowed |
-| --- | ---: | ---: | ---: | ---: |
-| (1,1): period | 10.29207 | 10.29207 | -6.9e-07 | 1.6e-03 |
-| (1,1): Jacobi constant | 3.151176 | 3.151176 | +2.7e-12 | 2.0e-05 |
-| (2,1): period | 19.44043 | 19.44016 | -2.7e-04 | 1.6e-03 |
-| (2,1): Jacobi constant | 3.129390 | 3.129390 | -4.5e-13 | 2.0e-05 |
-| (3,1): period | 14.78849 | 14.78850 | +5.9e-06 | 1.6e-03 |
-| (3,1): Jacobi constant | 3.161784 | 3.161784 | -3.7e-07 | 2.0e-05 |
-| (3,2): period | 17.90058 | 17.90050 | -8.3e-05 | 1.6e-03 |
-| (3,2): Jacobi constant | 3.182763 | 3.182763 | +2.9e-09 | 2.0e-05 |
-| (3,3): period | 18.14546 | 18.14405 | -1.4e-03 | 1.6e-03 |
-| (3,3): Jacobi constant | 3.177224 | 3.177227 | +2.7e-06 | 2.0e-05 |
 
 ## From low Earth orbit to halo orbits near the Moon
 

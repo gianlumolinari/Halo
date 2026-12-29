@@ -88,18 +88,6 @@ The transfers are found backwards from the orbit. **Cost and time** shows the be
 
 Resonant (p:q) and (k₁, k₂) cyclers, their lowest passes, their stability in the plane and out of it, and their families. The five stable cyclers of Ross and Roberts-Tsoukkas are among the examples. The animation can show the manifolds of an unstable cycler; a stable one has none. **Real ephemeris** corrects the selected orbit among the real bodies by multiple shooting, for ten start dates in one turn of the two bodies, and says for which of them a continuous path without manoeuvres exists. It works in the 14 systems of the page and shows the result in 3D, in axes that turn with the bodies or in fixed ones. The positions of the moons outside the Earth and Jupiter systems come from JPL Horizons the first time and are kept. It covers a few periods, between the years 1850 and 2149, and does not show that the motion is stable for longer.
 
-Whether a path exists depends on the start date, on the number of periods and on how low the orbit passes. For the five stable cyclers of Ross and Roberts-Tsoukkas, in DE440 with the Moon and the Sun, out of 20 start dates (ten in each of two months, from 19 May and 15 November 2027):
-
-| Cycler | Lowest altitude over the Moon | 1 period | 2 periods | 3 periods |
-| --- | --- | --- | --- | --- |
-| (1,1) | 21,520 km | 20 | 20 | 9 |
-| (2,1) | 24,332 km | 20 | 20 | 14 |
-| (3,3) | 5,863 km | 14 | 2 | 1 |
-| (3,2) | 3,338 km | 16 | 4 | 0 |
-| (3,1) | 882 km | 9 | 5 | 0 |
-
-A zero means that this correction, started from the CR3BP orbit, found no path without manoeuvres. It does not prove that there is none.
-
 ## Model fidelity
 
 One initial state propagated with two bodies, the circular and elliptic three-body problems, the bicircular four-body problem, and the DE440 ephemeris with and without J₂ and sunlight pressure. **Sweep** changes the date or a parameter.
@@ -144,7 +132,7 @@ One burn raises an orbit to a given semi-major axis, and the question is when to
 
 ## Reproduce a paper
 
-Five papers that Halo can compare with number by number:
+Five worked examples from the literature
 
 1. Koon, Lo, Marsden and Ross (2000), heteroclinic connections
 2. Ross and Roberts-Tsoukkas (2025), stable Earth–Moon cyclers
@@ -152,4 +140,4 @@ Five papers that Halo can compare with number by number:
 4. Zimovan-Spreen, Howell and Davis (2020), near-rectilinear halo orbits
 5. Broucke (1968), periodic orbits with Earth–Moon masses
 
-Each has the question, the background, the equations with the numbers they have in the paper, the symbols, the steps, a figure, and a table with the printed values, Halo's values and the difference. **Compute it again** runs it, **Open it in …** sets up the same case on the page that computes it, and **Code** gives the scripts.
+Each has the question, the background, the equations with the numbers they have in the paper, the symbols, the steps, a figure, and a discussion of the method. Selected examples also include numerical comparisons. **Compute it again** runs it, **Open it in …** sets up the same case on the page that computes it, and **Code** gives the scripts.

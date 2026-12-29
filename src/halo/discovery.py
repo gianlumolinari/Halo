@@ -384,34 +384,27 @@ def _unique(sys, raw, keep_multiples=False):
 
 # ---------------- Ross & Roberts-Tsoukkas (AAS 25-621) Table 3 Earth–Moon benchmarks
 # The nu = 0 orbit of each class's stable window, found by scan and continuation with
-# the constants of the paper (mu, l* = 384,400 km, a month of 27.321661 d), so that
-# energies and periods can be compared with the table directly: C [-], T [d], width [km].
+# the constants of the paper (mu, l* = 384,400 km, a month of 27.321661 d), for plotting.
 ROSS_MODEL = dict(mu=1.2150584270572e-2, lstar=384400.0, tstar=27.321661 * 86400.0 / (2.0 * np.pi))
 ROSS_AAS_25_621_BENCHMARKS: dict[tuple[int, int], dict] = {
-    (1, 1): dict(x0=-0.7682140937315707, vy0=-0.25681543604593166, half=5.146034258261354,
-                 paper=dict(C=3.151175879508174, T=10.29206921007976, T_days=44.7538, width_km=0.13), width_km=0.133468),
-    (2, 1): dict(x0=0.7237335471371196, vy0=0.4137708237041137, half=9.720080751279708,
-                 paper=dict(C=3.129389531088256, T=19.44043166795154, T_days=84.5343, width_km=4.23), width_km=0.004615),
-    (3, 1): dict(x0=-0.3209914330251643, vy0=-1.8322011024423852, half=7.394249176356493,
-                 paper=dict(C=3.161784147013429, T=14.78849241668140, T_days=64.3059, width_km=253.70), width_km=255.755),
-    (3, 2): dict(x0=-0.32144873141444585, vy0=-1.8239547948945363, half=8.950248331817846,
-                 paper=dict(C=3.182762663084288, T=17.90058010350006, T_days=77.8385, width_km=42.08), width_km=42.4774),
-    (3, 3): dict(x0=-0.3217075726678759, vy0=-1.8240528161362717, half=9.0720257371288,
-                 paper=dict(C=3.177224018696528, T=18.14546057589189, T_days=78.9033, width_km=2041.34), width_km=2055.83),
+    (1, 1): dict(x0=-0.7682140937315707, vy0=-0.25681543604593166, half=5.146034258261354),
+    (2, 1): dict(x0=0.7237335471371196, vy0=0.4137708237041137, half=9.720080751279708),
+    (3, 1): dict(x0=-0.3209914330251643, vy0=-1.8322011024423852, half=7.394249176356493),
+    (3, 2): dict(x0=-0.32144873141444585, vy0=-1.8239547948945363, half=8.950248331817846),
+    (3, 3): dict(x0=-0.3217075726678759, vy0=-1.8240528161362717, half=9.0720257371288),
 }
 
 
 def ross_benchmark(klass: tuple[int, int] = (3, 1)) -> SymOrbit:
     """The stable (nu = 0) cycler of one class of AAS 25-621, Table 3, in the
-    paper's own constants; `tag["paper"]` holds the published values."""
+    paper's own constants."""
     kl = (int(klass[0]), int(klass[1]))
     if kl not in ROSS_AAS_25_621_BENCHMARKS:
         raise KeyError(f"unknown AAS 25-621 benchmark {kl}; available: {sorted(ROSS_AAS_25_621_BENCHMARKS)}")
     b = ROSS_AAS_25_621_BENCHMARKS[kl]
     m = CR3BP(primaries=("EARTH", "MOON"), **ROSS_MODEL)
     o = measure(system_data(m), b["x0"], b["vy0"], b["half"])
-    o.tag.update(reference="AAS 25-621", note=f"AAS 25-621 Table 3, ({kl[0]},{kl[1]}) stable cycler", paper=dict(b["paper"]),
-                 width_km=b["width_km"])
+    o.tag.update(reference="AAS 25-621", note=f"Earth–Moon ({kl[0]},{kl[1]}) cycler")
     return o
 
 

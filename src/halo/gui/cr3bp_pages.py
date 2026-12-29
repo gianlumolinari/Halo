@@ -111,7 +111,7 @@ class CR3BPPage(FamilyTools, Page):
         self.Cj = _spin(3.0, 0.0, 10.0, 0.0005, 12)
         self.Cj.setEnabled(False)
         self.Cj.setToolTip("limited to the range of the computed family; the orbit is corrected at this exact energy")
-        self.Cj.editingFinished.connect(self.at_jacobi)
+        self.Cj.editingFinished.connect(lambda: self.at_jacobi(interactive=True))
         self._po = None
         self.minfo = QtWidgets.QLabel("")
         self.minfo.setObjectName("hint")
@@ -389,7 +389,7 @@ class CR3BPPage(FamilyTools, Page):
         self.Cj.blockSignals(False)
         self.show_orbit()
 
-    def at_jacobi(self):
+    def at_jacobi(self, *, interactive=False):
         """Member at the typed Jacobi constant (inside the family's range), corrected at that energy."""
         if self.fam is None:
             return
@@ -397,7 +397,7 @@ class CR3BPPage(FamilyTools, Page):
 
         options = self.fam.jacobi_candidates(C)
         seed = min(options,key=lambda i:abs(i-self.member.value()))
-        if len(options)>1:
+        if interactive and len(options)>1:
             labels = [f"#{i}   {self._data[i,2]:.5f} d   secondary altitude {self._data[i,5]:,.0f} km" for i in options]
             choice,ok = QtWidgets.QInputDialog.getItem(self,"Choose branch","Nearest sampled members",labels,options.index(seed),False)
             if not ok:

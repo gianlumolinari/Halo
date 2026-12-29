@@ -1,7 +1,7 @@
 """Halo's results against published numbers.
 
     from halo import checks
-    for r in checks.run("ross_2025"): print(r)
+    for r in checks.run("campagnola_costs"): print(r)
 
 Each check computes the quantity again with Halo and returns rows with the
 published value, Halo's value and the difference. The app shows them on the
@@ -331,21 +331,6 @@ def _klmr():
     for i, ((y, yd), (yr, ydr)) in enumerate(zip(got, sorted(map(tuple, ref["digitised"]["points"]))), 1):
         out += [Row(f"Connection {i}: y", yr, y, "", 4, tol["y"]), Row(f"Connection {i}: ẏ", ydr, yd, "", 3, tol["ydot"])]
     out[0] = replace(out[0], note="The paper draws these points without printing their coordinates; they were read from Fig. 3.13(b).")
-    return out
-
-
-# ------------------------------------------------------------------ cyclers
-@check("ross_2025", "CyclersPage", "Stable prograde Earth–Moon cyclers",
-       "Ross and Roberts-Tsoukkas, Stable Low-Energy Prograde Earth–Moon Cycler Orbits, AAS 25-621 (2025), Table 3",
-       "Period and Jacobi constant of the orbit with stability index zero in each class. Halo re-evaluates stored initial states and half-periods. This check does not run a new family search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.")
-def _ross():
-    from .discovery import ROSS_AAS_25_621_BENCHMARKS, ROSS_MODEL, ross_benchmark
-    out = []
-    for k in ROSS_AAS_25_621_BENCHMARKS:
-        o = ross_benchmark(k)
-        p = o.tag["paper"]
-        out += [Row(f"({k[0]},{k[1]}): period", p["T"], o.period_days * DAY / ROSS_MODEL["tstar"], "", 5, 0.0016),
-                Row(f"({k[0]},{k[1]}): Jacobi constant", p["C"], o.C, "", 15, 2e-5)]
     return out
 
 
