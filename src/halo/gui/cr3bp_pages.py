@@ -50,6 +50,15 @@ def draw_system(scene: Scene3D, plot, m, ext, C=None, curves=None):
             plot.addItem(t)
 
 
+def _border(V, F, m, C):
+    """The zero-velocity curve: the edges of the forbidden part of the plane that lie on 2*Omega = C."""
+    e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    e, times = np.unique(e, axis=0, return_counts=True)
+    x, y = V[:, 0], V[:, 1]
+    on = np.abs(x * x + y * y + 2 * (1 - m.mu) / np.hypot(x + m.mu, y) + 2 * m.mu / np.hypot(x - 1 + m.mu, y) - C) < 1e-9
+    return V[e[(times == 1) & on[e].all(1)]]
+
+
 def draw_zvc(plot, m, C, xlim, ylim):
     X, Y, G = S.zero_velocity(m, C, xlim, ylim, n=400)
     img = pg.ImageItem((G < 0).T.astype(float) * 0.55)
@@ -128,13 +137,22 @@ class CR3BPPage(Page):
         mg = _button("Compute its manifolds")
         self.mg_btn = mg
         mg.clicked.connect(self.compute_manifolds)
-        self.eph_revs = _ispin(4, 1, 40)
-        self.eph_epoch = _date_edit("2030-01-01")
+        from .ephemeris_view import EphemerisView
         self.eph_pts = _ispin(8, 4, 30)
-        eb = _button("Move to the ephemeris model")
-        eb.clicked.connect(self.to_ephemeris)
-        self.eph_btn = eb
-        self.form.addWidget(_group("Selected orbit", [("Member", self.member), ("Jacobi constant", self.Cj), self.minfo, mg]))
+        self.eph = EphemerisView("Move to the ephemeris model", "Corrects the selected orbit by multiple shooting until it is a natural "
+                                 "trajectory among the real bodies, and shows how far it moves from the periodic orbit.",
+                                 revs=4, revs_max=40, more=[("Patch points per period", self.eph_pts)])
+        self.eph_epoch, self.eph_revs, self.eph_btn, self.eph_info = self.eph.date, self.eph.revs, self.eph.go, self.eph.info_text
+        self.eph_btn.clicked.connect(self.to_ephemeris)
+        self.forbidden = QtWidgets.QCheckBox("Forbidden region in 3D")
+        self.forbidden.setToolTip("The surface of zero velocity at the Jacobi constant of the orbit: a spacecraft with this "
+                                  "energy cannot cross it")
+        self.forbidden.toggled.connect(lambda *_: (self._draw_forbidden(), self._aim()))
+        self._zvs, self._legend, self._near, self._whole = [], [], None, None
+        self.minfo.hide()
+        self.form.addWidget(_group("Selected orbit", [("Member", self.member), ("Jacobi constant", self.Cj), self.minfo,
+                                                      self.forbidden, mg]))
+        self.form.addWidget(self.eph.group)
         self.form.addWidget(_group("Manifold details", [self.st, self.un, self.b_in, self.b_out,
                                                         ("Arcs per branch", self.narc), ("Duration", self.tmax)]))
         self.finish()
@@ -169,34 +187,12 @@ class CR3BPPage(Page):
         self.tabs.addTab(self.top, "Top view")
         self.player = OrbitPlayer()
         self.player.memberShown.connect(self._mark_member)
+        self.player.ask_flow = self.fly_manifolds
         self.tabs.addTab(self.player, "Animation")
         self.tabs.addTab(famw, "Family")
         self.tabs.addTab(stw, "Stability")
         self.pinned = None
-        from .cr3bp_lab_tabs import CompareTab, SpecialOrbitsTab, _pair
-        ew = QtWidgets.QWidget()
-        ev = QtWidgets.QVBoxLayout(ew)
-        bar = QtWidgets.QWidget()
-        flow = FlowLayout(bar, margin=4, hspacing=8, vspacing=4)
-        for label, w in (("Revolutions", self.eph_revs), ("Epoch", self.eph_epoch),
-                         ("Patch points per revolution", self.eph_pts)):
-            flow.addWidget(_pair(label, w))
-        flow.addWidget(self.eph_btn)
-        bar.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Maximum)
-        ev.addWidget(bar)
-        self.eph_plot = plot2d("CR3BP orbit and its ephemeris-model counterpart (rotating frame, pulsating units)",
-                               "x [LU]", "y [LU]", equal=True)
-        self.eph_plot_xz = plot2d("x-z", "x [LU]", "z [LU]", equal=True)
-        self.eph_info = QtWidgets.QLabel(
-            "Corrects the selected orbit by multiple shooting until it is a natural trajectory of the DE440 ephemeris model, "
-            "and shows how far it moves from the periodic orbit.")
-        self.eph_info.setWordWrap(True)
-        hs = QtWidgets.QHBoxLayout()
-        hs.addWidget(self.eph_plot, 3)
-        hs.addWidget(self.eph_plot_xz, 2)
-        ev.addLayout(hs, 1)
-        ev.addWidget(self.eph_info)
-        self._eph_tab = ew
+        from .cr3bp_lab_tabs import CompareTab, SpecialOrbitsTab
         self.compare_tab = CompareTab(self)
         self.special_tab = SpecialOrbitsTab(self)
         self.special_tab.b_open.clicked.connect(lambda: self.open_stored(self.special_tab.key(), self.special_tab.slider.value()))
@@ -208,8 +204,11 @@ class CR3BPPage(Page):
         self.tabs.addTab(self.torus_tab, "Tori")
         self.tabs.addTab(self.compare_tab, "Compare")
         self.tabs.addTab(self.special_tab, "More families")
-        self.tabs.addTab(ew, "Ephemeris")
+        self.tabs.addTab(self.eph, "Ephemeris")
+        self.eph.explain(self.live_text(self.eph, diagram="arcs"))
         self.tabs.currentChanged.connect(self._on_cr3bp_tab_changed)
+        self.tabs.currentChanged.connect(self._tab_shown)
+        self._tab_shown()
         self.tubes = []
         self._labels = {}
         self.system.currentTextChanged.connect(self.preview)
@@ -469,13 +468,13 @@ class CR3BPPage(Page):
         a1, a2 = m.min_altitudes_km(po.states(6000).x)
         p1_nm, p2_nm = m.primaries[0].title(), m.primaries[1].title()
         impact_flag = (a1 < 0.0) or (a2 < 0.0)
-        alt_txt = f"min alt: {p1_nm} {a1:,.0f} km, {p2_nm} {a2:,.0f} km"
-        if impact_flag:
-            alt_txt = f"<span style='color:#ff5b62;font-weight:700;'>It hits a body.</span> {alt_txt}"
-        self.minfo.setText(
-            f"C = {D['C']:.6f}; period {D['period_tu']:.5f} TU = {D['period_days']:.3f} d; "
-            f"Ax, Ay, Az = {Ak[0]:,.0f}, {Ak[1]:,.0f}, {Ak[2]:,.0f} km; stability ν = {D['stability']:.2f}; {alt_txt}"
-        )
+        self.minfo.setText("<span style='color:#ff5b62;font-weight:700;'>It hits a body.</span>" if impact_flag else "")
+        self.minfo.setVisible(impact_flag)
+        self._rows = [("Jacobi constant", f"{D['C']:.6f}"), ("Period", f"{D['period_days']:.3f} d ({D['period_tu']:.5f} TU)"),
+                      *((f"Amplitude {q}", f"{a_:,.0f} km") for q, a_ in zip("xyz", Ak)),
+                      ("Stability index ν", f"{D['stability']:.2f}"),
+                      (f"Lowest over {p1_nm}", f"{a1:,.0f} km"), (f"Lowest over {p2_nm}", f"{a2:,.0f} km")]
+        self.show_results()
         self.mg_btn.setEnabled(D["unstable"])
         self.mg_btn.setToolTip("" if D["unstable"] else "this orbit is not unstable: no hyperbolic manifolds")
         self.draw_stability(po, D)
@@ -489,6 +488,44 @@ class CR3BPPage(Page):
         self.player.set_orbit(m, sol.t, sol.x, label=f"{po.family or 'periodic'} orbit", C=po.jacobi, color=ORBIT)
         self.player.set_flow(None, 0.0, show=False)
 
+    _rows = ()
+
+    def result_rows(self):
+        return self.eph.result_rows() if self.tabs.shown() is self.eph else list(self._rows)
+
+    def _draw_forbidden(self, *_):
+        """The zero-velocity surface around what the scene shows."""
+        for it in self._zvs:
+            if it in self.scene.items:
+                self.scene.removeItem(it)
+        self._zvs, self._whole = [], None
+        po = self.orbit()
+        if po is None:
+            return
+        if not self.forbidden.isChecked():
+            self.scene.set_legend(self._legend)
+            return
+        from ..cr3bp import zero_velocity_surface
+        q = zero_velocity_surface(po.model, po.jacobi)
+        self._whole = q["vertices"]
+        if q["plane_faces"] is None:
+            self.win.log("at this Jacobi constant no part of the orbital plane is forbidden; two separate regions above and below it are")
+        parts = [((150, 165, 200), "cannot be reached, in the orbital plane", "plane_faces"),
+                 ((90, 130, 215), "zero-velocity surface (the outer wall goes on above and below)", "faces")]
+        self.scene.set_legend(self._legend + [(c, text) for c, text, k in parts if q[k] is not None])
+        for kind, color, alpha in (("plane_", (150, 165, 200), 0.17), ("", (90, 130, 215), 0.11)):
+            if q[kind + "faces"] is not None:
+                self._zvs.append(self.scene.surface(q[kind + "vertices"], q[kind + "faces"], color, alpha,
+                                                    None if kind else q["normals"]))
+        if q["plane_faces"] is not None:
+            self._zvs.append(self.scene.lines(_border(q["plane_vertices"], q["plane_faces"], po.model, po.jacobi), (190, 215, 255), 2.0, 0.95))
+
+    def _aim(self):
+        """The orbits fill the view, or the whole zero-velocity surface when it is shown."""
+        pts = self._near if self._whole is None else self._whole
+        if pts is not None:
+            self.scene.fit(pts)
+
     def draw(self, po, X, ext):
         m = po.model
         family = [] if self.tubes else self._fam_curves
@@ -500,6 +537,7 @@ class CR3BPPage(Page):
                 allpts = np.vstack([allpts, [x, 0.0, 0.0]])
         span = float(np.max(np.ptp(allpts, axis=0))) / 2 + 0.05
         cen = 0.5 * (allpts.min(0) + allpts.max(0))
+        self._shown = (cen, span)
         self.scene.begin(span, grid=False)
         self.top.clear()
         lim = 1.15 * span
@@ -526,7 +564,6 @@ class CR3BPPage(Page):
                    f"{self._labels.get((t['stable'], t['branch']), '')}")
             if (c, lab) not in legend:
                 legend.append((c, lab))
-        self.scene.set_legend(legend)
         self.scene.line(X[:, :3], ORBIT, 3)
         self.top.plot(X[:, 0], X[:, 1], pen=pen(ORBIT, 2.5))
         if self.pinned is not None and self.pinned is not po:
@@ -534,36 +571,33 @@ class CR3BPPage(Page):
             self.scene.line(Xp[:, :3], (170, 170, 170), 1.5, 0.8)
             self.top.plot(Xp[:, 0], Xp[:, 1], pen=pen((170, 170, 170), 1.5, "dash"))
             legend.append(((170, 170, 170), f"pinned reference, C = {self.pinned.jacobi:.5f}"))
-            self.scene.set_legend(legend)
-        self.scene.fit(allpts)
+        self._legend = legend
+        self._near = allpts
+        self._draw_forbidden()
+        self._aim()
         self.top.setXRange(cen[0] - lim, cen[0] + lim)
         self.top.setYRange(cen[1] - lim, cen[1] + lim)
 
     def _ephemeris_done(self, r):
         self._eph = (self.orbit_key(), r)
-        m = r["model"]
-        for p_ in (self.eph_plot, self.eph_plot_xz):
-            p_.clear()
-            p_.addLegend()
-        b, e = r["cr3bp"], r["synodic"]
-        for p_, j in ((self.eph_plot, 1), (self.eph_plot_xz, 2)):
-            p_.plot(b[:, 0], b[:, j], pen=pen((90, 200, 255), 2.5), name="CR3BP periodic orbit")
-            p_.plot(e[:, 0], e[:, j], pen=pen((255, 150, 80), 1.2),
-                    name=f"ephemeris model, {r['revs']} revolutions")
-            for x, c_ in ((-m.mu, (80, 150, 255)), (1 - m.mu, (200, 200, 200))):
-                p_.plot([x], [0], pen=None, symbol="o", symbolBrush=c_, symbolSize=9)
-        pad = 0.25 * np.ptp(np.vstack([b[:, :3], e[:, :3]]), axis=0).max()
-        for p_, j in ((self.eph_plot, 1), (self.eph_plot_xz, 2)):
-            allp = np.vstack([b[:, [0, j]], e[:, [0, j]]])
-            p_.setXRange(allp[:, 0].min() - pad, allp[:, 0].max() + pad)
-            p_.setYRange(allp[:, 1].min() - pad, allp[:, 1].max() + pad)
-        self.eph_info.setText(
-            f"{r['system']}: perturbing bodies {', '.join(b_.capitalize() for b_ in r['bodies'])} "
-            f"(centre {r['center'].capitalize()}), epoch {S.mjd2000_to_date(r['epoch'])}, {r['revs']} revolutions. "
-            + (f"Converged ({r['method']}) in {r['iterations']} iterations, residual {r['residuals'][-1]:.1e}; "
-               if r["ok"] else f"Not converged after {r['iterations']} iterations; ")
-            + f"largest distance from the CR3BP orbit {r['max_dev_km']:,.0f} km. Natural trajectory: no impulses.")
-        self.tabs.setCurrentWidget(self._eph_tab)
+        names, a = [q.title() for q in r["model"].primaries], r["altitude_km"]
+        rows = [("Start", S.mjd2000_to_date(r["epoch"])[:10]), ("Flight time", f"{r['days']:,.1f} d"),
+                ("Farthest from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
+                (f"Lowest over {names[0]}", f"{a[0]:,.0f} km"), (f"Lowest over {names[1]}", f"{a[1]:,.0f} km"),
+                ("Gap between arcs", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
+        self.tabs.setCurrentWidget(self.eph)
+        self.eph.show_result(r, (f"Converged in {r['iterations']} iterations ({r['method']}), without manoeuvres. " if r["ok"] else
+                                 f"Not converged after {r['iterations']} iterations: the arcs do not meet. ")
+                             + "Bodies: " + ", ".join(q.title() for q in [r["center"], *r["bodies"]]) + ".", rows)
+        self.show_results()
+
+    def _tab_shown(self, *_):
+        here = self.tabs.shown() is self.eph                    # its inputs and its own background come first there
+        if self.form.indexOf(self.eph.group) != 2:
+            self.form.removeWidget(self.eph.group)
+            self.form.insertWidget(2, self.eph.group)
+        self.eph.group.setVisible(here)
+        self.background_box.setVisible(not here)
 
     def to_ephemeris(self):
         po = self.orbit()
@@ -571,11 +605,6 @@ class CR3BPPage(Page):
             self.win.log("compute a family and select an orbit first")
             return
         system = self.system.currentText()
-        if system not in S.EPHEMERIS_BODIES:
-            self.win.log(f"{system}: no ephemeris model in the bundled DE440 kernel set "
-                         f"(available: {', '.join(S.EPHEMERIS_BODIES)})")
-            return
-
         self.run("ephemeris_orbit", self._ephemeris_done, guard=self.orbit_key, po=po, system=system, revs=self.eph_revs.value(),
                  epoch_mjd=_mjd(self.eph_epoch), patches_per_rev=self.eph_pts.value())
 
@@ -583,12 +612,15 @@ class CR3BPPage(Page):
         po = self.orbit()
         self.tubes = tubes
         self.draw(po, po.states(400).x, 1.0)
-        arcs = S.manifold_flow(tubes)
-        for a in arcs:
-            a["color"] = ((80, 220, 120) if a["branch"] > 0 else (40, 160, 90)) if a["stable"] else \
-                ((255, 90, 70) if a["branch"] > 0 else (255, 160, 60))
-            a["name"] = f"{'stable' if a['stable'] else 'unstable'} branch {a['branch']:+d}"
+        arcs = S.colored_flow(tubes)
         self.player.set_flow(arcs, self.tmax.value() * po.model.tstar / 86400)
+
+    def fly_manifolds(self):
+        po = self.orbit()
+        if po is not None and not S.orbit_diagnostics(po)["unstable"]:
+            self.player.say("This orbit is stable, so it has no manifolds.\nChoose a member with |ν| > 1.")
+        elif po is not None:
+            self.compute_manifolds()
 
     def compute_manifolds(self):
         po = self.orbit()

@@ -43,27 +43,27 @@ The Mac file needs no Python. It is not signed, which is why macOS asks the firs
 
 | Page | What is in it |
 | --- | --- |
-| **Solar System atlas** | 93 planets, moons, asteroids and comets in 3D |
+| **Solar System atlas** | 93 planets, moons, asteroids and comets in 3D, and where they are on a date |
 | **Missions** | 47 trajectories from JPL, NAIF and ESA ephemerides, measured and predicted parts marked, and 3D models of 39 spacecraft; ESA's own models of ten can be downloaded from ESA |
 | **Your own trajectory** | A file from any program (CCSDS OEM, GMAT report, CSV) in any frame, inertial or synodic: which model it follows, where its engine fires, and how far Halo's models drift from it |
 | **Orbit basics** | One orbit about one body: elements, ground track, J₂ drift, eclipses, manoeuvres |
-| **Interplanetary** | Launch windows, Lambert arcs, planetary flybys with a lesson on the B-plane and the flybys of real missions, return trips, transfers to the Moon |
+| **Interplanetary** | Launch windows, Lambert arcs, a search for the sequence of flybys, planetary flybys with a lesson on the B-plane and the flybys of real missions, return trips, transfers to the Moon |
 | **Moon tours** | Tisserand graph, resonance hopping, v∞ leveraging and endgame at the moons of the giant planets |
 | **Rockets** | Payload against launch energy of the 15 rockets and variants in use, with sources; fairings, launch times from ten sites, and a one-page mission card |
 
 ### The three-body problem
 
 <img src="docs/figures/page_orbits.jpg" width="49%" alt="Family of halo orbits about L2"> <img src="docs/figures/page_connections.jpg" width="49%" alt="Manifolds of two Lyapunov orbits and the connection between them">
-<img src="docs/figures/page_poincare.jpg" width="100%" alt="Poincaré map of the Earth–Moon system with the 3:1 resonant orbits and their manifolds">
+<img src="docs/figures/page_poincare.jpg" width="49%" alt="Poincaré map of the Earth–Moon system with the 3:1 resonant orbits and their manifolds"> <img src="docs/figures/page_cyclers.jpg" width="49%" alt="The stable (2,1) cycler of Ross and Roberts-Tsoukkas with the real Earth, Moon and Sun">
 <img src="docs/figures/page_reach.jpg" width="49%" alt="Transfer from a low Earth orbit past the Moon to the orbit planned for the Gateway"> <img src="docs/figures/page_station.jpg" width="49%" alt="Simulated cost of staying on a halo orbit for a year">
 
 | Page | What is in it |
 | --- | --- |
-| **Periodic orbits** | Lyapunov, halo, vertical, axial and distant retrograde families, 20 less common families in 3D, stability and bifurcations, the quasi-periodic orbits around them, correction in the DE440 ephemeris, and the cost of station-keeping with navigation and burn errors |
+| **Periodic orbits** | Lyapunov, halo, vertical, axial and distant retrograde families, 20 less common families in 3D, stability and bifurcations, the quasi-periodic orbits around them by two methods, the zero-velocity surface in 3D, correction in the DE440 ephemeris, and the cost of station-keeping with navigation and burn errors |
 | **Poincaré map** | All motions of one energy in one picture: islands and chaotic regions, the resonant orbits among them with their manifolds, and the path that starts at any point you click |
 | **Manifolds & connections** | Manifold tubes, Poincaré sections, heteroclinic and homoclinic connections, with and without a manoeuvre |
 | **Reaching an orbit** | From a parking orbit to a halo orbit or the Gateway's near-rectilinear orbit: straight, along the stable manifold, or with a burn near the Moon; cost against flight time |
-| **Cyclers** | Resonant and (k₁, k₂) cyclers, with their stability |
+| **Cyclers** | Resonant and (k₁, k₂) cyclers, with their stability, and their correction among the real bodies, with the start dates for which it works |
 | **Model fidelity** | The same trajectory with two bodies, three, four, and the DE440 ephemeris |
 
 ### Learn the method

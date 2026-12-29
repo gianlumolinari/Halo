@@ -13,7 +13,9 @@ import numpy as np
 
 from .. import constants as K
 from . import code_templates as T
+from . import code_templates_ephemeris as TE
 from . import code_templates_orbits as TO
+from . import code_templates_torus as TT
 
 DAY = 86400.0
 
@@ -28,6 +30,7 @@ class Code:
     note: str = ""
     gmat: str = ""                                  # script for NASA's GMAT, on the pages whose result is a flight
     gmat_end: object = None                         # Halo's last state of that flight, also in the script
+    page: str = ""                                  # every computation of the page, with the library
 
 
 class NothingToShow(Exception):
@@ -214,7 +217,69 @@ path = orbit.states(1000)                            # path.t, path.x
     return Code(title, py, ml, halo, expect=expect)
 
 
+def into_ephemeris(page, r, title):
+    """Scripts for the orbit on the ephemeris tab: from the CR3BP to a path without gaps among the real bodies."""
+    from .. import ephemeris_system as E
+    from .. import spice
+    m, system = r["model"], r["system"]
+    p1, p2 = m.primaries
+    first = r["et0"]
+    with E.planet_centres(system):
+        eph = E.model(system, m, first, r["days"])
+        code = {b: str(spice.naif(b)) for b in (r["center"], p1, p2, *r["bodies"])}
+        mu_real = spice.gm(p2) / (spice.gm(p1) + spice.gm(p2))
+    files = E.kernels(system, first - DAY, first + (r["days"] + 1) * DAY)
+    kw = _model_parts(m)
+    own = any("moons" in f for f in files)
+    note = ("made from JPL Horizons and kept by Halo" if own else "the moons of Jupiter by IMCCE" if len(files) > 1 else "")
+    note = f". The files are on this computer{': ' + note if note else ''}; de440s.bsp is also at\n# naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets"
+    extra = [b for b in r["bodies"] if b not in m.primaries]
+    flat = r["center"] in E.OBLATENESS
+    kw.update(title=title, x0=r["x0_cr3bp"], period=float(r["period"]), revs=int(r["revs"]), per_rev=int(r["patches_per_rev"]), et0=float(first),
+              date=S_date(r["epoch"]), centre=code[r["center"]], first=code[p1], second=code[p2], gm=float(eph.gm[r["center"]]), mu_real=float(mu_real),
+              others_names=", ".join(_name(b) for b in r["bodies"]), samples=int(r["samples"]), base=int(len(r["cr3bp"])),
+              radius1=float(K.RADIUS.get(p1, 0.0)), radius2=float(K.RADIUS.get(p2, 0.0)), centre_name=_name(r["center"]),
+              j2_value=float(eph.j2), j2_radius=float(eph.j2_radius), pole=np.asarray(eph.pole, float))
+    steps = [0.0, 0.25, 0.5, 0.75, 1.0] if r["method"] == "homotopy" else [1.0]
+    py = fill(TE.EPHEMERIS_PY, **kw, kernel_note=note, kernels=repr(files), others=repr({code[b]: float(eph.gm[b]) for b in r["bodies"]}),
+              steps=repr(steps), extra=repr([code[b] for b in extra]), j2=TE.J2_PY if flat else "", j2_body=TE.J2_BODY_PY if flat else "",
+              j2_centre=TE.J2_CENTRE_PY if flat else "")
+    ml = fill(TE.EPHEMERIS_M, True, **kw, kernel_note=note.replace("\n#", "\n%"), kernels="{" + ", ".join(f"'{f}'" for f in files) + "}",
+              codes="{" + ", ".join(f"'{code[b]}'" for b in r["bodies"]) + "}", gms=np.array([eph.gm[b] for b in r["bodies"]]),
+              extra_mask=np.array([int(b in extra) for b in r["bodies"]]), steps=np.array(steps))
+    halo = f'''# {title}, with the Halo library
+import numpy as np
+from halo import workflows as W
+from halo.cr3bp import PeriodicOrbit
+
+m = W.cr3bp_model({system!r})
+orbit = PeriodicOrbit(m, np.array({[float(q) for q in r["x0_cr3bp"]]!r}), {float(r["period"])!r})
+out = W.ephemeris_orbit(orbit, {system!r}, revs={int(r["revs"])}, epoch_mjd={float(r["epoch"])!r}, patches_per_rev={int(r["patches_per_rev"])})
+print(f"flight_days = {{out['days']:.6f}}")
+print(f"farthest_from_cr3bp_km = {{out['max_dev_km']:.2f}}")
+print(f"largest_gap_m = {{out['gap_km'] * 1e3:.6f}}")
+# out["synodic"]: the path in the turning frame; out["inertial"]: about the larger body [km]; out["t"]: dates
+'''
+    alt, dev = r["altitude_km"], r["max_dev_km"]
+    expect = dict(flight_days=(r["days"], 1e-4 * r["days"]), farthest_from_cr3bp_km=(dev, max(2e-3 * dev, 1.0)),
+                  lowest_over_first_km=(alt[0], max(2e-3 * abs(alt[0]), 1.0)), lowest_over_second_km=(alt[1], max(2e-3 * abs(alt[1]), 1.0)),
+                  largest_gap_m=(0.0, 1.0))
+    c = Code(title, py, ml, halo, expect=expect, note="The MATLAB version needs Mice, the SPICE toolkit of NAIF.")
+    return c
+
+
+def S_date(mjd):
+    from ..workflows import mjd2000_to_date
+    return mjd2000_to_date(mjd)[:16].replace("T", " ")
+
+
 def periodic(page):
+    if page.tabs.shown() is page.eph:
+        key, r = getattr(page, "_eph", None) or (None, None)
+        if r is None or key != page.orbit_key() or not r["ok"]:
+            raise NothingToShow("Press “Move to the ephemeris model” first; the code is for the path it finds.")
+        m = r["model"]
+        return _corrected_flight(into_ephemeris(page, r, f"From the CR3BP to the ephemeris, {_name(m.primaries[0])}–{_name(m.primaries[1])}"), r)
     if page.tabs.shown() is page.station_tab:
         return station_keeping(page.station_tab)
     if page.tabs.shown() is page.torus_tab:
@@ -234,8 +299,18 @@ def periodic(page):
     key, r = getattr(page, "_eph", None) or (None, None)
     if r is None or key != page.orbit_key() or not r["ok"]:
         return _synodic_flight(c, po.model, po.x0, po.period, _start(page))
+    return _corrected_flight(c, r)
+
+
+def _corrected_flight(c, r):
+    """The corrected path as a flight for GMAT, as long as the errors stay small."""
+    from .. import cr3bp
+    from ..ephemeris_system import CENTRES
+    if r["center"] in CENTRES:                              # the oblateness of the planet is not in the GMAT script
+        return c
     # errors grow by about 2 nu a turn: fly while a metre stays below some 100 km
-    turns = min(r["revs"], max(1, int(np.log(1e5) / np.log(max(2 * po.stability, 1.0 + 1e-9)))))
+    nu = cr3bp.PeriodicOrbit(r["model"], r["x0_cr3bp"], float(r["period"])).stability
+    turns = min(r["revs"], max(1, int(np.log(1e5) / np.log(max(2 * nu, 1.0 + 1e-9)))))
     return with_gmat(c, center=r["center"], x0=r["x0"], et0=r["et0"], days=r["days"] * turns / r["revs"], bodies=r["bodies"], notes=(
         f"The orbit corrected in the ephemeris model on the page, {turns} of its {r['revs']} revolutions, without impulses.", OTHER_EPHEMERIS))
 
@@ -334,7 +409,8 @@ from halo.models import CR3BP
 m = CR3BP.system({"-".join(q.lower().replace("_barycenter", "") for q in m.primaries)!r})
 orbit = PeriodicOrbit(m, np.array({[float(q) for q in po.x0]!r}), {float(po.period)!r})
 alpha, w = tori.center_mode(orbit, {r["mode"]!r})
-circle, circles, history = tori.torus_about(orbit, {r["size_km"]!r} / m.lstar, mode={r["mode"]!r}, partial=True)
+{f"""grid, history = tori.surface_about(orbit, {r["size_km"]!r} / m.lstar, mode={r["mode"]!r}, partial=True)
+circle, circles = grid.circles(8)""" if r["method"] == "surface" else f"""circle, circles, history = tori.torus_about(orbit, {r["size_km"]!r} / m.lstar, mode={r["mode"]!r}, partial=True)"""}
 print(f"revolution_days = {{circle.T * m.tstar / 86400:.8f}}")
 print(f"periodic_orbit_days = {{orbit.period * m.tstar / 86400:.8f}}")
 print(f"alpha_deg = {{np.degrees(alpha):.6f}}")
@@ -345,6 +421,11 @@ surface, path, crossings = tori.torus_picture(circle, circles)          # to dra
     day, size = m.tstar / DAY, r["size_km"]
     expect = dict(revolution_days=(c.T * day, 1e-4 * c.T * day), periodic_orbit_days=(po.period * day, 1e-9 * po.period * day), alpha_deg=(np.degrees(r["alpha"]), 1e-3),
                   rho_deg=(np.degrees(c.rho), 0.02), size_km=(size, 0.01 * size))
+    if r["method"] == "surface":
+        u = r["grid"][0][:, :3]                                  # the largest distance among the points of the script
+        expect["size_km"] = (float(np.linalg.norm(u - u.mean(0), axis=1).max() * m.lstar), 0.01 * size)
+        kw.update(N0=int(r["grid"].shape[0]), N1=int(r["grid"].shape[1]))
+        return Code(title, fill(TT.SURFACE_PY, model=T.CR3BP_PY, **kw), fill(TT.SURFACE_M, True, model=T.CR3BP_M, **kw), halo, expect=expect)
     return Code(title, fill(T.TORUS_PY, model=T.CR3BP_PY, **kw), fill(T.TORUS_M, True, model=T.CR3BP_M, **kw), halo, expect=expect)
 
 
@@ -464,6 +545,11 @@ def cyclers(page):
     if h is None:
         raise NothingToShow("Press “Search cyclers” first; the code is for the orbit you select in the table.")
     m = h["model"]
+    if page.tabs.shown() is page.eph:
+        r = page.eph.r
+        if r is None:
+            raise NothingToShow("Press “Fly it with the real bodies” first; the code is for the path it finds.")
+        return _corrected_flight(into_ephemeris(page, r, f"{h['label']} of {_name(m.primaries[0])}–{_name(m.primaries[1])} among the real bodies"), r)
     sym, po = h.get("sym"), h.get("po")
     x0, T_ = (sym.state, sym.period) if sym is not None else (po.x0, po.period)
     c = periodic_orbit(m, x0, T_, f"Periodic orbit {h['label']}, {_name(m.primaries[0])}–{_name(m.primaries[1])}", n_plot=4000)
@@ -1144,6 +1230,8 @@ def _call_library(module, function, kw, title, extra=""):
 
 def _job_halo(page):
     from .provenance import job_snippet
+    if page.result.get("mode") == "star" and "star_search_job" in page._jobs:
+        return job_snippet("star_search_job", page._jobs["star_search_job"]["kw"], page.title)
     name, rec = [(k, v) for k, v in page._jobs.items() if k in ("design_mga", "launch_window_scan", "dv_tof_tradeoff", "moon_transfer_job", "sample_return")
                  or "sample" in k][-1]
     return job_snippet(name, rec["kw"], page.title)
@@ -1155,10 +1243,19 @@ PAGES = {"SolarSystemAtlasPage": atlas, "MissionsPage": missions, "PapersPage": 
 
 
 def code_for(page) -> Code:
+    from .page_code import whole_page
     f = PAGES.get(type(page).__name__)
     if f is None:
         raise NothingToShow("This page computes nothing, so it has no code.")
-    return f(page)
+    everything = whole_page(page)
+    try:
+        code = f(page)
+    except NothingToShow as e:
+        if not everything:
+            raise
+        code = Code(page.title, note=str(e))                # the open tab has no result, the page has
+    code.page = everything
+    return code
 
 
 # --------------------------------------------------------------------------- dialog
@@ -1183,7 +1280,7 @@ def show_code_export_dialog(win, page):
     tabs = dlg.tabs = QtWidgets.QTabWidget()
     font = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.FixedFont)
     dlg._hl = []
-    for label, text in (("Python", code.python), ("MATLAB", code.matlab), ("Python with Halo", code.halo), ("NASA GMAT", code.gmat)):
+    for label, text in (("Python", code.python), ("MATLAB", code.matlab), ("Python with Halo", code.halo), ("NASA GMAT", code.gmat), ("Python, whole page", code.page)):
         if text:
             ed = QtWidgets.QPlainTextEdit(text)
             ed.setFont(font)
@@ -1243,6 +1340,9 @@ def show_code_export_dialog(win, page):
         else:
             lab.setText(f"<b>On the page now:</b> {values}. The script prints the same names." if values else "")
             n.setText(code.note if code.python else "")
+        if lang() == "Python, whole page":
+            lab.setText("Every computation on the page with the Halo library, in the order it was made: also what the other tabs show.")
+            n.setText("")
         lab.setVisible(bool(lab.text()))
         n.setVisible(bool(n.text()))
     tabs.currentChanged.connect(turned)

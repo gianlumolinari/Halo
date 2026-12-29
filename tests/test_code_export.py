@@ -36,6 +36,25 @@ def _periodic(system, point, kind, where):
     return go
 
 
+def _into_ephemeris(system, resonance=None):
+    """The ephemeris tab: of a halo orbit, or of the first resonant orbit of a system."""
+    def go(w):
+        if resonance is None:
+            _periodic(system, "L2", "halo-S", 0.4)(w)
+            p = w.page["CR3BPPage"]
+            p.eph.revs.setValue(2)
+            p.to_ephemeris()
+            return
+        p = w.page["CyclersPage"]
+        w.show_page(p)
+        p.system.setCurrentIndex(p.system.findData(system))
+        from halo import workflows as W
+        p._computed(W.cyclers_job(system=system, kind="resonant", resonances=[resonance], progress=lambda *_: None))
+        p.table.selectRow(0)
+        p.to_ephemeris()
+    return go
+
+
 def _connection(kind, a, b):
     def go(w):
         p = w.page["ConnectionsPage"]
@@ -96,7 +115,7 @@ def _shooting(family, arcs, system=0):
     return go
 
 
-def _torus(system, point, kind, where, motion=None):
+def _torus(system, point, kind, where, motion=None, method="gmos"):
     def go(w):
         _periodic(system, point, kind, where)(w)
         p = w.page["CR3BPPage"]
@@ -104,6 +123,7 @@ def _torus(system, point, kind, where, motion=None):
         p.torus_tab.orbit_changed()
         if motion:
             p.torus_tab.kind.setCurrentIndex(p.torus_tab.kind.findData(motion))
+        p.torus_tab.method.setCurrentIndex(p.torus_tab.method.findData(method))
         p.torus_tab.compute()
     return go
 
@@ -263,6 +283,9 @@ CASES = {
     "halo_to_halo": _connection(0, "L1 halo (north)", "L2 halo (north)"),
     "cycler": _page("CyclersPage", 0),
     "fidelity": _page("ModelFidelityPage"),
+    "halo_in_the_ephemeris": _into_ephemeris("earth-moon"),
+    "europa_in_the_ephemeris": _into_ephemeris("jupiter-europa", (2, 1)),
+    "earth_in_the_ephemeris": _into_ephemeris("sun-earth", (2, 1)),
     "mars": _body("mars"),
     "bennu": _body("bennu"),
     "halley": _body("halley"),
@@ -276,6 +299,7 @@ CASES = {
     "shooting_halo": _shooting(1, 5),
     "shooting_sun_earth": _shooting(0, 7, 1),
     "torus_halo": _torus("earth-moon", "L2", "halo-S", 0.6),
+    "torus_halo_surface": _torus("earth-moon", "L2", "halo-S", 0.6, None, "surface"),
     "torus_dro": _torus("earth-moon", "L2", "dro", 0.5, "vertical"),
     "correction_lyapunov": _correction(2),
     "correction_dro": _correction(4),
@@ -343,8 +367,8 @@ def test_python_script_gives_the_values_of_the_page(window, tmp_path, name):
     _compare(c, r.stdout)
 
 
-@pytest.mark.parametrize("name", ["halo", "heteroclinic", "cycler", "fidelity", "mars", "to_the_moon", "europa", "rockets_for_mars", "atlas_mars",
-                                  "correction_halo", "shooting_halo", "torus_halo", "frames_perifocal", "frames_euler", "frames_em_se", "frames_em_to_se", "reach_halo_by_manifold", "manifold_outside", "keeping_halo", "own_to_earth_moon", "assist_own_aim", "integrators_asteroid", "poincare_3_1", "burn_esa", "paper_klmr", "paper_ross", "paper_campagnola"])
+@pytest.mark.parametrize("name", ["halo", "heteroclinic", "cycler", "fidelity", "halo_in_the_ephemeris", "europa_in_the_ephemeris", "mars", "to_the_moon", "europa", "rockets_for_mars", "atlas_mars",
+                                  "correction_halo", "shooting_halo", "torus_halo", "torus_halo_surface", "frames_perifocal", "frames_euler", "frames_em_se", "frames_em_to_se", "reach_halo_by_manifold", "manifold_outside", "keeping_halo", "own_to_earth_moon", "assist_own_aim", "integrators_asteroid", "poincare_3_1", "burn_esa", "paper_klmr", "paper_ross", "paper_campagnola"])
 def test_halo_script_runs(window, tmp_path, name):
     c = _code(window, name)
     if not c.halo:
@@ -362,17 +386,23 @@ def _matlab():
     return m or next((str(p) for p in sorted(Path("/Applications").glob("MATLAB_R*.app/bin/matlab"), reverse=True)), None)
 
 
+def _mice():
+    """The folder of Mice, SPICE for MATLAB (variable MICE, or a copy in Downloads)."""
+    return next((str(p) for p in (Path(os.environ.get("MICE", "/none")), Path.home() / "Downloads/mice") if (p / "src/mice").is_dir()), None)
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(_matlab() is None, reason="MATLAB is not installed")
 @pytest.mark.parametrize("part", range(6))
 def test_matlab_scripts_give_the_values_of_the_page(window, tmp_path, part):
     """A sixth of the scripts in one MATLAB session, each in its own workspace."""
-    codes = {n: _code(window, n) for n in list(CASES)[part::6]}
+    mice = _mice()
+    codes = {n: _code(window, n) for n in list(CASES)[part::6] if mice or "ephemeris" not in n}
     (tmp_path / "runone.m").write_text(
         "function s = runone(f)\ntry\n  s = evalc('run(f)');\ncatch e\n  s = ['CRASH ' e.message];\nend\nend\n", encoding="utf-8")
     body = "set(0,'DefaultFigureVisible','off');\n"
     for n, c in codes.items():
-        (tmp_path / f"case_{n}.m").write_text(c.matlab, encoding="utf-8")
+        (tmp_path / f"case_{n}.m").write_text(c.matlab.replace("'mice/", f"'{mice}/"), encoding="utf-8")
         body += f"s = runone('case_{n}.m'); f = fopen('{n}.out','w'); fprintf(f,'%s',s); fclose(f); close all\n"
     (tmp_path / "all_cases.m").write_text(body, encoding="utf-8")
     r = subprocess.run([_matlab(), "-batch", "all_cases"], capture_output=True, text=True, cwd=tmp_path, timeout=900)
@@ -388,7 +418,7 @@ def test_the_dialog_shows_the_versions(window):
     CASES["orbit_geo"](window)
     d = show_code_export_dialog(window, window.current_page())
     assert d is not None
-    assert [d.tabs.tabText(i) for i in range(d.tabs.count())] == ["Python", "MATLAB", "Python with Halo", "NASA GMAT"]
+    assert [d.tabs.tabText(i) for i in range(d.tabs.count())] == ["Python", "MATLAB", "Python with Halo", "NASA GMAT", "Python, whole page"]
     d.close()
 
 

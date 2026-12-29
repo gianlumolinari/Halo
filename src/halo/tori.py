@@ -1,5 +1,7 @@
 """Quasi-periodic invariant tori (2-D) of the CR3BP by the GMOS method
-(Gomez and Mondelo 2001; Olikara and Scheeres 2012).
+(Gomez and Mondelo 2001; Olikara and Scheeres 2012), and by solving the
+invariance equation on the whole torus (solve_surface; Schilder, Osinga and
+Vogt 2005; Baresi, Olikara and Scheeres 2018).
 
 A torus is represented by an invariant circle u(theta) of the stroboscopic
 map with time T, sampled at N (odd) points:
@@ -311,6 +313,176 @@ def solve_pieces(model, U, T, rho, *, amp2, C, tol=1e-10, maxiter=25):
             du = np.einsum("nij,nj->ni", phi[j], du) + rate[j] * d[-2] + gap[j]
         T, rho = T + a * d[-2], rho + a * d[-1]
     raise RuntimeError(f"no torus of this size was found (gap {history[-1]:.1e})")
+
+
+# ------------------------------------------------- the whole torus at once, from a partial differential equation
+def _spectral(N):
+    """Derivative matrix of a Fourier series on N (odd) points of a turn."""
+    return fourier_ops(N, 0.0)[2]
+
+
+def _rates(mu, x):
+    """Rates (n, 6) and their derivatives (n, 6, 6) at many states of the CR3BP."""
+    r, v = x[:, :3], x[:, 3:]
+    a = np.column_stack([r[:, 0] + 2 * v[:, 1], r[:, 1] - 2 * v[:, 0], np.zeros(len(x))])
+    A = np.zeros((len(x), 6, 6))
+    A[:, :3, 3:], A[:, 3, 4], A[:, 4, 3], A[:, 3, 0], A[:, 4, 1] = np.eye(3), 2.0, -2.0, 1.0, 1.0
+    for m, c in ((1 - mu, -mu), (mu, 1 - mu)):
+        d = r - [c, 0.0, 0.0]
+        q = np.linalg.norm(d, axis=1)[:, None]
+        a -= m * d / q**3
+        A[:, 3:, :3] += 3 * m * d[:, :, None] * d[:, None, :] / q[:, :, None] ** 5 - m * np.eye(3) / q[:, :, None] ** 3
+    return np.hstack([v, a]), A
+
+
+_PAIR = np.zeros((6, 6))                       # the symplectic form of the CR3BP in positions and velocities
+_PAIR[:3, 3:], _PAIR[3:, :3], _PAIR[0, 1], _PAIR[1, 0] = -np.eye(3), np.eye(3), 2.0, -2.0
+
+
+@dataclass
+class TorusSurface:
+    """States u(theta0, theta1) on a grid (N0, N1, 6), with u_theta0 w0 + u_theta1 w1 = f(u)."""
+    model: CR3BP
+    U: np.ndarray
+    w0: float
+    w1: float
+    residual: float = np.nan
+
+    @property
+    def T(self):
+        return 2 * np.pi / self.w0
+
+    @property
+    def rho(self):
+        return self.w1 * self.T
+
+    def at(self, theta0):
+        """The curves (len(theta0), N1, 6) at given values of the first angle."""
+        n = self.U.shape[0]
+        k = np.arange(-(n // 2), n // 2 + 1)
+        c = np.exp(-1j * np.outer(k, 2 * np.pi * np.arange(n) / n)) @ self.U.reshape(n, -1) / n
+        return np.real(np.exp(1j * np.outer(np.atleast_1d(theta0), k)) @ c).reshape(-1, *self.U.shape[1:])
+
+    def circles(self, segments=8):
+        """(InvariantCircle, curves at the times j T / segments), as solve_pieces gives them."""
+        # along the flight the second angle advances too: the curves are taken back to the angles of the first one
+        U = self.at(2 * np.pi * np.arange(segments) / segments)
+        n = max(self.U.shape[1], 25)
+        out = [InvariantCircle(self.model, u, self.T, self.rho).evaluate(2 * np.pi * np.arange(n) / n + self.rho * j / segments) for j, u in enumerate(U)]
+        return InvariantCircle(self.model, out[0], self.T, self.rho, self.residual), np.array(out)
+
+
+def solve_surface(model, U, w0, w1, *, amp2, C, tol=1e-10, maxiter=15):
+    """Newton's method for w0 dU/dtheta0 + w1 dU/dtheta1 = f(U) on all points of the torus together, with Fourier derivatives
+    (Schilder, Osinga and Vogt 2005; Baresi, Olikara and Scheeres 2018). Nothing is integrated. The mean squared size and the
+    mean Jacobi constant of the curve at theta0 = 0 are given. Returns (TorusSurface, history of the largest residual)."""
+    from scipy.linalg import lu_factor, lu_solve
+    N0, N1, _ = U.shape
+    n = 6 * N0 * N1
+    U = np.array(U, float)
+    D0, D1 = _spectral(N0), _spectral(N1)
+    d0 = lambda V: np.tensordot(D0, V, 1)                                     # noqa: E731
+    d1 = lambda V: np.einsum("ab,ibk->iak", D1, V)                            # noqa: E731
+    ref, r0, r1 = U.copy(), d0(U), d1(U)
+    history, e = [], np.arange(6)
+    i, a = np.arange(N0), np.arange(N1)
+    for _ in range(maxiter + 1):
+        f, A = _rates(model.mu, U.reshape(-1, 6))
+        u0, u1 = d0(U), d1(U)
+        R = w0 * u0 + w1 * u1 - f.reshape(U.shape)
+        dr = U[0][:, :3] - U[0][:, :3].mean(0)
+        g = np.array([np.mean(np.sum(dr * dr, 1)) - amp2, model.jacobi(U[0]).mean() - C, np.sum((U - ref) * r0) / n, np.sum((U - ref) * r1) / n])
+        history.append(float(np.abs(R).max()))
+        if max(history[-1], np.abs(g).max()) < tol:
+            return TorusSurface(model, U, float(w0), float(w1), history[-1]), history
+        if len(history) > 4 and history[-1] > 0.5 * max(history[-4], 1e-2) or not np.isfinite(history[-1]):
+            break
+        # unknowns: all states, the two frequencies, and two factors that end at zero and make the system square
+        J = np.zeros((n + 4, n + 4), order="F")
+        B = np.zeros((N0, N1, 6, N0, N1, 6))
+        for q in e:
+            B[:, a, q, :, a, q] += w0 * D0[None]
+            B[i, :, q, i, :, q] += w1 * D1[None]
+        B = B.reshape(n, n)
+        for q in range(N0 * N1):
+            B[6 * q: 6 * q + 6, 6 * q: 6 * q + 6] -= A[q]
+        J[:n, :n] = B
+        J[:n, n], J[:n, n + 1] = u0.ravel(), u1.ravel()
+        J[:n, n + 2], J[:n, n + 3] = (u0 @ _PAIR.T).ravel(), (u1 @ _PAIR.T).ravel()
+        J[n, : 6 * N1] = np.c_[2 * dr / N1, np.zeros((N1, 3))].ravel()
+        J[n + 1, : 6 * N1] = np.concatenate([_jacobi_grad(model, x) for x in U[0]]) / N1
+        J[n + 2, :n], J[n + 3, :n] = r0.ravel() / n, r1.ravel() / n
+        d = lu_solve(lu_factor(J, overwrite_a=True, check_finite=False), -np.concatenate([R.ravel(), g]), check_finite=False)
+        du = d[:n].reshape(U.shape)
+        step = min(1.0, 0.3 * np.sqrt(amp2) / max(np.abs(du[..., :3]).max(), 1e-300) + 0.1)
+        U, w0, w1 = U + step * du, w0 + step * d[n], w1 + step * d[n + 1]
+    raise RuntimeError(f"no torus of this size was found (residual {history[-1]:.1e})")
+
+
+def points_along(po: PeriodicOrbit, tol=1e-9, most=161):
+    """Points of the first angle that give the periodic orbit as a Fourier series to `tol`."""
+    x = propagate(po.model, po.x0, 0.0, po.period, t_eval=np.linspace(0, po.period, 513)).x[:-1]
+    c = np.abs(np.fft.rfft(x, axis=0)).max(1) / len(x)
+    k = int(np.argmax(c < tol)) if (c < tol).any() else most
+    return min(max(2 * k + 1, 21), most)
+
+
+def surface_about(po: PeriodicOrbit, amplitude: float, *, N1: int = 11, mode: str = "max", steps: int = 4, tol: float = 1e-10, between: float = 1e-8,
+                  partial: bool = False, most: int = 1200):
+    """torus_about by solve_surface: the same torus, found without flying anything. `most` limits the points of the grid.
+    Returns (TorusSurface, history of the last Newton iteration)."""
+    alpha, w = center_mode(po, mode)
+    N0 = points_along(po, between / 3)
+
+    def linear(N0, N1):
+        t = np.arange(N0) / N0
+        x, v, out = po.x0.copy(), w.copy(), []
+        for q in range(N0):
+            out.append((x, v * np.exp(-1j * alpha * t[q])))
+            s = propagate(po.model, x, 0.0, po.period / N0, stm=True)
+            x, v = s.xf, s.stm @ v
+        e = np.exp(1j * 2 * np.pi * np.arange(N1) / N1)
+        return np.array([q[0] for q in out])[:, None], np.array([np.real(np.outer(e, q[1])) for q in out])
+    if N0 * N1 > most:
+        raise RuntimeError(f"the orbit needs {N0} points along it and {N1} across: too many for this method, GMOS finds the torus")
+    first = np.real(np.outer(np.exp(1j * np.linspace(0, 2 * np.pi, 25, endpoint=False)), w))[:, :3]
+    centre, shape = linear(N0, N1)
+    shape = shape / np.linalg.norm(first, axis=1).max()
+    rms = float(np.sqrt(np.mean(np.sum(shape[0][:, :3] ** 2, 1))))
+    a, da, out, tries = 0.0, amplitude / steps, None, 0
+    while a < amplitude * (1 - 1e-12):
+        b = min(amplitude, a + da)
+        if out is None:
+            guess = centre + b * shape, 2 * np.pi / po.period, alpha / po.period
+        else:
+            mean = out[0].U.mean(1, keepdims=True)
+            guess = mean + (out[0].U - mean) * b / a, out[0].w0, out[0].w1
+        try:
+            new = solve_surface(po.model, *guess, amp2=(b * rms) ** 2, C=po.jacobi, tol=tol)
+        except (RuntimeError, np.linalg.LinAlgError):
+            tries += 1
+            if tries > 10 or da < 0.02 * amplitude:
+                if out is None:
+                    raise RuntimeError("no torus was found about this orbit; try a smaller size") from None
+                if partial:
+                    break
+                raise RuntimeError(f"tori were found up to {a * po.model.lstar:,.0f} km, not further") from None
+            da *= 0.5
+            continue
+        out, a = new, b
+    while _off_grid(*reversed(out[0].circles(8))) > between:                   # more points in both directions, as long as there is room
+        U = out[0].U
+        n0, n1 = U.shape[0] + 10, U.shape[1] + 4
+        if n0 * n1 > most:
+            break
+        fine = out[0].at(2 * np.pi * np.arange(n0) / n0)
+        fine = np.array([InvariantCircle(po.model, u, 0, 0).evaluate(2 * np.pi * np.arange(n1) / n1) for u in fine])
+        d = fine[0][:, :3] - fine[0][:, :3].mean(0)
+        try:
+            out = solve_surface(po.model, fine, out[0].w0, out[0].w1, amp2=float(np.mean(np.sum(d * d, 1))), C=po.jacobi, tol=tol)
+        except (RuntimeError, np.linalg.LinAlgError):
+            break
+    return out
 
 
 def _off_grid(U, circle):

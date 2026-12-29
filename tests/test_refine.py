@@ -62,14 +62,13 @@ def test_didymos_rendezvous_refines_with_target_spk(tmp_path):
 
 @pytest.mark.slow
 def test_evej_min_dv_refinement_respects_flyby_altitudes():
-    pytest.importorskip("cyipopt")
     mj = spice.et_to_mjd2000(spice.utc2et(["2030-01-01", "2032-12-31"]))
     prob = MGAProblem(["EARTH", "VENUS", "EARTH", "JUPITER"], t0=(float(mj[0]), float(mj[1])),
                       tof=[(80, 400), (300, 700), (600, 1500)], encoding="mga-1dsm", arrival="orbit",
                       rp_target=12 * C.RADIUS["JUPITER"], e_target=0.9, vinf=(0.0, 4.0))
     x = np.array(X_EVEJ)
     _, feas = refine_mga(prob, x)
-    res, info = refine_mga(prob, x, mode="min-dv", nlp="ipopt")
+    res, info = refine_mga(prob, x, mode="min-dv")
     assert res.converged and res.residuals[-1] < 1e-9
     assert info["total"] < feas["total"]
     floors = {b.name: b.safe_radius - b.radius for b in prob.bodies}
@@ -79,6 +78,17 @@ def test_evej_min_dv_refinement_respects_flyby_altitudes():
     assert res.info.get("kkt_certified") is True
     assert all(v <= 1.0 for v in res.info.get("zero_impulse_multiplier_norms", []))
     assert info["total"] < 2.26
+
+
+@pytest.mark.slow
+def test_min_dv_does_not_depend_on_round_off():
+    """A start that differs by parts in 10^10 gives the minimum of the test above."""
+    mj = spice.et_to_mjd2000(spice.utc2et(["2030-01-01", "2032-12-31"]))
+    prob = MGAProblem(["EARTH", "VENUS", "EARTH", "JUPITER"], t0=(float(mj[0]), float(mj[1])),
+                      tof=[(80, 400), (300, 700), (600, 1500)], encoding="mga-1dsm", arrival="orbit",
+                      rp_target=12 * C.RADIUS["JUPITER"], e_target=0.9, vinf=(0.0, 4.0))
+    res, info = refine_mga(prob, np.array(X_EVEJ) * (1 + 2e-10), mode="min-dv")
+    assert res.info["kkt_certified"] and info["total"] == pytest.approx(2.249, abs=2e-3)
 
 
 def test_slow_departure_starts_on_the_escape_hyperbola():
@@ -122,3 +132,13 @@ def test_bplane_chart_round_trip_and_geometry():
         B = r[0] - (r[0] @ S) * S
         assert np.linalg.norm(v[0] / np.linalg.norm(v[0]) - S) < 1e-5
         assert abs(np.angle(np.exp(1j * (np.arctan2(B @ np.cross(S, T), B @ T) - beta)))) < 1e-5
+
+
+def test_reduced_newton_with_bounds_and_a_curved_constraint():
+    """Closest point of the sphere |x| = 2 to (3, 1, 0.5) with x2 <= 0.3: known in closed form."""
+    from halo.solvers import reduced_newton
+    q = np.array([3.0, 1.0, 0.5])
+    r = reduced_newton(lambda x: ((x - q) @ (x - q), 2 * (x - q)), lambda x: (np.array([x @ x - 4.0]), 2 * x[None]),
+                       lambda x, m, Z: 2 * (1 + m[0]) * Z.T @ Z, [0.5, 0.1, 1.9], [-3, -3, -3], [3, 0.3, 3], gain=1e-14)
+    a = np.sqrt((4 - 0.09) / (9 + 0.25))
+    assert r.success and np.allclose(r.x, [3 * a, 0.3, 0.5 * a], atol=1e-6)

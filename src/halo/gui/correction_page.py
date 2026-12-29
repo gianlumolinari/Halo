@@ -198,6 +198,7 @@ def mathematics_html():
 
 # ------------------------------------------------------------------ page
 class CorrectionPage(Page):
+    FLOATING = False
     title = "Differential correction"
     summary = "From a first guess to a periodic orbit and its family: every step of Newton's method with its matrices."
     MORE_INPUTS = ("Details",)

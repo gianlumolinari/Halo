@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+import time as _time
+
 import numpy as np
 
 from . import constants as C
@@ -241,6 +243,7 @@ class MGASpec:
     c3_price: float = 0.06               # onboard Delta-v [km/s] worth 1 km²/s² of launch energy (see mga_cost)
     guess: tuple = ()                    # a known solution (decision vector) the search has to match or beat
     hops: int = 60                       # jumps of the second part, the basin hopping
+    rp_max: float = 30.0                 # farthest flyby [radii of the planet]
 
     @property
     def sequence(self):
@@ -253,7 +256,7 @@ def mga_problem(spec: MGASpec, bodies: BodySet) -> MGAProblem:
                       vinf=(0.0, spec.vinf_max), vinf_free=spec.vinf_max,
                       arrival=spec.arrival, rp_target=spec.rp_target, e_target=spec.e_target,
                       flyby_model="periapsis", add_vinf_arr=spec.arrival != "flyby",
-                      ephemeris=bodies.source(), bodies=[bodies.body(s) for s in seq], slot=2)
+                      ephemeris=bodies.source(), bodies=[bodies.body(s) for s in seq], slot=2, rp=(1.1, spec.rp_max))
 
 
 def mga_cost(prob: MGAProblem, spec: MGASpec):
@@ -335,6 +338,54 @@ def design_mga(spec: MGASpec, bodies: BodySet, progress=print, cancel=_noop, top
     return dict(spec=spec, solutions=sols, agreement=agreement)
 
 
+def star_search_job(star, bodies: BodySet, *, refine=8, hops=80, progress=print, cancel=_noop):
+    """Routes from `halo.star`, the best of them searched again with free dates near those of the grid (`design_mga`).
+    Returns rows with the flybys, the refined solution, its MGASpec and its cost, cheapest first."""
+    from .optimise import basin_hopping, descend
+    from .star import decision_vector, star_search
+    grid = star_search(star, progress, cancel, states=bodies.state, sma=lambda b: bodies.sma_au(b) * C.AU)
+    rows, routes, done = [], [], 0
+    progress(f"{len(grid)} routes and dates on the grid; the best are searched again with free dates")
+    first = [q for i, q in enumerate(grid) if q["flybys"] not in [p["flybys"] for p in grid[:i]]]
+    for q in first[:refine] + [q for q in grid if q not in first][:refine // 2]:
+        _stop(cancel)
+        e = q["epochs"]
+        tof = []
+        for a, b in zip(e[:-1], e[1:]):
+            w = max(30.0, 0.08 * (b - a))
+            tof.append((max(b - a - w, 20.0), b - a + w))
+        lo, hi = max(e[0] - 25.0, star.launch[0]), min(e[0] + 25.0, star.launch[1])
+        spec = MGASpec(star.departure, list(q["flybys"]), star.target, (lo, hi if hi > lo else lo + 1.0), tof, arrival=star.arrival,
+                       vinf_max=star.vinf_max, rp_target=star.rp_target, e_target=star.e_target, c3_price=star.c3_price,
+                       rp_max=200.0 if any(C.RADIUS[b] > 2e4 for b in q["flybys"]) else 30.0)
+        prob = mga_problem(spec, bodies)
+        cost, (lb, ub) = mga_cost(prob, spec), prob.bounds()
+        x, f = descend(cost, np.clip(decision_vector(q, prob), lb, ub)[None], lb, ub)
+        x, f = basin_hopping(cost, np.repeat(x, 4, axis=0), np.repeat(f, 4), lb, ub, hops=hops, seed=0)
+        x, f = descend(cost, x[[int(np.argmin(f))]], lb, ub, iters=200)
+        done += 1
+        if f[0] < 1e8:
+            sol = mga_solution(prob, x[0])
+            spec.guess = tuple(float(v) for v in x[0])
+            if sol["tof_days"] > star.tof_max + 30:
+                continue
+            rows.append(dict(flybys=list(q["flybys"]), solution=sol, spec=spec, cost=sol["dv_total"] + star.c3_price * sol["c3"],
+                             grid=q))
+            progress(f"{'-'.join(spec.sequence)}: {sol['launch_date'][:10]}, {sol['dv_total'] * 1000:,.0f} m/s on board, "
+                     f"C3 {sol['c3']:.1f} km²/s²")
+    rows.sort(key=lambda r: r["cost"])
+    best = []
+    for q in rows:                                              # one row for each route and launch month
+        if all(q["flybys"] != b["flybys"] or abs(q["solution"]["launch_mjd"] - b["solution"]["launch_mjd"]) > 20 for b in best):
+            best.append(q)
+    if not best:
+        progress("no route in this launch window: allow a higher launch v∞, more flybys or a longer flight")
+    for q in best:
+        q["solution"]["spec"] = q["spec"]
+    return dict(mode="star", rows=best, solutions=[q["solution"] for q in best], spec=best[0]["spec"] if best else None, tried=done,
+                grid=len(grid), star=star)
+
+
 def mga_solution(prob: MGAProblem, x) -> dict:
     """Decoded solution: nodes (flyby geometry), legs (polylines), budget."""
     d = prob.decode(x)
@@ -393,31 +444,6 @@ def flyby_hyperbola(node, n=200):
         r = p / (1 + e * np.cos(nu))
         pts.append(np.c_[r * np.cos(nu), r * np.sin(nu)])
     return pts[0][::-1], pts[1]
-
-
-def sequence_candidates(bodies: BodySet, departure, target, candidates, max_flybys, launch, gens=250,
-                        progress=print, cancel=_noop, top=8):
-    """Automatic flyby-sequence search (short optimisations of every sequence)."""
-    import itertools
-    from .optimise import search
-    out = []
-    seqs = [[departure, *mid, target] for k in range(max_flybys + 1) for mid in itertools.product(candidates, repeat=k)]
-    for i, seq in enumerate(seqs):
-        if cancel():
-            raise Cancelled()
-        spec = MGASpec(seq[0], seq[1:-1], seq[-1], launch, suggest_tof(bodies, seq), gens=gens, restarts=1)
-        try:
-            prob = mga_problem(spec, bodies)
-            lb, ub = prob.bounds()
-            r = search(prob.fitness, lb, ub, runs=1, starts=3, gens=gens, hops=15, step=lambda *_: _stop(cancel))
-            out.append(dict(sequence=seq, dv=float(r.f), tof=float(prob.tof_total(r.x[None])[0]), x=r.x))
-            progress(f"{i + 1}/{len(seqs)} {'-'.join(seq)}: {r.f:.2f} km/s")
-        except Cancelled:
-            raise
-        except Exception as ex:  # noqa: BLE001
-            progress(f"{i + 1}/{len(seqs)} {'-'.join(seq)}: failed ({ex})")
-    out.sort(key=lambda o: o["dv"])
-    return out[:top]
 
 
 # ---------------------------------------------------------------- CR3BP
@@ -784,11 +810,16 @@ def combine_sample_return(so, si, spec):
 
 
 # ------------------------------------------------------- launch window and trade-off
+def _each(progress, cancel, label):
+    watch = _watch(progress, cancel, label)
+    return lambda share: watch(share, None)
+
+
 def launch_window_scan(spec: MGASpec, bodies: BodySet, *, bin_days=15.0, progress=print, cancel=_noop):
     """Best Delta-v for each launch-date bin of the window (the launch
     period): the window is cut into bins of about bin_days and the problem is
     optimised with the launch epoch restricted to each bin."""
-    from .optimise import search
+    from .optimise import search_each
     bodies.require(spec.sequence, spec.launch[0] - 5, spec.launch[1] + sum(t[1] for t in spec.tof) + 5)
     prob = mga_problem(spec, bodies)
     lb, ub = prob.bounds()
@@ -797,18 +828,13 @@ def launch_window_scan(spec: MGASpec, bodies: BodySet, *, bin_days=15.0, progres
     lo, hi = spec.launch
     n = int(np.clip(np.ceil((hi - lo) / bin_days), 3, 60))
     edges = np.linspace(lo, hi, n + 1)
-    sols = []
-    for k in range(n):
-        if cancel():
-            raise Cancelled()
-        lk, uk = lb.copy(), ub.copy()
-        lk[0], uk[0] = edges[k], edges[k + 1]
-        res = search(cost, lk, uk, runs=1, starts=max(2, spec.restarts), gens=max(200, spec.gens // 3), hops=spec.hops // 3,
-                     seed=spec.seed + 101 * k, step=lambda *_: _stop(cancel))
-        sol = mga_solution(prob, res.x)
+    lk, uk = np.tile(lb, (n, 1)), np.tile(ub, (n, 1))
+    lk[:, 0], uk[:, 0] = edges[:-1], edges[1:]
+    X, _ = search_each(lambda x, k: cost(x), lk, uk, starts=max(2, spec.restarts), gens=max(200, spec.gens // 3), hops=spec.hops // 3,
+                       seed=spec.seed, step=_each(progress, cancel, f"{n} launch periods"))
+    sols = [mga_solution(prob, x) for x in X]
+    for k, sol in enumerate(sols):
         sol["bin"] = (float(edges[k]), float(edges[k + 1]))
-        sols.append(sol)
-        progress(f"launch {mjd2000_to_date(edges[k])} – {mjd2000_to_date(edges[k + 1])}: {sol['dv_total']:.3f} km/s")
     return dict(spec=spec, solutions=sols, mode="window", edges=edges)
 
 
@@ -924,7 +950,7 @@ def dv_tof_tradeoff(spec: MGASpec, bodies: BodySet, *, n=8, penalty=10.0, progre
     """Delta-v against total time of flight (epsilon constraint: Delta-v +
     penalty * excess over a TOF cap per 100 d, for n caps across the TOF
     bounds); non-dominated solutions, shortest first."""
-    from .optimise import search
+    from .optimise import search_each
     bodies.require(spec.sequence, spec.launch[0] - 5, spec.launch[1] + sum(t[1] for t in spec.tof) + 5)
     prob = mga_problem(spec, bodies)
     lb, ub = prob.bounds()
@@ -932,18 +958,10 @@ def dv_tof_tradeoff(spec: MGASpec, bodies: BodySet, *, n=8, penalty=10.0, progre
     prob.table()
     tmin, tmax = sum(t[0] for t in spec.tof), sum(t[1] for t in spec.tof)
     caps = np.linspace(tmin + 0.12 * (tmax - tmin), tmax, n)
-    pts = []
-    for i, cap in enumerate(caps):
-        if cancel():
-            raise Cancelled()
-
-        def f(X, cap=cap):
-            X = np.atleast_2d(X)
-            return cost(X) + penalty * np.maximum(0.0, prob.tof_total(X) - cap) / 100.0
-        x = search(f, lb, ub, runs=1, starts=max(2, spec.restarts), gens=max(200, spec.gens // 2), hops=spec.hops // 2,
-                   seed=spec.seed + 7 * i, step=lambda *_: _stop(cancel)).x
-        pts.append((float(prob.tof_total(x)[0]), float(prob.fitness(x[None])[0]), x))
-        progress(f"TOF cap {cap:.0f} d: {pts[-1][1]:.3f} km/s at {pts[-1][0]:.0f} d")
+    late = lambda X, k: cost(X) + penalty * np.maximum(0.0, prob.tof_total(X) - caps[k]) / 100.0                # noqa: E731
+    X, _ = search_each(late, np.tile(lb, (n, 1)), np.tile(ub, (n, 1)), starts=max(2, 2 * spec.restarts), gens=max(200, spec.gens // 2),
+                       hops=spec.hops // 2, seed=spec.seed, share=True, step=_each(progress, cancel, f"{n} flight times"))
+    pts = [(float(prob.tof_total(x)[0]), float(prob.fitness(x[None])[0]), x) for x in X]
     pts.sort(key=lambda q: q[0])
     front, best_dv = [], np.inf
     for tof, dv, x in pts:
@@ -1010,16 +1028,11 @@ def refine_transfer(spec: MGASpec, bodies: BodySet, x, *, mode="feasibility", pe
     point-mass model (halo.refine.refine_mga): patch points along the
     patched-conic legs, flybys integrated through the planets' gravity, free
     epochs; 'feasibility' keeps the patched-conic impulses as the guess and
-    restores continuity, 'min-dv' then minimises the impulses (IPOPT when
-    available). sample_return = dict(x_return, t0, tof, vinf_dep_max) also
+    restores continuity, 'min-dv' then minimises the impulses
+    (halo.solvers.reduced_newton). sample_return = dict(x_return, t0, tof, vinf_dep_max) also
     refines the return leg (target -> Earth)."""
     from .propagate import propagate
     from .refine import Terminal, refine_mga
-    try:
-        import cyipopt  # noqa: F401
-        nlp = "ipopt"
-    except ImportError:
-        nlp = "trust-constr"
     from .mga import Body
     span = (spec.launch[0] - 30.0, spec.launch[1] + sum(t[1] for t in spec.tof) + 60.0)
     bodies.require(spec.sequence, span[0], span[1], "the refinement (with solver margins)")
@@ -1067,7 +1080,7 @@ def refine_transfer(spec: MGASpec, bodies: BodySet, x, *, mode="feasibility", pe
         progress(f"{name}: multiple shooting in DE440 ({'minimum Δv' if mode == 'min-dv' else 'feasibility'}), "
                  f"perturbers: Sun, planets of the sequence, Jupiter, Saturn")
         try:
-            res, info = refine_mga(prob, xx, mode=mode, nlp=nlp, per_leg=per_leg, maxiter=maxiter,
+            res, info = refine_mga(prob, xx, mode=mode, per_leg=per_leg, maxiter=maxiter,
                                    bodies=perturbers if name != "return" else None, terminal=term)
         except Exception as ex:  # noqa: BLE001  (reported in the app)
             out.append(dict(part=name, ok=False, error=str(ex), patched_conic_total=pc))
@@ -1089,7 +1102,7 @@ def refine_transfer(spec: MGASpec, bodies: BodySet, x, *, mode="feasibility", pe
         out.append(dict(
             part=name, ok=bool(res.converged), iterations=int(res.iterations),
             residuals=[float(r) for r in res.residuals], initial_gap_km=float(info["initial_gap"]) * eph.lstar,
-            n_patch=int(info["n_patch"]), perturbers=list(eph.bodies), mode=mode, nlp=nlp if mode == "min-dv" else None,
+            n_patch=int(info["n_patch"]), perturbers=list(eph.bodies), mode=mode, nlp="reduced" if mode == "min-dv" else None,
             arcs=arcs, arc_t=arc_t, arc_x=arc_x, arc_et=arc_et, patch=np.array([a[0] for a in arcs]), node_t=nodes_t,
             impulses=[(float(nodes_t[i]), float(dv[i])) for i in range(len(dv)) if dv[i] > 1e-6],
             vinf_dep=float(info["vinf_dep"]), vinf_arr=float(info["vinf_arr"]), dsm_total=float(info["dsm_total"]),
@@ -1117,10 +1130,48 @@ def refine_transfer(spec: MGASpec, bodies: BodySet, x, *, mode="feasibility", pe
     return dict(parts=out, sequence=list(spec.sequence))
 
 
-EPHEMERIS_BODIES = {"earth-moon": dict(center="EARTH", bodies=("MOON", "SUN")),
-                    "sun-earth": dict(center="SUN", bodies=("EARTH", "MOON", "JUPITER")),
-                    "sun-mars": dict(center="SUN", bodies=("MARS", "JUPITER")),
-                    "sun-jupiter": dict(center="SUN", bodies=("JUPITER", "SATURN"))}
+def _into_ephemeris(m, x0, T, system, revs, mjd, patches_per_rev, progress=print):
+    """One start date: the corrected path (halo.shooting.transition), and how it was reached; None when there is none."""
+    from . import ephemeris_system as E
+    from .shooting import transition
+    et0 = float(spice.mjd2000_to_et(mjd))
+    days = revs * T * m.tstar / 86400.0
+    eph = E.model(system, m, et0, days)
+    last = None
+    for steps in (None, [0.0, 0.25, 0.5, 0.75, 1.0]):
+        eph.eps = 1.0
+        try:
+            res = transition(m, x0, T, int(revs), et0, eph=eph, patches_per_rev=int(patches_per_rev), homotopy=steps)
+        except (ArithmeticError, ValueError, RuntimeError):
+            continue
+        last = (res, "direct" if steps is None else "homotopy")
+        if res.converged and eph.eps == 1.0:
+            break
+    return last
+
+
+def _ephemeris_path(m, res, system, base, samples=24):
+    """The corrected arcs as one path: in the turning frame, and about the larger body with its companion, with their gaps."""
+    from scipy.spatial import cKDTree
+
+    from . import ephemeris_system as E
+    from .propagate import propagate
+    eph = res.info["eph"]
+    p1, p2 = m.primaries
+    sols = [propagate(eph, x, t, t + d, t_eval=np.linspace(t, t + d, samples)) for x, t, d in zip(res.states, res.epochs, res.durations)]
+    gap = max([float(np.linalg.norm(a.x[-1, :3] - b.x[0, :3])) for a, b in zip(sols[:-1], sols[1:])] or [0.0]) * m.lstar
+    late = max([float(q) for q in np.abs(res.epochs[:-1] + res.durations[:-1] - res.epochs[1:])] or [0.0]) * eph.tstar
+    X, t = np.vstack([s.x for s in sols]), np.concatenate([s.t for s in sols])
+    syn, et = E.rotating(eph, X, t, p1, p2, m.mu), eph.et(t)
+    dev = cKDTree(base[:, :3]).query(syn)[0] * m.lstar
+    # heights in km, with the distance of the two bodies at that time
+    at = {p: (np.zeros((len(t), 3)) if p == eph.center else spice.state(p, et, eph.center, eph.frame)[:, :3]) for p in (p1, p2)}
+    r = eph.to_dim(X)[:, :3]
+    alt = [float(np.linalg.norm(r - at[p], axis=1).min() - C.RADIUS.get(p, 0.0)) for p in (p1, p2)]
+    return dict(synodic=syn, t=spice.et_to_mjd2000(et), max_dev_km=float(dev.max()), altitude_km=alt, gap_km=gap, gap_s=late,
+                about=p1, inertial=r - at[p1], companion=at[p2] - at[p1], frame=eph.frame,
+                x0=np.asarray(eph.to_dim(res.states[0]), float), et0=float(et[0]), days=float(et[-1] - et[0]) / 86400.0,
+                patches=dict(states=np.asarray(eph.to_dim(res.states), float), et=eph.et(res.epochs), days=res.durations * eph.tstar / 86400.0))
 
 
 def ephemeris_orbit(po, system, *, revs=4, epoch_mjd=10000.0, patches_per_rev=8, progress=print, cancel=_noop):
@@ -1130,46 +1181,77 @@ def ephemeris_orbit(po, system, *, revs=4, epoch_mjd=10000.0, patches_per_rev=8,
     with free states, durations and epochs; if the direct correction fails,
     the perturbers' masses are continued 0 -> 1. Returns the solution in the
     rotating frame for comparison with the CR3BP orbit."""
-    from .propagate import propagate
-    from .shooting import ephemeris_to_synodic, transition
-    if system not in EPHEMERIS_BODIES:
-        raise ValueError(f"no ephemeris model for {system} in the DE440 kernel set (supported: "
-                         f"{', '.join(EPHEMERIS_BODIES)})")
+    from . import ephemeris_system as E
+    if system not in E.SYSTEMS:
+        raise ValueError(f"no ephemeris model for {system}")
     m = po.model
-    cfg = EPHEMERIS_BODIES[system]
     et0 = float(spice.mjd2000_to_et(epoch_mjd))
+    E.prepare(system, et0 - 2 * C.DAY, et0 + revs * po.period * m.tstar + 0.1 * revs * po.period * m.tstar + 3 * C.DAY, progress)
     progress(f"{system}: {revs} revolutions, {revs * patches_per_rev} patch points, epoch {mjd2000_to_date(epoch_mjd)}")
-    res = transition(m, po.x0, po.period, revs, et0, bodies=cfg["bodies"], center=cfg["center"],
-                     patches_per_rev=patches_per_rev)
-    used = "direct"
-    if not res.converged:
+    base = po.states(1500).x
+    with E.planet_centres(system):
+        got = _into_ephemeris(m, po.x0, po.period, system, revs, epoch_mjd, patches_per_rev, progress)
+        if got is None:
+            raise ValueError("the orbit could not be carried into the ephemeris model at this date")
+        res, used = got
+        path = _ephemeris_path(m, res, system, base, 40)
+    ok = bool(res.converged and res.info["eph"].eps == 1.0)
+    progress(f"{'converged' if ok else 'not converged'} ({used}) in {res.iterations} iterations, "
+             f"residual {res.residuals[-1]:.1e}; largest departure from the CR3BP orbit {path['max_dev_km']:,.0f} km")
+    cfg = E.SYSTEMS[system]
+    return dict(ok=ok, iterations=int(res.iterations), residuals=[float(r) for r in res.residuals],
+                initial_gap=float(res.info["initial_gap"]), method=used, cr3bp=base, revs=revs, epoch=epoch_mjd, system=system,
+                bodies=list(cfg["bodies"]), center=cfg["center"], model=m, x0_cr3bp=np.asarray(po.x0, float), period=float(po.period),
+                patches_per_rev=int(patches_per_rev), samples=40, **path)
+
+
+def small_body_elements(designation, label=None, progress=print):
+    """Osculating elements of an asteroid or comet from the JPL Small-Body Database (asked once, then kept in the cache)."""
+    from .smallbody import SmallBody
+    b = SmallBody.from_sbdb(designation)
+    progress(f"{b.name}: elements at JD {b.elements['epoch']:.1f}")
+    return dict(name=label or b.name, elements=dict(b.elements), designation=designation)
+
+
+def cycler_ephemeris_job(model, x0, period, system, *, revs=3, epoch_mjd=10000.0, dates=10, patches_per_rev=30,
+                         progress=print, cancel=_noop):
+    """A cycler or resonant orbit of the CR3BP carried into the DE440 ephemeris for `revs` periods, without manoeuvres.
+
+    The result depends on where the Sun is at the start, so `dates` start dates are tried, spread over one synodic month
+    (one period of the smaller body for other systems). For each one the orbit is corrected by multiple shooting with
+    states, durations and epochs free, the arcs tied to each other in position, velocity and time; when that fails the
+    masses of the other bodies are raised from 0 to 1. The one that stays closest to the CR3BP orbit is returned.
+    It is a continuous path over these revolutions; it does not say that the motion is stable for longer."""
+    from . import ephemeris_system as E
+    from .propagate import propagate
+    if system not in E.SYSTEMS:
+        raise ValueError(f"no ephemeris model for {system}")
+    cfg = E.SYSTEMS[system]
+    m, x0, T = model, np.asarray(x0, float), float(period)
+    month = 29.530589 if system == "earth-moon" else 2 * np.pi * m.tstar / 86400.0
+    days = int(revs) * T * m.tstar / 86400.0
+    first = float(spice.mjd2000_to_et(epoch_mjd))
+    E.prepare(system, first - 0.03 * days * C.DAY - 2 * C.DAY, first + (month + 1.06 * days + 3) * C.DAY, progress)
+    base = propagate(m, x0, 0.0, T, t_eval=np.linspace(0.0, T, 3000)).x
+    trials, best = [], None
+    for k in range(int(dates)):
         if cancel():
             raise Cancelled()
-        progress("direct correction did not converge: continuation of the perturbers' masses 0 -> 1")
-        res = transition(m, po.x0, po.period, revs, et0, bodies=cfg["bodies"], center=cfg["center"],
-                         patches_per_rev=patches_per_rev, homotopy=[0.0, 0.25, 0.5, 0.75, 1.0])
-        used = "homotopy"
-    eph = res.info["eph"]
-    p1, p2 = m.primaries
-    syn, syn_t = [], []
-    for i in range(len(res.states)):
-        tt = np.linspace(res.epochs[i], res.epochs[i] + res.durations[i], 40)
-        s_ = propagate(eph, res.states[i], res.epochs[i], tt[-1], t_eval=tt)
-        X = ephemeris_to_synodic(eph, s_.x, s_.t, p1, p2)
-        # nondimensional with the instantaneous distance is applied by the map; scale to CR3BP units
-        syn.append(X)
-        syn_t.append(spice.et_to_mjd2000(eph.et(s_.t)))
-    syn = np.vstack(syn)
-    base = po.states(400).x
-    dev = np.array([np.min(np.linalg.norm(base[:, :3] - q[:3], axis=1)) for q in syn]) * m.lstar
-    progress(f"{'converged' if res.converged else 'not converged'} ({used}) in {res.iterations} iterations, "
-             f"residual {res.residuals[-1]:.1e}; largest departure from the CR3BP orbit {dev.max():,.0f} km")
-    return dict(ok=bool(res.converged), iterations=int(res.iterations), residuals=[float(r) for r in res.residuals],
-                initial_gap=float(res.info["initial_gap"]), method=used, synodic=syn, t=np.concatenate(syn_t),
-                cr3bp=base, max_dev_km=float(dev.max()), revs=revs, epoch=epoch_mjd, system=system,
-                bodies=list(cfg["bodies"]), center=cfg["center"], model=m,
-                x0=np.asarray(eph.to_dim(res.states[0]), float), et0=float(eph.et(res.epochs[0])),
-                days=float((res.epochs[-1] + res.durations[-1] - res.epochs[0]) * eph.tstar / 86400.0))
+        mjd = float(epoch_mjd) + month * k / int(dates)
+        row = dict(epoch=mjd, date=mjd2000_to_date(mjd)[:10 if month > 15 else 16].replace("T", " "), ok=False)
+        with E.planet_centres(system):
+            got = _into_ephemeris(m, x0, T, system, revs, mjd, patches_per_rev, progress)
+            if got is not None and got[0].converged and got[0].info["eph"].eps == 1.0:
+                q = _ephemeris_path(m, got[0], system, base)
+                row.update(ok=q["gap_km"] < 1.0 and q["gap_s"] < 1.0 and min(q["altitude_km"]) > 0, gap_km=q["gap_km"], gap_s=q["gap_s"],
+                           dev_km=q["max_dev_km"], altitude_km=q["altitude_km"])
+                if row["ok"] and (best is None or q["max_dev_km"] < best["max_dev_km"]):
+                    best = dict(q, epoch=mjd, method=got[1], iterations=int(got[0].iterations), samples=24)
+        trials.append(row)
+        progress(f"start {row['date']}: " + (f"continuous path, at most {row['dev_km']:,.0f} km from the CR3BP orbit" if row["ok"]
+                                             else "no continuous path near the CR3BP orbit"))
+    return dict(ok=best is not None, trials=trials, cr3bp=base, model=m, system=system, revs=int(revs), first=float(epoch_mjd),
+                bodies=list(cfg["bodies"]), center=cfg["center"], patches_per_rev=int(patches_per_rev), period=T, x0_cr3bp=x0, **(best or {}))
 
 
 # ------------------------------------------------- section workbench (linked views)
@@ -1560,6 +1642,15 @@ def manifold_flow(tubes, n=160):
     return out
 
 
+def colored_flow(tubes):
+    """manifold_flow with a colour and a name for each branch."""
+    out = manifold_flow(tubes)
+    for a in out:
+        a["color"] = ((80, 220, 120) if a["branch"] > 0 else (40, 160, 90)) if a["stable"] else ((255, 90, 70) if a["branch"] > 0 else (255, 160, 60))
+        a["name"] = f"{'stable' if a['stable'] else 'unstable'} branch {a['branch']:+d}"
+    return out
+
+
 # ================================================================ orbit basics (one body)
 def _orbit_inputs(body, el, et0, zonal=True):
     from . import orbit as O
@@ -1633,19 +1724,27 @@ def orbit_transfer_job(system="earth-moon", target="NRHO in 9:2 resonance (south
     return r
 
 
-def torus_job(po=None, amplitude_km=1000.0, mode="max", revolutions=40, progress=print):
+def torus_job(po=None, amplitude_km=1000.0, mode="max", revolutions=40, method="gmos", progress=print):
     """The quasi-periodic orbits about a periodic orbit, for the page Periodic orbits."""
     from . import tori
     m = po.model
     lam = po.eig()[0]
     alpha, w = tori.center_mode(po, mode)
     progress(f"looking for the torus of {amplitude_km:,.0f} km about the orbit")
-    circle, U, history = tori.torus_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
+    t0, grid = _time.perf_counter(), None
+    if method == "surface":
+        grid, history = tori.surface_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
+        circle, U = grid.circles(8)
+        unknowns = grid.U.size + 2
+    else:
+        circle, U, history = tori.torus_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
+        unknowns = circle.U.size + 2
+    seconds = _time.perf_counter() - t0
     surface, path, cross = tori.torus_picture(circle, U, revolutions)
     lin, _ = tori.linear_circles(po, circle.amplitude, circle.N, 1, mode)
     return dict(orbit=po, circle=circle, circles=U, history=history, surface=surface, path=path, crossings=cross, multipliers=lam, alpha=alpha,
                 vector=w / np.linalg.norm(w[:3]), asked_km=amplitude_km, size_km=circle.amplitude * m.lstar, between=tori._off_grid(U, circle), growth=po.stability,
-                linear=lin[0], mode=mode)
+                linear=lin[0], mode=mode, method=method, seconds=seconds, unknowns=unknowns, grid=None if grid is None else grid.U)
 
 
 def station_keeping_job(po=None, burns_per_rev=None, look_ahead=None, position_km=1.0, velocity_cms=1.0, burn_percent=1.0, smallest_cms=0.0,

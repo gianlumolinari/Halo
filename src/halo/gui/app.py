@@ -131,7 +131,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # ---- the sidebar: the only navigation
         self.nav = QtWidgets.QListWidget()
         self.nav.setObjectName("nav")
-        self.nav.setFixedWidth(206)
+        self.nav.setFixedWidth(192)
         self.nav.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         root.addWidget(self.nav)
 
@@ -180,7 +180,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if group:
                 head = QtWidgets.QListWidgetItem(group)
                 head.setFlags(QtCore.Qt.NoItemFlags)
-                head.setSizeHint(QtCore.QSize(180, 56))
+                head.setSizeHint(QtCore.QSize(160, 34))
                 self.nav.addItem(head)
                 name = QtWidgets.QLabel(group)                 # over the item: larger than the pages, with a line above
                 name.setObjectName("nav_head")
@@ -418,7 +418,7 @@ class MainWindow(QtWidgets.QMainWindow):
             sz, w = p.split.sizes(), 500
             total = max(sum(sz), 1100)
             sz[-1] = w
-            sz[1] = max(300, total - sz[0] - w)
+            sz[0] = max(560, total - w)
             p.split.setSizes(sz)
 
     def toggle_inputs(self):
@@ -927,6 +927,11 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.bar.hide()
                 self.cancel_btn.hide()
             if kind == "error":
+                if self.current_page() is not None and meta is not None:           # a failed job is not part of the page's script
+                    for p in self.pages:
+                        if getattr(p, "_tab_jobs", {}).get(meta[0], {}).get("kw") is not None and all(
+                                v is meta[1].get(k) for k, v in p._tab_jobs[meta[0]]["kw"].items()):
+                            p._tab_jobs.pop(meta[0])
                 self.log("cancelled" if payload == "cancelled" else "error:\n" + payload)
                 if payload != "cancelled":
                     self.status.setText("error: " + payload.strip().splitlines()[-1][:150])
@@ -1190,8 +1195,29 @@ def _macos_app_name(name):
         pass
 
 
+def _check_library(say):
+    """One small computation with each part that a package could lack: ephemeris, sparse solver, tori, Lambert arcs."""
+    import numpy as np
+
+    from .. import _kernels as K
+    from .. import constants as C
+    from .. import tori
+    from .. import workflows as S
+    quiet = lambda *_: None  # noqa: E731
+    h = S.ross_benchmarks_job(classes=[(2, 1)], progress=quiet)["hits"][0]
+    eph = S.cycler_ephemeris_job(h.model, h.state, h.period, "earth-moon", revs=1, dates=1, progress=quiet)["ok"]
+    say(f"cycler among the real bodies: {'found' if eph else 'NOT FOUND'}")
+    po = S.family("earth-moon", "L2", "halo-S", 30)[20]
+    torus = tori.surface_about(po, 1000.0 / po.model.lstar)[0].residual < 1e-9
+    say(f"torus about a halo orbit: {'found' if torus else 'NOT FOUND'}")
+    r1, r2 = np.array([[C.AU], [0.0], [0.0]], order="F"), np.array([[0.0], [0.75 * C.AU], [0.01 * C.AU]], order="F")
+    arcs = int(K.md_lambert_all(5, r1, r2, np.array([800 * C.DAY]), C.GM["SUN"], 2)[2][0])
+    say(f"Lambert arcs: {arcs}")
+    return bool(eph and torus and arcs >= 3)
+
+
 def self_check(seconds=240):
-    """Open every page and compute one connection in the worker process; used after packaging. Returns the exit code."""
+    """Open every page, compute one connection in the worker process and one case of each solver; used after packaging. Returns the exit code."""
     import faulthandler
     import multiprocessing as mp
     import traceback
@@ -1224,7 +1250,8 @@ def self_check(seconds=240):
             time.sleep(0.02)
         found = page.table.rowCount()
         say(f"connections found: {found}")
-        code = 0 if idle and found else 1
+        ok = _check_library(say)
+        code = 0 if idle and found and ok else 1
         say("all right" if code == 0 else "failed")
         w.close()
     except Exception:  # noqa: BLE001

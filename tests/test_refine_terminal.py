@@ -46,7 +46,7 @@ def sg344_return():
 def test_specified_mars_flyby(mars_flyby, mode):
     prob, sol = mars_flyby
     term = Terminal(kind="flyby", rp=C.RADIUS["MARS"] + 1000.0, beta=np.radians(30.0))
-    res, info = refine_mga(prob, sol["x"], terminal=term, mode=mode, nlp="ipopt")
+    res, info = refine_mga(prob, sol["x"], terminal=term, mode=mode)
     T = info["terminal"]
     assert res.converged and info["accepted"] and T["ok"]
     assert abs(T["rp_error_km"]) <= term.tol_rp_km and abs(T["beta_error_deg"]) <= term.tol_beta_deg
@@ -73,7 +73,7 @@ def test_direct_earth_entry_after_asteroid_departure(sg344_return, mode):
     prob, m = sg344_return
     assert m["nodes"][2]["vinf_out"] < 0.5
     term = Terminal(kind="entry", gamma_deg=-8.2)
-    res, info = refine_mga(prob, m["return_problem"]["x_return"], terminal=term, mode=mode, nlp="ipopt")
+    res, info = refine_mga(prob, m["return_problem"]["x_return"], terminal=term, mode=mode)
     T = info["terminal"]
     assert res.converged and info["accepted"] and T["inbound"]
     assert abs(T["altitude_km"] - 125.0) <= term.tol_alt_km and abs(T["gamma_deg"] + 8.2) <= term.tol_gamma_deg

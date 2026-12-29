@@ -19,6 +19,7 @@ SOURCES = ("Hairer, Lubich and Wanner, Geometric Numerical Integration (2006), c
 
 
 class IntegratorsPage(Page):
+    FLOATING = False
     title = "Numerical integrators"
     summary = "The same orbit computed by different integrators: which ones keep the energy, how fast the error grows, and what it costs."
 

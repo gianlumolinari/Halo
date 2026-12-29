@@ -22,6 +22,7 @@ FRAMES = 30                                                    # pictures of the
 
 
 class ManifoldStepsPage(Page):
+    FLOATING = False
     title = "Building a manifold"
     summary = "From a periodic orbit to its stable or unstable manifold in seven steps, from the monodromy matrix to the Poincaré section."
 

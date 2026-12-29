@@ -56,5 +56,7 @@ The works Halo's methods and checks come from. Each page of the application list
 - European Space Agency (ESOC). GODOT tutorials: burn epoch and delta-v trade.
 - Gómez, G., Mondelo, J. M. The dynamics around the collinear equilibrium points of the RTBP. *Physica D* 157, 283–321, 2001.
 - Olikara, Z. P., Scheeres, D. J. Numerical method for computing quasi-periodic orbits and their stability in the restricted three-body problem. *Advances in the Astronautical Sciences* 145, 911–930, 2012.
+- Schilder, F., Osinga, H. M., Vogt, W. Continuation of quasi-periodic invariant tori. *SIAM Journal on Applied Dynamical Systems* 4(3), 459–488, 2005.
+- Baresi, N., Olikara, Z. P., Scheeres, D. J. Fully numerical methods for continuing families of quasi-periodic invariant tori in astrodynamics. *The Journal of the Astronautical Sciences* 65, 157–182, 2018.
 
 The payload figures of the rockets have their source next to each entry, in the application and in `halo.launch_vehicles`.

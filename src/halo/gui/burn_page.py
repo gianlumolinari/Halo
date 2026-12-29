@@ -17,6 +17,7 @@ SOURCE = "GODOT tutorials, “Burn epoch and delta-v trade”, European Space Ag
 
 
 class BurnSearchPage(Page):
+    FLOATING = False
     title = "Optimising a manoeuvre"
     summary = "When and in which direction to burn so that raising an orbit costs least: choose a first guess and watch an optimiser improve it."
 

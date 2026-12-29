@@ -570,6 +570,142 @@ def zero_velocity_grid(model: CR3BP, C: float, xlim=(-1.5, 1.5), ylim=(-1.5, 1.5
     return X, Y, 2 * om - C
 
 
+def zero_velocity_surface(model: CR3BP, C: float, *, reach=1.6, depth=None, n=136, layers=34, both=True):
+    """The surface 2*Omega = C, and the part of the plane z = 0 that a spacecraft with this Jacobi constant cannot reach.
+
+    Half of the surface is one mesh without seams, the other half its mirror image: marching tetrahedra on a grid that is finer near the smaller body,
+    with every corner put on the surface by bisection along its edge. The plane is cut on the same grid, so that both meet on
+    the zero-velocity curve. Around the bodies the surface is complete; the outer wall, which has no end, is drawn to
+    |z| = depth, by default a little past the surface around the larger body. Returns dict(vertices, faces, normals,
+    plane_vertices, plane_faces), with both=False only the half below the plane. Parts are None when they do not exist at this C."""
+    mu = model.mu
+    w = max(0.8 * (mu / 3.0) ** (1.0 / 3.0), 0.02)
+
+    def G(X, Y, z2=0.0):
+        return (X * X + Y * Y + 2 * (1 - mu) / np.sqrt(np.maximum((X + mu) ** 2 + Y * Y + z2, 1e-14))
+                + 2 * mu / np.sqrt(np.maximum((X - 1 + mu) ** 2 + Y * Y + z2, 1e-14)) - C)
+
+    def grad(P):
+        X, Y, Z = P.T
+        a = 2 * (1 - mu) / np.maximum((X + mu) ** 2 + Y * Y + Z * Z, 1e-14) ** 1.5
+        b = 2 * mu / np.maximum((X - 1 + mu) ** 2 + Y * Y + Z * Z, 1e-14) ** 1.5
+        return np.column_stack([2 * X - a * (X + mu) - b * (X - 1 + mu), 2 * Y - (a + b) * Y, -(a + b) * Z])
+
+    def bisect(f, lo, hi, n=60):
+        """The place between lo (f > 0) and hi (f < 0), elementwise."""
+        lo, hi = np.array(lo, float), np.array(hi, float)
+        for _ in range(n):
+            mid = 0.5 * (lo + hi)
+            up = f(mid) > 0
+            lo, hi = np.where(up, mid, lo), np.where(up, hi, mid)
+        return 0.5 * (lo + hi)
+
+    # the grid: past the outer wall in x and y, and below the bowl of the larger body in z, with a layer at z = -depth
+    wall = float(bisect(lambda r: -(r * r + 2 / r - C), 1.0, 10.0)) if C > 3 else 1.0
+    reach = max(reach, 1.08 * wall)
+    bowl = float(bisect(lambda z: G(-mu, 0.0, z * z), 1e-6, 10.0))
+    depth = max(0.5, 1.12 * bowl) if depth is None else depth
+    r, a = np.meshgrid(np.linspace(0.7, reach, 200), np.linspace(-np.pi, np.pi, 181))
+    while (G(r * np.cos(a), r * np.sin(a), depth**2) >= 0).all(axis=1).any() and depth < 3.0:        # the ridge is above z = -depth
+        depth += 0.05
+
+    def axis(centre, m):
+        q = np.linspace(-reach, reach, 6000)
+        f = q / reach + 1.6 * np.arctan((q - centre) / w)
+        return np.interp(np.linspace(f[0], f[-1], m), f, q)
+    x, y = axis(1 - mu, n), axis(0.0, n | 1)
+    z = -depth * np.linspace(0, 1, layers) ** 1.4
+    if bowl > depth:
+        z = np.concatenate([z, np.linspace(-depth, -1.03 * bowl, 2 + int(layers * (1.03 * bowl - depth) / depth))[1:]])
+    shape = nx, ny, nz = len(x), len(y), len(z)
+    X, Y = np.meshgrid(x, y, indexing="ij")
+    g = G(X[..., None], Y[..., None], (z * z)[None, None])
+    inside = g > 0
+    res = dict(vertices=None, faces=None, normals=None, plane_vertices=None, plane_faces=None)
+
+    def corners(ids):
+        i, j, k = np.unravel_index(ids, shape)
+        return np.column_stack([x[i], y[j], z[k]])
+
+    def on_edges(A, B):
+        """Points of the surface on the edges between the nodes A and B, each edge once: (points, number of each edge)."""
+        lo, hi = np.minimum(A, B), np.maximum(A, B)
+        key, number = np.unique(lo * g.size + hi, return_inverse=True)
+        lo, hi = key // g.size, key % g.size
+        swap = ~inside.ravel()[lo]
+        P, Q = corners(np.where(swap, hi, lo)), corners(np.where(swap, lo, hi))
+        at = lambda u: P + u[:, None] * (Q - P)                                                              # noqa: E731
+        u = bisect(lambda u: G(at(u)[:, 0], at(u)[:, 1], at(u)[:, 2] ** 2), np.zeros(len(P)), np.ones(len(P)))
+        return at(u), number
+
+    step = np.array([ny * nz, nz, 1])
+    # the forbidden part of the plane, from two triangles in each square of the first layer
+    I, J = (q.ravel() for q in np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing="ij"))
+    o = I * step[0] + J * step[1]
+    tri = np.vstack([np.column_stack([o, o + step[0], o + step[0] + step[1]]), np.column_stack([o, o + step[0] + step[1], o + step[1]])])
+    out = ~inside.ravel()[tri]
+    c = out.sum(1)
+    if c.any():
+        whole = tri[c == 3]
+        one, two = tri[c == 1], tri[c == 2]
+        k1, k2 = out[c == 1].argmax(1), (~out[c == 2]).argmax(1)
+        r1, r2 = np.arange(len(one)), np.arange(len(two))
+        p, q, s = one[r1, k1], one[r1, (k1 + 1) % 3], one[r1, (k1 + 2) % 3]                              # p is forbidden
+        u, v, t = two[r2, k2], two[r2, (k2 + 1) % 3], two[r2, (k2 + 2) % 3]                              # u is allowed
+        A, B = np.concatenate([p, p, u, u]), np.concatenate([q, s, v, t])
+        E, number = on_edges(A, B)
+        number = number + g.size                                                                             # after the numbers of the nodes
+        a1, a2 = number[:len(p)], number[len(p):2 * len(p)]
+        b1, b2 = number[2 * len(p):2 * len(p) + len(u)], number[2 * len(p) + len(u):]
+        F = np.vstack([whole, np.column_stack([p, a1, a2]), np.column_stack([v, t, b2]), np.column_stack([v, b2, b1])])
+        keep, inv = np.unique(F, return_inverse=True)
+        node = keep < g.size
+        V = np.empty((len(keep), 3))
+        V[node], V[~node] = corners(keep[node]), E[keep[~node] - g.size]
+        res.update(plane_vertices=V, plane_faces=inv.reshape(F.shape))
+
+    # the surface: six tetrahedra in each box where the sign changes
+    box = np.zeros((nx - 1, ny - 1, nz - 1), int)
+    for i in (0, 1):
+        for j in (0, 1):
+            for k in (0, 1):
+                box += inside[i:nx - 1 + i, j:ny - 1 + j, k:nz - 1 + k]
+    I, J, L = np.nonzero((box > 0) & (box < 8))
+    o = I * step[0] + J * step[1] + L
+    T = np.vstack([np.column_stack([o, o + step[a], o + step[a] + step[b], o + step.sum()]) for a in range(3) for b in range(3) if a != b])
+    s = inside.ravel()[T]
+    T, s = T[(s.sum(1) % 4) != 0], s[(s.sum(1) % 4) != 0]
+    A, B, c = [], [], s.sum(1)
+    for m in (1, 3):                                                         # one corner on its own side: a triangle
+        t, q = T[c == m], s[c == m]
+        lone = (q if m == 1 else ~q).argmax(1)
+        i = np.arange(len(t))
+        A += [t[i, lone]] * 3
+        B += [t[i, (lone + d) % 4] for d in (1, 2, 3)]
+    t = np.take_along_axis(T[c == 2], np.argsort(~s[c == 2], axis=1, kind="stable"), axis=1)                 # two and two: a quadrilateral
+    A += [t[:, 0], t[:, 0], t[:, 1], t[:, 1]]
+    B += [t[:, 2], t[:, 3], t[:, 3], t[:, 2]]
+    if sum(len(q) for q in A):
+        V, number = on_edges(np.concatenate(A), np.concatenate(B))
+        e = np.split(number, np.cumsum([len(q) for q in A])[:-1])
+        F = np.vstack([np.column_stack(e[0:3]), np.column_stack(e[3:6]), np.column_stack(e[6:9]), np.column_stack([e[6], e[8], e[9]])])
+        far = (V[F][:, :, 2].min(1) < -depth - 1e-12) & (np.hypot(V[F][:, :, 0], V[F][:, :, 1]).min(1) > 0.5 * (wall + 0.7))
+        F, V = _used(F[~far], V)
+        N = grad(V)
+        N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+        if both:
+            up = [1.0, 1.0, -1.0]
+            F, V, N = np.vstack([F, F[:, ::-1] + len(V)]), np.vstack([V, V * up]), np.vstack([N, N * up])
+        res.update(vertices=V, faces=F, normals=N)
+    return res
+
+
+def _used(F, V):
+    """Faces and vertices without the vertices that no face uses."""
+    keep, inv = np.unique(F, return_inverse=True)
+    return inv.reshape(F.shape), V[keep]
+
+
 # ------------------------------------------------------------ manifolds
 
 
@@ -701,30 +837,35 @@ class Connection:
 
 
 def _seed(po, tau, stable, eps, sign):
-    lam, vu, vs = manifold_directions(po)
-    v = vs if stable else vu
+    """The start of a manifold trajectory at the time tau along the orbit. The orientation is the one of manifold(): continuous
+    from tau = 0. It is kept with the orbit, and so are the last seeds, which a search asks for again and again."""
+    kept = po.__dict__.setdefault("_seeds", {})
+    key = (stable, float(tau), eps, sign)
+    if key in kept:
+        return kept[key].copy()
+    if ("v", stable) not in kept:
+        _, vu, vs = manifold_directions(po)
+        v, n = vs if stable else vu, 401
+        taus = np.linspace(0.0, po.period, n)
+        w = propagate_batch(po.model, np.tile(po.x0, (n, 1)), 0.0, taus, stm=True).stm @ v
+        w[0] = v
+        w = w[:, :3] / np.linalg.norm(w[:, :3], axis=1)[:, None]
+        turned = np.cumprod(np.r_[1.0, np.where(np.sum(w[1:] * w[:-1], axis=1) < 0, -1.0, 1.0)])
+        kept["v", stable] = v, taus, w * turned[:, None]
+    v, taus, w = kept["v", stable]
     if tau == 0.0:
-        x, phi = po.x0, np.eye(6)
+        x, vt = po.x0, v / np.linalg.norm(v[:3])
     else:
         s = propagate(po.model, po.x0, 0.0, tau, stm=True)
-        x, phi = s.xf, s.stm
-    vt = phi @ v
-    vt /= np.linalg.norm(vt[:3])
-    # orientation: same convention as manifold(): continuity from tau = 0
-    v0 = v / np.linalg.norm(v[:3])
-    if tau != 0.0:
-        taus = np.linspace(0, tau, 50)
-        b = propagate_batch(po.model, np.tile(po.x0, (50, 1)), 0.0, taus, stm=True)
-        prev = v0
-        for i in range(1, 50):
-            w = b.stm[i] @ v
-            w /= np.linalg.norm(w[:3])
-            if np.dot(w, prev) < 0:
-                w = -w
-            prev = w
-        if np.dot(vt, prev) < 0:
+        x, vt = s.xf, s.stm @ v
+        vt /= np.linalg.norm(vt[:3])
+        if np.dot(vt[:3], w[min(int(np.searchsorted(taus, tau)) - 1, len(w) - 1)]) < 0:
             vt = -vt
-    return x + sign * eps * vt
+    if len(kept) > 500:
+        for k in [k for k in kept if len(k) == 4]:
+            del kept[k]
+    kept[key] = x + sign * eps * vt
+    return kept[key].copy()
 
 
 def heteroclinic(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, planar=True, tol=1e-10):
@@ -763,12 +904,16 @@ def heteroclinic(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, planar=True, tol=1e-1
     for (tau_a, t_a, tau_b, t_b) in cands:
         X = np.array([tau_a, t_a, tau_b, t_b])
 
+        flown = {}                       # the derivative changes one number at a time: half of the arcs come back
+
+        def arc(W, tau, t, stable):
+            key = (stable, tau, t)
+            if key not in flown:
+                flown[key] = propagate(m, _seed(W.orbit, tau, stable, W.eps, W.branch), 0.0, t).xf
+            return flown[key]
+
         def states(X):
-            sa = _seed(Wu.orbit, X[0] % Ta, False, Wu.eps, Wu.branch)
-            sb = _seed(Ws.orbit, X[2] % Tb, True, Ws.eps, Ws.branch)
-            A = propagate(m, sa, 0.0, X[1]).xf
-            B = propagate(m, sb, 0.0, X[3]).xf
-            return A, B
+            return arc(Wu, X[0] % Ta, X[1], False), arc(Ws, X[2] % Tb, X[3], True)
 
         sec = Wu.result  # section is event 0 of the manifolds; x = const assumed
         xsec = xa[0, 0]

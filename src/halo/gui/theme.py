@@ -29,7 +29,7 @@ THEMES = {
         accent="#4da3ff", accent_bg="#2463c9", accent_hi="#3475df",
         ok="#44d07b", ok_bg="#163324", warn="#f5b951", warn_bg="#362812",
         err="#ff7066", err_bg="#3a1919",
-        pg_bg=(14, 18, 25), pg_fg=(205, 212, 224),
+        glass="rgba(20, 25, 36, 222)", pg_bg=(14, 18, 25), pg_fg=(205, 212, 224),
     ),
     "light": dict(
         name="Light",
@@ -39,7 +39,7 @@ THEMES = {
         accent="#1d5fc4", accent_bg="#2366cf", accent_hi="#1b54ad",
         ok="#1b8749", ok_bg="#ddf4e6", warn="#9a6400", warn_bg="#fdf0d5",
         err="#c0312b", err_bg="#fce2e0",
-        pg_bg=(250, 251, 253), pg_fg=(30, 38, 52),
+        glass="rgba(255, 255, 255, 232)", pg_bg=(250, 251, 253), pg_fg=(30, 38, 52),
     ),
     "contrast": dict(
         name="High Contrast",
@@ -49,7 +49,7 @@ THEMES = {
         accent="#6ec1ff", accent_bg="#1860c8", accent_hi="#2a78e8",
         ok="#5ef296", ok_bg="#0c3a20", warn="#ffd166", warn_bg="#423000",
         err="#ff8078", err_bg="#4a0f0f",
-        pg_bg=(5, 7, 10), pg_fg=(255, 255, 255),
+        glass="rgba(8, 11, 17, 246)", pg_bg=(5, 7, 10), pg_fg=(255, 255, 255),
     ),
 }
 
@@ -72,17 +72,15 @@ QWidget {{ font-size: 13px; color: {t['text']}; }}
 QMainWindow, QDialog {{ background: {t['bg']}; }}
 QListWidget#nav {{
     background: {t['nav']}; border: none; border-right: 1px solid {t['border']};
-    font-size: 13px; padding: 6px 0; outline: none;
+    font-size: 13px; padding: 6px 6px; outline: none;
 }}
-QListWidget#nav::item {{ padding: 7px 14px; color: {t['text_dim']}; border-left: 3px solid transparent; }}
+QListWidget#nav::item {{ padding: 5px 10px; color: {t['text_dim']}; border-radius: 7px; }}
 QLabel#nav_head {{
-    background: {t['nav']}; color: {t['text']}; font-size: 16px; font-weight: 800; padding: 12px 0 4px 0;
-    border-top: 1px solid {t['border_hi']};
+    background: {t['nav']}; color: {t['text_muted']}; font-size: 12px; font-weight: 600; padding: 12px 0 2px 10px;
 }}
 QListWidget#nav::item:hover {{ background: {t['surface']}; color: {t['text']}; }}
 QListWidget#nav::item:selected {{
     background: {t['nav_sel']}; color: {t['text']}; font-weight: 600;
-    border-left: 3px solid {t['accent']};
 }}
 QPushButton, QToolButton {{
     padding: 5px 11px; border-radius: 5px; background: {t['surface_hi']};
@@ -125,14 +123,25 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QDateEdit, QTextBrowser, QPlainT
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QDateEdit:focus {{
     border-color: {t['accent']};
 }}
-QTabWidget::pane {{ border: 1px solid {t['border']}; background: {t['bg']}; border-radius: 4px; }}
+QTabWidget::pane {{ border: none; background: {t['bg']}; }}
+QTabBar {{ qproperty-drawBase: 0; }}
 QTabBar::tab {{
-    background: {t['bg_alt']}; color: {t['text_dim']}; padding: 6px 13px;
-    border: 1px solid {t['border']}; border-bottom: none; border-top-left-radius: 5px; border-top-right-radius: 5px;
-    margin-right: 2px;
+    background: transparent; color: {t['text_dim']}; padding: 5px 12px; border: 1px solid transparent; border-radius: 7px; margin: 5px 1px;
 }}
-QTabBar::tab:selected {{ background: {t['surface']}; color: {t['text']}; font-weight: 600; }}
+QTabBar::tab:hover {{ color: {t['text']}; }}
+QTabBar::tab:selected {{ background: {t['surface_hi']}; color: {t['text']}; border-color: {t['border_hi']}; }}
+QScrollArea#inputs_card, QFrame#glass {{ background: {t['glass']}; border: 1px solid {t['border']}; border-radius: 12px; }}
+QScrollArea#inputs_card > QWidget > QWidget {{ background: transparent; }}
+QScrollArea#inputs_card QGroupBox {{ background: transparent; border: none; margin-top: 18px; padding: 4px 4px 4px 4px; }}
+QScrollArea#inputs_card QGroupBox::title {{ left: 0; font-size: 13px; color: {t['text']}; }}
+QScrollArea#inputs_column {{ border: none; border-right: 1px solid {t['border']}; }}
+QLabel#fact_name {{ color: {t['text_dim']}; font-size: 12px; background: transparent; }}
+QLabel#fact_value {{ color: {t['text']}; font-size: 12px; font-weight: 600; background: transparent; }}
+QScrollBar:vertical {{ background: transparent; width: 9px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {t['border_hi']}; border-radius: 3px; min-height: 28px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical, QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; height: 0; }}
 QLabel#hint {{ color: {t['text_dim']}; font-size: 12px; }}
+QLabel#background {{ color: {t['text']}; font-size: 12px; }}
 QLabel#section {{ color: {t['accent']}; font-weight: 600; font-size: 12px; }}
 QLabel#banner {{
     background: {t['warn_bg']}; color: {t['warn']}; border: 1px solid {t['warn']};
@@ -207,6 +216,12 @@ class FlowLayout(QtWidgets.QLayout):
         self._hs = hspacing
         self._vs = vspacing
         self._items: list[QtWidgets.QLayoutItem] = []
+        # Qt calls this object for as long as the layout exists, so Python must not free it earlier
+        alive, key = FlowLayout._alive, id(self)
+        alive[key] = self
+        self.destroyed.connect(lambda *_: alive.pop(key, None))
+
+    _alive: dict = {}
 
     def addItem(self, item):
         self._items.append(item)
@@ -297,6 +312,7 @@ class CollapsibleSection(QtWidgets.QWidget):
 
 class KpiStrip(QtWidgets.QWidget):
     """Compact horizontal strip of metric cards (Δv, C3, TOF, mass, stability)."""
+    changed = QtCore.Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -361,10 +377,15 @@ class KpiStrip(QtWidgets.QWidget):
             cv.addWidget(kv)
             self._lay.addWidget(card)
             self._cards[label] = (card, kv)
+        self.changed.emit()
 
     def update_metric(self, label: str, value: str):
         if label in self._cards:
             self._cards[label][1].setText(str(value))
+            self.changed.emit()
+
+    def metrics(self):
+        return [(k, v.text()) for k, (_, v) in self._cards.items()]
 
 
 class EmptyState(QtWidgets.QWidget):

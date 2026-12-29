@@ -115,6 +115,7 @@ THEORY: dict[str, Theory] = {
              r"\quad \hat{\mathbf{R}}=\hat{\mathbf{S}}\times\hat{\mathbf{T}}\,,\quad |\mathbf{B}|=r_p\sqrt{1+\frac{2\mu}{r_p v_\infty^2}}"),
         ),
         steps=("Set the target and the launch window.",
+               "Find the flybys tries every order of flybys on a grid of dates and lists the cheapest routes; select one to use it.",
                "Press Design trajectory and select a solution in the table.",
                "Press Choose a rocket: the launch energy and the mass go to the Rockets page.",
                "The tab Gravity assist explains one flyby in eight steps: a real one, or one of your own from the tab Flybys."),
@@ -123,7 +124,8 @@ THEORY: dict[str, Theory] = {
               "Agreement is a good sign and no proof. Search longer, next to it, looks for a cheaper one.",
               r"The arcs are patched conics. Refine in the ephemeris model before quoting a $\Delta v$ to the metre per second."),
         sources=("Curtis, Ch. 5 and 8", "Izzo, Revisiting Lambert's problem, Celest. Mech. Dyn. Astron. 121 (2015)",
-                 "Addis, Cassioli, Locatelli and Schoen, Comput. Optim. Appl. 48 (2011) 635, for the search by basin hopping"),
+                 "Addis, Cassioli, Locatelli and Schoen, Comput. Optim. Appl. 48 (2011) 635, for the search by basin hopping",
+                 "Landau, Campagnola and Pellegrini, Star searches for patched-conic trajectories, J. Astronaut. Sci. 69 (2022) 1613"),
     ),
     "MoonToursPage": Theory(
         diagram="pump",
@@ -395,13 +397,25 @@ THEORY: dict[str, Theory] = {
         equations=_CR3BP + (
             (r"Symmetric search: the start $(x_0,0,0,\dot{y}_0)$ has the given $C$, and at a later crossing of $y=0$",
              r"\dot{x}=0"),
-            (r"Stability indices in and out of the plane, from the monodromy matrix; stable if $|\nu|\leq1$",
-             r"\nu=\frac{1}{2}\left(\lambda+\frac{1}{\lambda}\right)"),
+            ("<b>The two stability indices.</b> For an orbit in the plane of the two bodies, a small push within the plane and one out of it do "
+             "not influence each other. Each has its own index.<diagram>stability</diagram>"
+             "The monodromy matrix $M$ turns a small push at the start into the error after one period. For a planar orbit it splits into two parts",
+             r"\begin{aligned}\begin{pmatrix}\delta x\\\delta y\\\delta\dot{x}\\\delta\dot{y}\end{pmatrix}_{T}&=M_{\mathrm{plane}}\begin{pmatrix}\delta x\\\delta y\\\delta\dot{x}\\\delta\dot{y}\end{pmatrix}_{0}\\\begin{pmatrix}\delta z\\\delta\dot{z}\end{pmatrix}_{T}&=M_{z}\begin{pmatrix}\delta z\\\delta\dot{z}\end{pmatrix}_{0}\end{aligned}"),
+            (r"The eigenvalues come in pairs $\lambda,1/\lambda$. Two of the four in the plane are always 1 (along the orbit and along the family), so one "
+             r"pair is left in each part",
+             r"\nu=\frac{1}{2}\left(\lambda+\frac{1}{\lambda}\right)\,,\quad\nu_{\mathrm{plane}}=\frac{\mathrm{tr}\,M_{\mathrm{plane}}-2}{2}\,,\quad\nu_{\mathrm{vertical}}=\frac{\mathrm{tr}\,M_z}{2}"),
+            (r"If $|\nu|\leq1$, then $\lambda$ is on the unit circle: the push only goes round, by an angle $\alpha$ in each period. "
+             r"If $|\nu|>1$, it grows by $|\lambda|$ in each period, and the orbit has stable and unstable manifolds",
+             r"\nu=\cos\alpha\quad(|\nu|\leq1)\,,\qquad|\lambda|=|\nu|+\sqrt{\nu^2-1}\quad(|\nu|>1)"),
         ),
         steps=("Choose the system and the largest $k_1$ and $k_2$, then search.",
                "Click an orbit in the table to fly it.",
+               "In the animation, Manifold flow shows what leaves and approaches an unstable orbit.",
+               "The tab Real ephemeris corrects it among the real bodies, for ten start dates in one turn of the smaller body. The Theory panel "
+               "explains how when that tab is open.",
                "Continue its family to see where it is stable and how close it comes to the smaller body."),
-        read=("Close passes make an orbit sensitive: check the lowest altitude before calling a cycler useful.",),
+        read=("Close passes make an orbit sensitive: check the lowest altitude before calling a cycler useful.",
+              "A continuous path in the real ephemeris for a few periods does not show that the motion is stable for longer.",),
         sources=("Ross and Roberts-Tsoukkas, AAS 25-621 (2025)", "Broucke, JPL TR 32-1168 (1968)"),
     ),
     "ModelFidelityPage": Theory(

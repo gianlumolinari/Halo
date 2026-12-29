@@ -231,7 +231,7 @@ class PoincarePage(Page):
             t_end = float(T[0][min(SHOWN, len(T[0])) - 1]) if len(T[0]) else 20.0
         from ..propagate import propagate
         s = propagate(m, x0, 0.0, t_end, t_eval=np.linspace(0, t_end, int(min(8000, 400 + 120 * t_end))))
-        self.chosen = dict(key=self.key(), x0=x0, period=period, resonant=resonant, u=U[0], v=V[0], end=int(end[0]), growth=float(growth[0]), t=s.t, x=s.x)
+        self.chosen = dict(key=self.key(), at=T[0][T[0] <= t_end * (1 + 1e-6)], x0=x0, period=period, resonant=resonant, u=U[0], v=V[0], end=int(end[0]), growth=float(growth[0]), t=s.t, x=s.x)
         self.draw_marks()
         self.draw_path()
         if resonant is None:
@@ -284,9 +284,18 @@ class PoincarePage(Page):
             self.plot.getPlotItem().legend.removeItem(it.sign)
         self._marks = []
         c = self.chosen
-        if c is None or c["key"] != self.key() or c["resonant"]:
+        if c is None or c["key"] != self.key():
             return
-        self._marks.append(dots(self.plot, c["u"], c["v"], CHOSEN, 4.0, 255, "chosen orbit"))
+        n = len(c["at"])
+        if not c["resonant"]:
+            self._marks.append(dots(self.plot, c["u"][n:], c["v"][n:], CHOSEN, 4.0, 255, "chosen orbit, later"))
+        colors, edge = path_colors(n), pen((20, 24, 32), 1.0)
+        for k in range(n):                                        # the same colour at the same crossing of the path
+            it = self.plot.plot([c["u"][k]], [c["v"][k]], pen=None, symbol="o", symbolSize=13, symbolBrush=pg.mkBrush(*colors[k]), symbolPen=edge,
+                                **({"name": "crossings of the path shown, first to last"} if k == n // 2 else {}))
+            it.setZValue(20)
+            it.sign = it
+            self._marks.append(it)
 
     def _frame(self):
         kind, r = self.section.currentData(), self.map
@@ -320,6 +329,8 @@ class PoincarePage(Page):
                 p.plot((1 - m.mu) * np.cos(a), (1 - m.mu) * np.sin(a), pen=pen((150, 158, 175), 1.0, "dash"))
             p.plot([-m.mu if p is self.turning else 0.0], [0.0], pen=None, symbol="o", symbolSize=11, symbolBrush=(90, 160, 255), symbolPen=None)
             p.plot(y[:, 0], y[:, 1], pen=pen(CHOSEN if current_theme() == "dark" else (205, 130, 0), 1.6))
+            for tc, col in zip(c["at"], path_colors(len(c["at"]))):
+                p.plot([np.interp(tc, t, y[:, 0])], [np.interp(tc, t, y[:, 1])], pen=None, symbol="o", symbolSize=10, symbolBrush=pg.mkBrush(*col), symbolPen=pen((20, 24, 32), 1.0))
             p.setXRange(-lim, lim, padding=0)
             p.setYRange(-lim, lim, padding=0)
         self.turning.setToolTip(f"{big} on the left, {small} on the right. The grey curves are the limits of the motion")
@@ -330,6 +341,12 @@ class PoincarePage(Page):
             return
         m, C = self.model(), self.C.value()
         self.text.set_math(lambda: text_html(m, C, kind, c, r, current_theme()))
+
+
+def path_colors(n):
+    """Colours from the first crossing (yellow) to the last (violet)."""
+    q = np.linspace(0, 3, max(n, 1))
+    return [tuple(int(np.interp(a, range(4), ch)) for ch in zip((255, 226, 90), (255, 140, 60), (235, 70, 140), (150, 100, 255))) for a in q]
 
 
 def text_html(m, C, kind, c, res, theme):

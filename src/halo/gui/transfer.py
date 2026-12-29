@@ -27,7 +27,7 @@ def _hms(sec):
 class TransferPage(Page):
     title = "Interplanetary"
     MAIN_TABS = ("Trajectory (3D)", "Animation", "Flybys", "Δv budget", "Gravity assist")
-    MORE_INPUTS = ("Time of flight", "Details", "Optimisation", "Full-ephemeris refinement", "Automatic flyby sequence")
+    MORE_INPUTS = ("Time of flight", "Details", "Optimisation", "Full-ephemeris refinement", "Finding the flybys")
 
     RESULT_COLUMNS = ["#", "Mission", "Departure", "Launch", "C3 [km²/s²]", "Elapsed [d]", "Onboard Δv [km/s]",
                       "Arr./entry v∞", "Target ephemeris", "Encounter", "Check"]
@@ -70,6 +70,11 @@ class TransferPage(Page):
         top.addWidget(self.fb_pick, 1)
         top.addLayout(row)
         fl.addLayout(top)
+        self.b_star = _button("Find the flybys")
+        self.b_star.setToolTip("Tries every order of flybys in the launch window and lists the cheapest routes. The planets that may be "
+                               "used, their number and the longest flight are under More options.")
+        self.b_star.clicked.connect(self.find_flybys)
+        fl.addWidget(self.b_star)
         self.target = QtWidgets.QLineEdit("Mars")
         self.target.setPlaceholderText("planet, or asteroid/comet (e.g. Bennu, Apophis, 2000 SG344)")
         self.target.editingFinished.connect(self._lunar_enable)
@@ -169,7 +174,7 @@ class TransferPage(Page):
         self.entry_gamma = _spin(-8.2, -30.0, -0.5, 0.1, 2, "°")
         self.entry_gamma.setToolTip("Earth return: flight-path angle at the 125 km entry interface")
         self.ref_iter = _ispin(60, 10, 1000, 10)
-        self.ref_iter.setToolTip("iteration limit of the Newton correction and of the minimum-Δv NLP")
+        self.ref_iter.setToolTip("iteration limit of the Newton correction and of the minimum-Δv search")
         ref = _button("Multiple shooting in DE440 (selected solution)")
         ref.clicked.connect(self.refine)
         cmpb = _button("Compare target ephemerides (screening vs Horizons)")
@@ -188,10 +193,11 @@ class TransferPage(Page):
             c.setChecked(p != "Jupiter")
             self.cands[p.upper()] = c
             cl.addWidget(c)
-        self.maxfb = _ispin(2, 0, 3)
-        srch = _button("Search flyby sequences")
-        srch.clicked.connect(self.search)
-        self.form.addWidget(_group("Automatic flyby sequence", [("Candidates", cw), ("Max flybys", self.maxfb), srch]))
+        self.maxfb = _ispin(3, 1, 5)
+        self.max_years = _spin(0.0, 0.0, 30.0, 0.5, 1, "years")
+        self.max_years.setSpecialValueText("automatic")
+        self.form.addWidget(_group("Finding the flybys", [("May be used", cw), ("At most", self.maxfb),
+                                                          ("Longest flight", self.max_years)]))
         self.results = Table(self.RESULT_COLUMNS)
         self.results.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
         self.results.itemSelectionChanged.connect(self.show_selected)
@@ -203,19 +209,13 @@ class TransferPage(Page):
         # views
         self.scene = Scene3D()
         self.tabs.addTab(self.scene, "Trajectory (3D)")
-        at = QtWidgets.QWidget()
-        av = QtWidgets.QVBoxLayout(at)
-        av.setContentsMargins(0, 0, 0, 0)
         self.anim_view = QtWidgets.QComboBox()
         self.anim_view.currentIndexChanged.connect(self.load_animation)
-        hb = QtWidgets.QHBoxLayout()
-        hb.setContentsMargins(6, 4, 6, 0)
-        hb.addWidget(QtWidgets.QLabel("View"))
-        hb.addWidget(self.anim_view, 1)
-        av.addLayout(hb)
+        self.anim_view.setToolTip("Frame of the animation")
+        self.anim_view.setMaximumWidth(170)
         self.anim = Animation()
-        av.addWidget(self.anim, 1)
-        self.tabs.addTab(at, "Animation")
+        self.anim.time_bar.layout().insertWidget(0, self.anim_view)
+        self.tabs.addTab(self.anim, "Animation")
         fbtab = QtWidgets.QWidget()
         fv = QtWidgets.QVBoxLayout(fbtab)
         self.fbtable = Table(["Body", "Date", "v∞ in", "v∞ out", "Altitude [km]", "Turn [°]", "Δv [km/s]", "B-plane θ [°]",
@@ -287,9 +287,6 @@ class TransferPage(Page):
         self._eph_tab = et
         self.compare = QtWidgets.QTextBrowser()
         self.tabs.addTab(self.compare, "Compare / details")
-        self.seqtable = Table(["Sequence", "Δv [km/s]", "TOF [d]"])
-        self.seqtable.doubleClicked.connect(self.use_sequence)
-        self.tabs.addTab(self.seqtable, "Sequence search")
         self._arrival_changed(self.arrival.currentText())
         self._mission_changed()
         self._objective_changed()
@@ -565,7 +562,7 @@ class TransferPage(Page):
         else:
             self.run("design_mga", self._designed, spec=spec, bodies=self.win.bodies)
 
-    DESIGN_JOBS = ("design_mga", "design_sample_return", "launch_window_scan", "dv_tof_tradeoff", "moon_transfer_job")
+    DESIGN_JOBS = ("design_mga", "design_sample_return", "launch_window_scan", "dv_tof_tradeoff", "moon_transfer_job", "star_search_job")
 
     def session_payload(self, job):
         """The design result with what was added to its solutions since
@@ -581,7 +578,10 @@ class TransferPage(Page):
         sols = r["solutions"]
         self.fill_results(keep=False)
         self.show_agreement(r.get("agreement"))
-        if r.get("mode") != "moon":
+        if r.get("mode") == "star":
+            self.solutions_label.setText(f"Routes found, cheapest first ({r['tried']} of the grid refined). Select one to take it "
+                                         "into the form")
+        if r.get("mode") not in ("moon", "star"):
             self.draw_optimisation(r)
         if sols:
             k = int(np.argmin([q["dv_total"] + self.c3_price.value() / 1000.0 * q["c3"] for q in sols])) if r.get("mode") in ("window", "tradeoff") else 0
@@ -845,12 +845,12 @@ class TransferPage(Page):
             nlp = ""
             if p["mode"] == "min-dv":
                 if p.get("min_dv_rejected"):
-                    nlp = (f"<p>Minimum-Δv NLP ({p['nlp']}): not accepted "
+                    nlp = (f"<p>Minimum Δv: no better route accepted "
                            f"({html.escape(str(p['min_dv_rejected'].get('nlp_message', '')))}); the continuity "
-                           "solution is shown. Raise the iteration limit to continue the NLP.</p>")
+                           "solution is shown. Raise the iteration limit to search further.</p>")
                 else:
-                    nlp = (f"<p>Minimum-Δv NLP ({p['nlp']}): accepted"
-                           + ("; KKT point." if p.get("kkt") else ".") + "</p>")
+                    nlp = ("<p>Minimum Δv: " + ("local minimum, conditions of optimality met." if p.get("kkt") else
+                                                 "lower Δv found, but not confirmed as a local minimum.") + "</p>")
             imp = ", ".join(f"{S.mjd2000_to_date(t)}: {d * 1000:.1f} m/s" for t, d in p["impulses"]) or "none"
             T, Cn, Op = p.get("terminal", {}), p.get("continuity", {}), p.get("optimizer", {})
             ts = p.get("terminal_spec") or {}
@@ -895,29 +895,42 @@ class TransferPage(Page):
                               symbol="o", symbolSize=6, symbolBrush=c)
         self.eph_text.setHtml(self._comparison_html(sol) + "".join(html_))
 
-    def search(self):
-        self.resolve(then=self._search)
+    def find_flybys(self):
+        self.resolve(then=self._find_flybys)
 
-    def _search(self):
-        cands = [k for k, c in self.cands.items() if c.isChecked()]
-        seq = self.sequence()
+    def _longest_flight(self):
+        """Years allowed when the user leaves the box on automatic: the Hohmann time and room for the inner planets."""
+        a = S.BodySet.sma_au(self.win.bodies, self.target_key())
+        return 1.2 * 0.5 * ((1.0 + a) / 2.0) ** 1.5 + (4.0 if a > 2.5 else 6.0 if a < 0.5 else 1.8)
 
-        def done(rows):
-            self.seqtable.fill([["-".join(nm(s) for s in r["sequence"]), f"{r['dv']:.3f}", f"{r['tof']:.0f}"]
-                                for r in rows])
-            self._seqrows = rows
-            self.tabs.setCurrentWidget(self.seqtable)
-        self.run("sequence_candidates", done, bodies=self.win.bodies, departure=seq[0], target=seq[-1],
-                 candidates=cands, max_flybys=self.maxfb.value(), launch=(_mjd(self.l0), _mjd(self.l1)))
+    def _find_flybys(self):
+        """Star search: the route is not given (halo.star)."""
+        if self.moon_target() or self.sample_return():
+            self.win.log("the search for flybys is for one-way flights to a planet, an asteroid or a comet")
+            return
+        from ..star import StarSpec
+        k = self.target_key()
+        use = tuple(b for b, c in self.cands.items() if c.isChecked() and b != k)
+        years = self.max_years.value() or self._longest_flight()
+        arr = {"Rendezvous": "rendezvous", "Flyby": "flyby", "Orbit insertion": "orbit"}[self.arrival.currentText()]
+        span = (_mjd(self.l1) - _mjd(self.l0)) / 365.25 + years
+        star = StarSpec(self.dep.currentText().upper(), k, (_mjd(self.l0), _mjd(self.l1)), use, self.maxfb.value(),
+                        tof_max=365.25 * years, vinf_max=self.vinf.value(), dv_max=2.0, arrival=arr,
+                        rp_target=self.rp.value() if arr == "orbit" else 0.0, e_target=self.ecc.value() if arr == "orbit" else 0.0,
+                        c3_price=self.c3_price.value() / 1000.0, fine=2.0 if span < 8 else 1.4 if span < 14 else 1.0)
+        self.run("star_search_job", self._designed, star=star, bodies=self.win.bodies)
 
-    def use_sequence(self, idx):
-        seq = self._seqrows[idx.row()]["sequence"]
-        self.mission.setCurrentIndex(0)
-        self.flybys.clear()
-        for s in seq[1:-1]:
-            self.flybys.addItem(s.capitalize())
+    def _take_route(self, sol):
+        """The route of a solution of the star search goes into the form, where Design trajectory can go on from it."""
+        self.spec = sol["spec"]
+        seq = sol["sequence"]
+        if self.sequence() != list(seq):
+            self.flybys.clear()
+            for b in seq[1:-1]:
+                self.flybys.addItem(b.capitalize())
+        self._tof_override = self.spec.tof
         self.suggest()
-        self.win.log(f"route set to {'-'.join(nm(s) for s in seq)}; press Design trajectory")
+        self._guess = (tuple(self.sequence()), tuple(self.spec.guess))
 
     # ---- views
     def draw_empty(self):
@@ -954,6 +967,8 @@ class TransferPage(Page):
             self.show_moon(sol)
             return
         pair = self.selected_pair()
+        if self.result.get("mode") == "star" and not pair:
+            self._take_route(sol)
         try:
             self.compare.setHtml(self.comparison_html(*pair) + "<hr>" + self.details_html(sol) if pair
                                  else self.details_html(sol))

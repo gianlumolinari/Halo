@@ -108,6 +108,7 @@ def draw(plot, spec):
 
 
 class PapersPage(Page):
+    FLOATING = False
     title = "Reproduce a paper"
     summary = "Five papers and reports: background, equations, the steps, and the printed numbers next to Halo's."
 

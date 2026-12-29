@@ -5,8 +5,8 @@ The library is everything in `halo` except `halo.gui`, which is the application.
 | Subject | Modules |
 | --- | --- |
 | Models, propagation, frames | `models`, `gravity`, `propagate`, `steppers`, `spice`, `earth`, `rotations`, `synodic`, `orbit`, `elements` |
-| Three-body problem | `cr3bp`, `cr3bp_advanced`, `special_orbits`, `manifold_links`, `manifold_steps`, `orbit_transfer`, `station_keeping`, `cyclers`, `tori`, `shooting` |
-| Interplanetary | `mga`, `flyby_steps`, `optimise`, `refine`, `lowthrust`, `moon_transfer`, `smallbody` |
+| Three-body problem | `cr3bp`, `cr3bp_advanced`, `special_orbits`, `manifold_links`, `manifold_steps`, `orbit_transfer`, `station_keeping`, `cyclers`, `tori`, `shooting`, `ephemeris_system` |
+| Interplanetary | `mga`, `star`, `flyby_steps`, `optimise`, `refine`, `lowthrust`, `moon_transfer`, `smallbody` |
 | Moon tours | `tours`, `endgame`, `tours3b`, `tours_eph` |
 | Launch | `launch_vehicles`, `launch_window` |
 | Other programs, checks | `own_trajectory`, `gmat`, `export`, `checks`, `papers` |
@@ -82,6 +82,9 @@ circle, circles, history = tori.torus_about(orbit, 3000 / m.lstar)       # 3,000
 print("one revolution [d]", circle.T * m.tstar / 86400)
 print("angle per revolution [rad]", circle.rho)
 print("largest gap", history[-1])
+
+surface, residuals = tori.surface_about(orbit, 3000 / m.lstar)          # the same torus from its partial differential equation
+print("difference in the revolution [s]", (surface.T - circle.T) * m.tstar)
 ```
 
 ## Integrators compared

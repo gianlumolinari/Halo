@@ -13,6 +13,7 @@ from .theme import FlowLayout, KpiStrip, current_theme
 from .views import Scene3D, pen, plot2d
 
 GOLD, CYAN, SLATE, WHITE, CORAL = (255, 205, 86), (78, 196, 255), (148, 163, 184), (255, 255, 255), (255, 110, 100)
+METHODS = (("GMOS: one curve", "gmos"), ("Whole torus: PDE", "surface"))
 KINDS = (("Out of the plane", "vertical"), ("In the plane", "planar"))
 
 
@@ -28,11 +29,18 @@ class TorusTab(QtWidgets.QWidget):
             self.kind.addItem(name, key)
         self.kind.setToolTip("A stable planar orbit has two motions around it, each with its own tori")
         self.kind_box = _pair("Motion", self.kind)
+        self.method = QtWidgets.QComboBox()
+        for name, key in METHODS:
+            self.method.addItem(name, key)
+        self.method.setToolTip("GMOS: a curve that one revolution turns into itself (Gómez and Mondelo; Olikara and Scheeres).\n"
+                               "Whole torus: the equation of the surface, solved at all its points together (Schilder, Osinga and Vogt; "
+                               "Baresi, Olikara and Scheeres).")
+        self._last = {}
         self.b_go = _button("Find the torus", primary=True)
         self.b_go.clicked.connect(self.compute)
         bar = QtWidgets.QWidget()
         flow = FlowLayout(bar, margin=4, hspacing=8, vspacing=4)
-        for w in (_pair("Size", self.size), self.kind_box, self.b_go):
+        for w in (_pair("Size", self.size), self.kind_box, _pair("Method", self.method), self.b_go):
             flow.addWidget(w)
         bar.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Maximum)
         self.kpi = KpiStrip()
@@ -82,7 +90,7 @@ class TorusTab(QtWidgets.QWidget):
         key = None if po is None else (tuple(po.x0), po.period)
         if po is not None and key == self._for:
             return
-        self._for, self._r = key, None
+        self._for, self._r, self._last = key, None, {}
         self.kpi.set_metrics([])
         self.scene.begin(extent=1.0, grid=False)
         self.cut.clear()
@@ -122,7 +130,7 @@ class TorusTab(QtWidgets.QWidget):
                            "Choose how far they may go from the orbit and press Find the torus.</p>")
 
     def inputs(self):
-        return dict(amplitude_km=self.size.value(), mode=self.kind.currentData())
+        return dict(amplitude_km=self.size.value(), mode=self.kind.currentData(), method=self.method.currentData())
 
     def compute(self):
         po = self.page.orbit()
@@ -132,10 +140,15 @@ class TorusTab(QtWidgets.QWidget):
     # ---- result
     def show_result(self, r):
         self._r = r
+        other = self._last.get("surface" if r["method"] == "gmos" else "gmos")
+        same = other is not None and other["mode"] == r["mode"] and abs(other["size_km"] - r["size_km"]) < 1e-3 * r["size_km"]
+        r["other"] = {k: other[k] for k in ("method", "seconds", "unknowns", "circle", "history")} if same else None
+        self._last[r["method"]] = r
         c, m, po = r["circle"], r["orbit"].model, r["orbit"]
         day = m.tstar / K.DAY
         self.kpi.set_metrics([("Size", f"{r['size_km']:,.0f} km"), ("One revolution", f"{c.T * day:.4f} days"), ("Periodic orbit", f"{po.period * day:.4f} days"),
-                              ("Once around the torus in", f"{2 * np.pi / abs(c.rho):.2f} revolutions")])
+                              ("Once around the torus in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
+                              ("Unknowns", f"{r['unknowns']:,}"), ("Computed in", f"{r['seconds']:.2f} s")])
         for w in (self.play, self.revs):
             w.setEnabled(True)
         self.revs.setRange(1, len(r["path"]))
@@ -224,7 +237,10 @@ def torus_html(r, theme):
     T.lines([r"M\,\delta(\theta)&=A\,\mathrm{Re}(M\mathbf{w}\,e^{i\theta})", r"&=A\,\mathrm{Re}(\mathbf{w}\,e^{i\alpha}e^{i\theta})", r"&=\delta(\theta+\alpha)"])
     T.par("Every point moves on by the same angle, so the curve as a whole comes back to itself. Seen over the whole period it sweeps a tube that closes: a torus. In numbers, with the position part of length 1:")
     T.eq(rf"\mathbf{{w}}_r={numbers(w.real, 4)}\,,\qquad \mathbf{{w}}_i={numbers(w.imag, 4)}")
-    T.head("What Halo looks for", False)
+    if r["method"] == "surface":
+        _surface_theory(T, r)
+        return T.html()
+    T.head("What Halo looks for (method GMOS)", False)
     T.par(r"Far from the orbit the curve is no longer an ellipse, and the time and the angle change. So look for a curve $\mathbf{u}(\theta)$, a time $T$ and an angle $\rho$ with")
     T.eq(r"\varphi_T\left(\mathbf{u}(\theta)\right)=\mathbf{u}(\theta+\rho)\qquad\mathrm{for\ every}\ \theta")
     T.par(r"$\varphi_T(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $T$. In the plot below the picture the dashed curve is the ellipse of the linear motion, the blue one is $\mathbf{u}(\theta)$.")
@@ -248,8 +264,58 @@ def torus_html(r, theme):
     T.par(rf"The periodic orbit has the period ${number(po.period * day, 4)}$ days and $\alpha={number(np.degrees(al), 3)}^\circ$: the larger the torus, the further its numbers are from these. A spacecraft goes once around the "
           rf"tube in $2\pi/\rho={number(2 * np.pi / abs(c.rho), 3)}$ revolutions. If this number is not a fraction of whole numbers the orbit never closes, and it fills the torus.")
     T.par(rf"Check: states between the {N} points, flown for $T$ piece by piece, arrive within ${power(max(r['between'], 1e-16) * m.lstar)}$ km of the curve.")
+    _compared(T, r)
     T.head("What they are good for", False)
     T.par("Around every halo orbit there is a whole family of them, so a mission can choose the size and the phase, for example to stay out of an eclipse. Two spacecraft on the same torus stay close together. "
           "Gaia and Planck flew orbits of this kind about the Sun–Earth point L2.")
-    T.par("<i>Sources: Gómez and Mondelo, Physica D 157 (2001), 283. Olikara and Scheeres, Advances in the Astronautical Sciences 145 (2012), 911.</i>")
+    T.par("<i>Sources: Gómez and Mondelo, Physica D 157 (2001), 283. Olikara and Scheeres, Advances in the Astronautical Sciences 145 (2012), 911. "
+          "Baresi, Olikara and Scheeres, J. Astronaut. Sci. 65 (2018), 157, compare the methods.</i>")
     return T.html()
+
+
+NAMES = {"gmos": "GMOS", "surface": "the whole torus"}
+
+
+def _compared(T, r):
+    """The two methods side by side, when both were used on this orbit."""
+    q = r["other"]
+    T.head("The two methods", False)
+    if q is None:
+        T.par("Choose the other method and press Find the torus again: the two results are then compared here.")
+        return
+    a, b, m = r["circle"], q["circle"], r["orbit"].model
+    T.par("Both were used on this torus. They share no step after the linear motion, so their agreement checks both:")
+    T.lines([rf"\Delta T&={power(max(abs(a.T - b.T) * m.tstar, 1e-12))}\ \mathrm{{s}}", rf"\Delta\rho&={power(max(abs(a.rho - b.rho), 1e-16))}\ \mathrm{{rad}}"])
+    for z in (r, q):
+        T.par(f"{NAMES[z['method']][:1].upper() + NAMES[z['method']][1:]}: {z['unknowns']:,} unknowns, {z['seconds']:.2f} s.")
+
+
+def _surface_theory(T, r):
+    c, m, G = r["circle"], r["orbit"].model, r["grid"]
+    n0, n1 = G.shape[:2]
+    w0 = 2 * np.pi / c.T
+    T.head("What Halo looks for (method: the whole torus)", False)
+    T.par(r"The torus is a surface $\mathbf{u}(\theta_0,\theta_1)$: $\theta_0$ goes along the orbit, $\theta_1$ around the tube. On it both angles grow evenly with time, "
+          r"$\dot{\theta}_0=\omega_0$ and $\dot{\theta}_1=\omega_1$. The velocity along the surface must be the one of the equations of motion $\dot{\mathbf{x}}=\mathbf{f}(\mathbf{x})$. The chain rule gives a partial "
+          "differential equation, the invariance equation:")
+    T.eq(r"\omega_0\,\frac{\partial\mathbf{u}}{\partial\theta_0}+\omega_1\,\frac{\partial\mathbf{u}}{\partial\theta_1}=\mathbf{f}(\mathbf{u})")
+    T.par("No trajectory is flown. This is the difference from GMOS, where the time of flight does the first derivative.")
+    T.head("A surface in the computer")
+    T.par(rf"The surface is kept at ${n0}\times{n1}$ points. In each direction the values are a Fourier series, so a derivative is a product with a matrix:")
+    T.eq(r"\left(\frac{\partial\mathbf{u}}{\partial\theta_0}\right)_{ij}=\sum_k D^{(0)}_{ik}\,\mathbf{u}_{kj}\,,\qquad\left(\frac{\partial\mathbf{u}}{\partial\theta_1}\right)_{ij}=\sum_k D^{(1)}_{jk}\,\mathbf{u}_{ik}")
+    T.par(rf"This turns the equation into $6\cdot{n0}\cdot{n1}={G.size:,}$ equations for the ${G.size:,}$ numbers of the states and the two frequencies.")
+    T.head("Which torus")
+    T.par("The same four conditions as in GMOS choose one torus of the family: its size, its Jacobi constant, and where each of the two angles is zero:")
+    T.lines([r"\frac{1}{N_1}\sum_j\left|\mathbf{r}_{0j}-\bar{\mathbf{r}}_0\right|^2&=s^2", r"\frac{1}{N_1}\sum_j C(\mathbf{u}_{0j})&=C_0", r"\sum_{ij}(\mathbf{u}_{ij}-\mathbf{u}^0_{ij})\cdot\frac{\partial\mathbf{u}^0_{ij}}{\partial\theta_0}&=0",
+             r"\sum_{ij}(\mathbf{u}_{ij}-\mathbf{u}^0_{ij})\cdot\frac{\partial\mathbf{u}^0_{ij}}{\partial\theta_1}&=0"])
+    T.head("Newton's method")
+    T.par(r"A change $\delta\mathbf{u}$ of the surface changes the difference of the two sides by")
+    T.eq(r"\omega_0\frac{\partial\,\delta\mathbf{u}}{\partial\theta_0}+\omega_1\frac{\partial\,\delta\mathbf{u}}{\partial\theta_1}-\frac{\partial\mathbf{f}}{\partial\mathbf{x}}\,\delta\mathbf{u}+\frac{\partial\mathbf{u}}{\partial\theta_0}\,\delta\omega_0+\frac{\partial\mathbf{u}}{\partial\theta_1}\,\delta\omega_1")
+    T.par("The start is the linear motion, enlarged in steps. The largest difference in the last of them, in the units of the problem:")
+    T.eq(r"\;\rightarrow\;".join(power(max(h, 1e-16)) for h in r["history"]))
+    T.head("The result", False)
+    T.lines([rf"\omega_0&={number(w0, 6)}\,,\quad T=2\pi/\omega_0={number(c.T * m.tstar / K.DAY, 4)}\ \mathrm{{days}}", rf"\omega_1&={number(c.rho / c.T, 6)}\,,\quad\rho=2\pi\,\omega_1/\omega_0={number(np.degrees(c.rho), 3)}^\circ"])
+    T.par(rf"Check: states between the points, now really flown for $T$ piece by piece, arrive within ${power(max(r['between'], 1e-16) * m.lstar)}$ km of the surface.")
+    T.par("An unstable orbit does no harm here, because no error can grow along a flight. The price is a much larger system of equations. Orbits with a close pass need so many points that GMOS is the better choice.")
+    _compared(T, r)
+    T.par("<i>Sources: Schilder, Osinga and Vogt, SIAM J. Appl. Dyn. Syst. 4 (2005), 459. Olikara and Howell, AAS 10-120 (2010). Baresi, Olikara and Scheeres, J. Astronaut. Sci. 65 (2018), 157.</i>")

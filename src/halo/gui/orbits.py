@@ -11,7 +11,7 @@ import pyqtgraph as pg
 from PySide6 import QtWidgets
 
 from .. import workflows as S
-from .common import SYSTEMS, Page, _button, _group, _ispin, _spin, system_label
+from .common import SYSTEMS, Page, _button, _group, _ispin, _mjd, _spin, system_label
 from .theme import FlowLayout
 from .cr3bp_pages import draw_system, draw_zvc
 from .views import OrbitPlayer, Table, pen, plot2d, stability_color
@@ -41,6 +41,9 @@ class OrbitPage(Page):
     model, T, X, C, T_days, nu (text), and either sym (discovery.SymOrbit)
     or po (PeriodicOrbit)."""
 
+    EPH_TEXT = ("Corrects the orbit until it is a continuous path without manoeuvres among the real bodies, for ten start dates "
+                "in one turn of the smaller body, and shows the one closest to the CR3BP orbit.")
+
     def __init__(self, win):
         super().__init__(win)
         self.hit = None                 # what is shown
@@ -62,12 +65,17 @@ class OrbitPage(Page):
     def build_right(self, headers):
         self.table = Table(headers)
         self.table.itemSelectionChanged.connect(self._selected)
+        from .ephemeris_view import EphemerisView
+        self.eph = EphemerisView("Fly it with the real bodies", self.EPH_TEXT, revs=2)
+        self.eph.go.clicked.connect(self.to_ephemeris)
+        self.form.addWidget(self.eph.group)
         self.inspect = QtWidgets.QTextBrowser()
         self.inspect.setMinimumHeight(230)
         self.form.addWidget(self.inspect)
         self.finish()
         self.player = OrbitPlayer()
         self.player.memberShown.connect(self._mark_member)
+        self.player.ask_flow = self.fly_manifolds
         self.tabs.addTab(self.player, "Animation")
         self.plot = plot2d("Rotating frame, x-y (grey: forbidden at this energy)", "x [LU]", "y [LU]", equal=True)
         self.tabs.addTab(self.plot, "Top view")
@@ -110,6 +118,10 @@ class OrbitPage(Page):
         fv.addWidget(self.fam_info)
         self._fam_tab = fw
         self.tabs.addTab(fw, "Family")
+        self.tabs.addTab(self.eph, "Real ephemeris")
+        self.eph.explain(self.live_text(self.eph, diagram="arcs"))
+        self.tabs.currentChanged.connect(self._tab_shown)
+        self._tab_shown()
         self.add_bottom("Orbits found (click one to fly it)", self.table, 210)
         self._buttons()
 
@@ -136,10 +148,76 @@ class OrbitPage(Page):
         self.fam_pick.clear()
         self.fam_pick.blockSignals(False)
         self.fam_info.setText("Select an orbit and continue its family.")
+        self.eph.clear()
         self.player.reset(msg)
         self._buttons()
 
+    def to_ephemeris(self):
+        if self.hit is None:
+            self.win.log("select an orbit first")
+            return
+        h = self.hit
+        self.run("cycler_ephemeris_job", self._ephemeris_done, guard=self.hit_key, model=h["model"], x0=np.asarray(h["X"][0], float),
+                 period=float(h["T"][-1] - h["T"][0]), system=self.system_key(), revs=self.eph.revs.value(),
+                 epoch_mjd=_mjd(self.eph.date))
+
+    def _ephemeris_done(self, r):
+        names = [q.title() for q in r["model"].primaries]
+        good = [t for t in r["trials"] if t["ok"]]
+        rows = [("Start dates that work", f"{len(good)} of {len(r['trials'])}")]
+        text = (f"{len(good)} of {len(r['trials'])} start dates give a continuous path for {r['revs']} periods without manoeuvres"
+                + (": " + ", ".join(t["date"] for t in good) if good else "") + ". ")
+        if r["ok"]:
+            a = r["altitude_km"]
+            rows += [("Shown: start", S.mjd2000_to_date(r["epoch"])[:10]), ("Flight time", f"{r['days']:,.1f} d"),
+                     ("Farthest from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
+                     (f"Lowest over {names[0]}", f"{a[0]:,.0f} km"), (f"Lowest over {names[1]}", f"{a[1]:,.0f} km"),
+                     ("Gap between arcs", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
+            text += "This covers these periods only. It does not show that the motion is stable for longer."
+        else:
+            text += ("Close passes make an orbit sensitive to the eccentric orbit of the smaller body and to the pull of the "
+                     "others. Try fewer periods, or an orbit that stays higher.")
+        self.tabs.setCurrentWidget(self.eph)
+        self.eph.show_result(r, text, rows)
+        self.show_results()
+
+    def result_rows(self):
+        return self.eph.result_rows() if self.tabs.shown() is self.eph else None
+
+    def _tab_shown(self, *_):
+        here = self.tabs.shown() is self.eph                    # its inputs and its own background come first there
+        if self.form.indexOf(self.eph.group) != 2:
+            self.form.removeWidget(self.eph.group)
+            self.form.insertWidget(2, self.eph.group)
+        self.eph.group.setVisible(here)
+        self.background_box.setVisible(not here)
+
+    # ---- manifolds
+    def fly_manifolds(self):
+        """The arcs that leave an unstable orbit and those that arrive at it, for the player."""
+        h = self.hit
+        if h is None:
+            return
+        from ..cr3bp import PeriodicOrbit
+        T = float(h["T"][-1] - h["T"][0])
+        po = h.get("po") or PeriodicOrbit(h["model"], np.asarray(h["X"][0], float), T)
+        lam = np.abs(po.eig()[0]).max()
+        if lam < 1.0 + 1e-3:
+            self.player.say("This orbit is stable: |ν| ≤ 1 in the plane and out of it.\nNothing leaves it or approaches it exponentially, "
+                            "so it has no manifolds.\nChoose an orbit with |ν| > 1 in the table.")
+            return
+        self.player.say("Computing the manifolds…")
+        # long enough for a displacement of 50 km to grow to a tenth of the distance of the bodies, and to be seen for a while
+        t_max = float(np.clip(np.log(0.1 * h["model"].lstar / 50.0) / np.log(lam), 0.6, 4.0) * T + 0.5 * T)
+        self._flow_days = t_max * h["model"].tstar / 86400.0
+        self.run("manifold_tubes", self._flow_done, guard=self.hit_key, po=po, stable=True, unstable=True, n_traj=30, t_max=t_max)
+
+    def _flow_done(self, tubes):
+        self.player.say("")
+        self.player.set_flow(S.colored_flow(tubes), self._flow_days)
+
     def _buttons(self):
+        self.eph.go.setEnabled(self.hit is not None)
         self.fam_btn.setEnabled(self.hit is not None)
         self.pin_btn.setEnabled(self.hit is not None)
         self.unpin_btn.setEnabled(bool(self.pins))
@@ -161,10 +239,13 @@ class OrbitPage(Page):
             self.show_hit(self.hits[i])
 
     def show_hit(self, h):
+        if self.hit is not h:
+            self.eph.clear()
         self.hit = h
         self.player.mode.blockSignals(True)
         self.player.mode.setCurrentIndex(0)
         self.player.mode.blockSignals(False)
+        self.player.set_flow(None, 0.0, show=False)
         self.player.set_orbit(h["model"], h["T"], h["X"], label=h["label"], C=h["C"])
         self.draw_top(h)
         self.describe(h)
@@ -374,6 +455,9 @@ class CyclersPage(OrbitPage):
              "jpl": "Resonant families of the JPL three-body periodic orbit catalogue."}
     SORTS = [("most stable first", "stability"), ("closest to the secondary first", "closest"), ("shortest first", "period")]
 
+    EPH_TEXT = (OrbitPage.EPH_TEXT + " Fewer start dates work when the orbit passes low over the Moon and when more periods are asked for: "
+                "of the five stable cyclers of Ross and Roberts-Tsoukkas, only those that stay above 20,000 km regularly last three periods.")
+
     def __init__(self, win):
         super().__init__(win)
         self.preset_cb = QtWidgets.QComboBox()
@@ -451,6 +535,9 @@ class CyclersPage(OrbitPage):
             self.stab, ("List", self.sort), ("Keep", self.limit)]))
         self.build_right(["#", "Class", "Period [d]", "C", "ν in plane", "ν vertical", "Lowest, secondary [km]",
                           "Lowest, primary [km]", "Orbit"])
+        for col, words in ((4, "A small push within the orbital plane: it stays small when ν is between −1 and 1, and grows when it is not"),
+                           (5, "A small push out of the orbital plane: it stays small when ν is between −1 and 1, and grows when it is not")):
+            self.table.horizontalHeaderItem(col).setToolTip(words)
         self.player.show_ine.setChecked(True)
         self.kind.currentIndexChanged.connect(self.kind_changed)
         self.system_changed()

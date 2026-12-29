@@ -25,6 +25,7 @@ PLANET = {"MARS_BARYCENTER": "MARS", "JUPITER_BARYCENTER": "JUPITER"}
 
 # ------------------------------------------------------------------ page
 class FramesPage(Page):
+    FLOATING = False
     title = "Frames and rotations"
     summary = "Direction cosine matrices one rotation at a time, in terms of the angles and in numbers."
 

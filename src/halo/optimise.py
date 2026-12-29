@@ -198,12 +198,13 @@ def polish(fun, x, lb, ub, method="L-BFGS-B", maxiter=500, eps=1e-8):
 
 
 # ------------------------------------------------------------ several searches side by side
-def jde_many(fun, lb, ub, runs, pop=40, gens=500, seed=0, tau=0.1, slices=1, step=None):
+def jde_many(fun, lb, ub, runs, pop=40, gens=500, seed=0, tau=0.1, slices=1, step=None, who=None):
     """`runs` independent populations of `jde`, evaluated together so that all cores have work.
 
     slices: population k only looks at slice k mod `slices` of the first variable (the launch date), so that no part of
-    the launch window is left out. step(share done, best cost so far) is called after each generation. Returns the best
-    point of each population and its cost."""
+    the launch window is left out. step(share done, best cost so far) is called after each generation. With `who`, a number
+    for each population, the cost is called as fun(X, k) with the number k of each row. Returns the best point of each
+    population and its cost."""
     rng = np.random.default_rng(seed)
     lb, ub = np.asarray(lb, float), np.asarray(ub, float)
     D, L = lb.size, ub - lb
@@ -215,7 +216,7 @@ def jde_many(fun, lb, ub, runs, pop=40, gens=500, seed=0, tau=0.1, slices=1, ste
         return lb + Z * L
 
     def ev(Z):
-        return _finite(fun(place(Z).reshape(-1, D))).reshape(runs, pop)
+        return _finite(_call(fun, place(Z).reshape(-1, D), who, pop)).reshape(runs, pop)
     X = rng.random((runs, pop, D))
     f = ev(X)
     Fi, CRi = np.full((runs, pop), 0.5), np.full((runs, pop), 0.9)
@@ -242,32 +243,37 @@ def jde_many(fun, lb, ub, runs, pop=40, gens=500, seed=0, tau=0.1, slices=1, ste
     return place(X[np.arange(runs), i][:, None])[:, 0], f[np.arange(runs), i]
 
 
+def _call(fun, X, who, times):
+    """The cost of the rows of X; where each row belongs to one of several problems, their numbers go with them."""
+    return fun(X) if who is None else fun(X, np.repeat(who, times))
+
+
 def _finite(f):
     return np.nan_to_num(np.asarray(f, float), nan=1e9, posinf=1e9)
 
 
-def descend(fun, X, lb, ub, iters=60, h=1e-7, tol=1e-7):
+def descend(fun, X, lb, ub, iters=60, h=1e-7, tol=1e-7, who=None):
     """Local minimum near each row of X: BFGS in the box, all rows at once. Gradients are finite differences, and ten step
-    lengths are tried together in place of a line search. Returns (points, costs)."""
+    lengths are tried together in place of a line search. `who`: see `jde_many`. Returns (points, costs)."""
     lb, ub = np.asarray(lb, float), np.asarray(ub, float)
     L = ub - lb
     Z = np.clip((np.atleast_2d(X) - lb) / L, 0.0, 1.0)
     n, D = Z.shape
     eye, steps = np.eye(D), 3.0 ** -np.arange(-1.0, 9.0)
 
-    def ev(Q):
-        return _finite(fun(lb + Q.reshape(-1, D) * L)).reshape(len(Q), -1)
+    def ev(Q, rows):
+        return _finite(_call(fun, lb + Q.reshape(-1, D) * L, None if who is None else who[rows], Q.shape[1])).reshape(len(Q), -1)
 
-    def grad(z, fz):
+    def grad(z, fz, rows):
         s = np.where(z + h <= 1.0, h, -h)
         Q = np.repeat(z[:, None], D, axis=1)
         Q[:, np.arange(D), np.arange(D)] += s
-        return (ev(Q) - fz[:, None]) / s
+        return (ev(Q, rows) - fz[:, None]) / s
 
     def first(g, size):                                        # inverse Hessian that makes the first step `size` long
         return eye * (size / np.maximum(np.abs(g).max(axis=1), 1e-12))[:, None, None]
-    f = ev(Z[:, None])[:, 0]
-    G = grad(Z, f)
+    f = ev(Z[:, None], np.arange(n))[:, 0]
+    G = grad(Z, f, np.arange(n))
     H = first(G, 0.02)
     act, slow = np.arange(n), np.zeros(n, int)
     for _ in range(iters):
@@ -279,11 +285,11 @@ def descend(fun, X, lb, ub, iters=60, h=1e-7, tol=1e-7):
             H[act[up]] = first(gf[up], 0.02)
             d[up] = -np.einsum("cij,cj->ci", H[act[up]], gf[up])
         Q = np.clip(z[:, None] + steps[None, :, None] * d[:, None], 0.0, 1.0)
-        q = ev(Q)
+        q = ev(Q, act)
         row, j = np.arange(len(act)), q.argmin(axis=1)
         ok = q[row, j] < f[act]
         zn, fn = np.where(ok[:, None], Q[row, j], z), np.where(ok, q[row, j], f[act])
-        gn = grad(zn, fn)
+        gn = grad(zn, fn, act)
         s, y = zn - z, gn - g
         sy = np.einsum("ci,ci->c", s, y)
         k = np.flatnonzero(ok & (sy > 1e-14))
@@ -304,7 +310,7 @@ def descend(fun, X, lb, ub, iters=60, h=1e-7, tol=1e-7):
     return lb + Z * L, f
 
 
-def basin_hopping(fun, X, f, lb, ub, hops=60, tries=4, seed=0, sizes=(0.003, 0.2), step=None):
+def basin_hopping(fun, X, f, lb, ub, hops=60, tries=4, seed=0, sizes=(0.003, 0.2), step=None, who=None):
     """Monotonic basin hopping from each row of X (Wales and Doye 1997): jump away from the best point known, slide down
     into the nearest minimum with `descend`, and stay there only if it is cheaper. Each hop makes `tries` jumps; a jump
     changes some of the variables, by Cauchy-distributed amounts, mostly small and now and then large."""
@@ -320,7 +326,7 @@ def basin_hopping(fun, X, f, lb, ub, hops=60, tries=4, seed=0, sizes=(0.003, 0.2
         which[np.arange(m), rng.integers(0, D, m)] = True
         Y = np.repeat((X - lb) / L, tries, axis=0) + which * np.clip(size * rng.standard_cauchy((m, D)), -1.0, 1.0)
         Y = np.where((Y < 0.0) | (Y > 1.0), rng.random((m, D)), Y)
-        Y, g = descend(fun, lb + Y * L, lb, ub, iters=40)
+        Y, g = descend(fun, lb + Y * L, lb, ub, iters=40, who=None if who is None else np.repeat(who, tries))
         g = g.reshape(n, tries)
         j = g.argmin(axis=1)
         better = g[row, j] < f - 1e-9
@@ -363,6 +369,43 @@ def search(fun, lb, ub, runs=4, starts=6, gens=1200, hops=60, pop=None, seed=0, 
     each = np.sort(f.reshape(runs, starts).min(axis=1))
     o = np.argsort(f, kind="stable")
     return SearchResult(X[o[0]].copy(), float(f[o[0]]), each, X[o], f[o])
+
+
+def search_each(fun, lb, ub, starts=6, gens=1200, hops=60, pop=None, seed=0, step=None, share=False):
+    """`search` once for each of several problems that have the same variables, all together, so that all cores have work.
+
+    lb, ub: one row for each problem. fun(X, k) is the cost of the rows of X, which belong to the problems k. step(share done)
+    is called on the way. With `share`, for problems with the same bounds, each one also starts from the points found for the
+    others. Returns (best points, costs), one row for each problem."""
+    lb, ub = np.atleast_2d(np.asarray(lb, float)), np.atleast_2d(np.asarray(ub, float))
+    n, D = lb.shape
+    zero, one, who, row = np.zeros(D), np.ones(D), np.repeat(np.arange(n), starts), np.arange(n)[:, None]
+    unit = lambda Z, k: fun(lb[k] + Z * (ub[k] - lb[k]), k)                                                     # noqa: E731
+    say = (lambda a, b: (lambda s, f: step(a + (b - a) * s))) if step is not None else (lambda a, b: None)
+    short = max(1, hops // 3) if hops else 0
+
+    def exchange(Z, f):                                        # the worst start of a problem makes room for a better point of another
+        k, j = np.repeat(np.arange(n), len(Z)), np.tile(np.arange(len(Z)), n)
+        g = _finite(unit(Z[j], k)).reshape(n, -1)
+        best, worst = g.argmin(axis=1), f.reshape(n, starts).argmax(axis=1) + np.arange(n) * starts
+        new = g.min(axis=1) < f.reshape(n, starts).min(axis=1) - 1e-9
+        Z, f = Z.copy(), f.copy()
+        Y = Z[best]
+        Z[worst[new]], f[worst[new]] = Y[new], g.min(axis=1)[new]
+        return Z, f
+    Z, f = jde_many(unit, zero, one, n * starts, pop or max(30, 8 * D), gens, seed, slices=starts, step=say(0.0, 0.45), who=who)
+    Z, f = descend(unit, Z, zero, one, who=who)
+    if short:
+        Z, f = basin_hopping(unit, Z, f, zero, one, short, tries=2, seed=seed + 1, step=say(0.45, 0.7), who=who)
+        Z, f = exchange(Z, f) if share else (Z, f)
+        keep = (np.argsort(f.reshape(n, starts), axis=1)[:, :2] + row * starts).ravel()
+        Z[keep], f[keep] = basin_hopping(unit, Z[keep], f[keep], zero, one, hops, seed=seed + 2, step=say(0.7, 1.0), who=who[keep])
+    if share:
+        for _ in range(2):
+            Z, f = descend(unit, exchange(Z, f)[0], zero, one, who=who)
+        Z, f = exchange(Z, f)
+    best = f.reshape(n, starts).argmin(axis=1) + np.arange(n) * starts
+    return lb + Z[best] * (ub - lb), f[best]
 
 
 def optimise(problem, algo="jde", pop=None, gens=1000, restarts=1, seed=0, polish_best=True, **kw):

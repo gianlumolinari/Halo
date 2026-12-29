@@ -435,6 +435,58 @@ def section(s):
     s.text((219, 42), "where the curves cross: a connection", GOLD)
 
 
+def arcs(s):
+    """The periodic orbit cut into arcs, flown among the real bodies: with gaps before the correction, without after it."""
+    n = 6
+    for c, gap, words, col in ((np.array([108.0, 92.0]), 1.0, "first guess: gaps", RED), (np.array([312.0, 92.0]), 0.0, "corrected: they join", GREEN)):
+        s.ellipse(c, 74, 48, c="dim", w=1.2, dash=True)
+        s.disc(c + [-24, 0], 8, GOLD)
+        shape = lambda a: 1 + 0.05 * np.cos(3 * a + 0.6) + 0.035 * np.sin(2 * a)  # noqa: E731
+        for k in range(n):
+            a = np.linspace(2 * np.pi * k / n + 0.35, 2 * np.pi * (k + 1) / n + 0.35, 40)
+            u = np.linspace(0, 1, 40)
+            r = shape(a) if not gap else 1 + 0.17 * (-1) ** k * u**2
+            x, y = c[0] + 74 * r * np.cos(a), c[1] + 48 * r * np.sin(a)
+            s.curve(x, y, BLUE, 2.2)
+            s.disc((x[0], y[0]), 3.4)
+            if gap:
+                b = 2 * np.pi * (k + 1) / n + 0.35
+                s.line((x[-1], y[-1]), (c[0] + 74 * np.cos(b), c[1] + 48 * np.sin(b)), RED, 2.0)
+        s.text((c[0], 176), words, col)
+    s.arrow((200, 92), (224, 92), None, 1.8)
+    s.text((210, 12), "dashed: the periodic orbit of the CR3BP", "dim")
+
+
+def stability(s):
+    """A push within the plane of the orbit and one out of it, and the two things that can follow."""
+    # the orbit from above
+    c = np.array([105.0, 138.0])
+    s.ellipse(c, 62, 34, c=BLUE, w=2.0)
+    s.disc(c + [-22, 0], 6, GOLD)
+    p = c + [62 * np.cos(0.75), 34 * np.sin(0.75)]
+    s.disc(p, 3.6)
+    s.arrow(p, p + [21, 17], RED, 2.2)
+    s.text((105, 190), "push in the plane: ν in plane", None)
+    # the orbit from the side
+    d = np.array([315.0, 136.0])
+    s.ellipse(d, 66, 12, c=BLUE, w=2.0)
+    s.disc(d + [-22, 0], 6, GOLD)
+    p = d + [66 * np.cos(-0.7), 12 * np.sin(-0.7)]
+    s.disc(p, 3.6)
+    s.arrow(p, p + [0, 34], RED, 2.2)
+    s.text((315, 190), "push out of it: ν vertical", None)
+    s.line((14, 92), (406, 92), "dim", 0.8)
+    # what follows
+    t = np.linspace(0, 1, 240)
+    for x0, words, tex, y, col in ((24, "stays near", r"|\nu|\leq1", 9 * np.cos(2 * np.pi * 3.3 * t), GREEN),
+                                   (234, "leaves", r"|\nu|>1", 1.4 * np.exp(3.35 * t), RED)):
+        s.arrow((x0, 34), (x0 + 168, 34), "dim", 1.0)
+        s.curve(x0 + 150 * t, 34 + y, col, 2.0)
+        s.math((x0 + 24, 74), tex, col, 12.5)
+        s.text((x0 + 56, 74), words, None, at="l")
+        s.text((x0 + 84, 12), "periods", "dim")
+
+
 def azimuth(s):
     c, R = np.array([190.0, 100.0]), 82.0
     s.circle(c, R, "dim", 1.4)
@@ -463,7 +515,7 @@ def azimuth(s):
     s.math((354, 93), "i", BLUE, at="l", size=12)
 
 
-DIAGRAMS = {f.__name__: f for f in (orbit, flyby, lambert, pump, axes, cr3bp, shooting, manifold, transfer, leapfrog, intervals, islands, valleys, section, azimuth)}
+DIAGRAMS = {f.__name__: f for f in (orbit, flyby, lambert, pump, axes, cr3bp, shooting, manifold, transfer, leapfrog, intervals, islands, valleys, section, arcs, stability, azimuth)}
 
 
 def image(name, theme, dpr=2.0) -> QtGui.QImage:

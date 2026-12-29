@@ -219,3 +219,23 @@ def test_four_conditions_choose_the_torus():
     phase[0, :-2], phase[1, :-2] = (D @ c.U).ravel() / N, np.array([EM.f(0, x) for x in c.U]).ravel() / N
     full = np.linalg.svd(np.vstack([J, K, phase]), compute_uv=False)
     assert full[-1] > 1e3 * s[6 * N - 2]
+
+
+def test_whole_torus_agrees_with_gmos():
+    """The invariance equation solved on the whole surface, without a flight, gives the torus of GMOS (Baresi, Olikara and Scheeres 2018)."""
+    import numpy as np
+
+    from halo import tori
+    from halo import workflows as W
+    m = W.cr3bp_model("earth-moon")
+    for point, kind, k, km, mode in (("L2", "halo-S", 20, 1000.0, "max"), ("L1", "lyapunov", 2, 1000.0, "vertical")):
+        po = W.family("earth-moon", point, kind, 30)[k]
+        c, U, _ = tori.torus_about(po, km / m.lstar, mode=mode)
+        g, history = tori.surface_about(po, km / m.lstar, mode=mode)
+        q, V = g.circles(8)
+        assert g.residual < 1e-10 and len(history) <= 5
+        assert abs(q.T - c.T) < 1e-7 and abs(q.rho - c.rho) < 1e-7 and abs(q.amplitude - c.amplitude) < 1e-3 * c.amplitude
+        assert tori._off_grid(V, q) < 1e-8                                      # flown afterwards, the states stay on the surface
+        f, A = tori._rates(m.mu, po.x0[None])
+        d = np.array([(np.array(m.f(0.0, po.x0 + 1e-6 * e)) - np.array(m.f(0.0, po.x0 - 1e-6 * e))) / 2e-6 for e in np.eye(6)]).T
+        assert np.abs(f[0] - m.f(0.0, po.x0)).max() < 1e-13 and np.abs(A[0] - d).max() < 1e-6

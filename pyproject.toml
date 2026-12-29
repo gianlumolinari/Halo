@@ -4,7 +4,7 @@ requires = ["meson-python>=0.15", "meson>=1.1", "ninja", "numpy>=1.26"]
 
 [project]
 name = "halo"
-version = "0.11.1"
+version = "0.12.0"
 description = "Trajectory design and three-body dynamics: desktop application and library"
 readme = "README.md"
 license = { text = "BSD-3-Clause" }

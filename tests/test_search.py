@@ -76,3 +76,20 @@ def test_no_flight_next_to_the_target_before_the_arrival():
         spec = W.MGASpec("EARTH", ["VENUS"], "MARS", launch, W.suggest_tof(b, seq), gens=300, restarts=2, hops=15, seed=seed)
         s = W.design_mga(spec, b, progress=lambda *_: None, top=1)["solutions"][0]
         assert s["arrival_vinf"] > 4.0 and s["dv_total"] < 5.63
+
+
+def test_search_each_solves_every_problem_of_a_batch():
+    """Three problems with their own bounds, or their own cost, searched together (launch periods, limits of the flight time)."""
+    import numpy as np
+
+    from halo.optimise import search_each
+    wavy = lambda X: np.sum((X - 1.3) ** 2 + 0.6 * (1 - np.cos(6 * (X - 1.3))), axis=1)                   # noqa: E731
+    lb, ub = np.tile([-4.0, -4.0], (3, 1)), np.tile([4.0, 4.0], (3, 1))
+    lb[:, 0], ub[:, 0] = [-4.0, 0.0, 2.0], [0.0, 2.0, 4.0]
+    X, f = search_each(lambda x, k: wavy(x), lb, ub, starts=4, gens=60, hops=9)
+    assert np.all(X >= lb - 1e-12) and np.all(X <= ub + 1e-12)
+    assert abs(f[1]) < 1e-8 and np.allclose(X[1], 1.3, atol=1e-4) and np.allclose(X[:, 1], 1.3, atol=1e-4) and np.allclose(f, wavy(X))
+    cap = np.array([0.5, 1.0, 3.0])                                             # more room can never cost more
+    X, f = search_each(lambda x, k: wavy(x) + 50 * np.maximum(0, x[:, 0] - cap[k]), np.tile([-4.0, -4.0], (3, 1)), np.tile([4.0, 4.0], (3, 1)),
+                       starts=4, gens=60, hops=9, share=True)
+    assert f[0] >= f[1] - 1e-9 >= f[2] - 2e-9 and f[2] < 1e-8

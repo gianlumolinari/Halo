@@ -1,6 +1,6 @@
 # The pages
 
-All pages share the bar at the top right: **Run** computes, **Vary** changes one input over a range and draws the result, **Code** gives the last result as Python and MATLAB scripts, and as a script for NASA's GMAT when it is a flight, **Theory** has the equations and sources, **Checks** compares with published numbers, **Inputs** hides the left panel. `⌘K` (Ctrl+K) finds a page, a body or an input. `⌘J` (Ctrl+J) opens a Python console on the running application. Less common inputs are under **More options**.
+All pages share the bar at the top right: **Run** computes, **Vary** changes one input over a range and draws the result, **Code** gives the last result as Python and MATLAB scripts, and as a script for NASA's GMAT when it is a flight; its last tab has every result of the page in one Python script, **Theory** has the equations and sources, **Checks** compares with published numbers, **Inputs** hides the left panel. The left panel starts with a short background: what the object of the page is and how it is computed. `⌘K` (Ctrl+K) finds a page, a body or an input. `⌘J` (Ctrl+J) opens a Python console on the running application. Less common inputs are under **More options**.
 
 ## Start
 
@@ -14,7 +14,7 @@ Choose a body and Halo opens the page that fits it: Interplanetary for planets, 
 
 ## Solar System atlas
 
-94 bodies in 3D with their size, orbit, structure and discoveries. Planets and moons have maps from spacecraft images, 19 asteroids and comets have measured shape models; the others are drawn as illustrations and say so. **Design a mission to this body** starts the path to a transfer and a rocket; the button below it lists the missions that went there.
+94 bodies in 3D with their size, orbit, structure and discoveries. Planets and moons have maps from spacecraft images, 19 asteroids and comets have measured shape models; the others are drawn as illustrations and say so. **Design a mission to this body** starts the path to a transfer and a rocket; the button below it lists the missions that went there. **Where it is now** shows the planets, the Moon and the chosen asteroid or comet at any date between 1852 and 2147, still or moving, with the distances from the Sun and from the Earth.
 
 ## Missions
 
@@ -46,7 +46,7 @@ An orbit about a planet, the Moon or the Sun from its elements, or from a TLE. G
 
 ## Interplanetary
 
-Transfers from the Earth to planets, asteroids, comets and the Moon. A global search over launch dates, flight times and deep-space manoeuvres with patched conics, with planetary flybys in the order given. The search is repeated from different starts, and the title of the table says how many of them ended at the best solution: a good sign when they agree, and no proof. **Search longer**, next to it, looks for a cheaper one. Launch windows, porkchop plot, Δv budget, return trips, low thrust, and refinement with the DE440 ephemeris. **Choose a rocket for it** hands the launch energy to Rockets. In **Flybys**, the lesson on gravity assists derives the turn, the change of speed and the B-plane in 3D, for flybys that were flown (Voyager 2, Galileo, Solar Orbiter and others) or for an aim point of your own.
+Transfers from the Earth to planets, asteroids, comets and the Moon. A global search over launch dates, flight times and deep-space manoeuvres with patched conics, with planetary flybys in the order given. **Find the flybys** finds that order: a search over every encounter on a grid of dates (Landau, Campagnola and Pellegrini, 2022), with resonant returns to the same planet, whose best routes are searched again with free dates. It finds the route of Galileo, with its flybys within twelve days of those flown. The planets that may be used, their number and the longest flight are under More options. The search is repeated from different starts, and the title of the table says how many of them ended at the best solution: a good sign when they agree, and no proof. **Search longer**, next to it, looks for a cheaper one. Launch windows, porkchop plot, Δv budget, return trips, low thrust, and refinement with the DE440 ephemeris. **Choose a rocket for it** hands the launch energy to Rockets. In **Flybys**, the lesson on gravity assists derives the turn, the change of speed and the B-plane in 3D, for flybys that were flown (Voyager 2, Galileo, Solar Orbiter and others) or for an aim point of your own.
 
 ## Moon tours
 
@@ -54,13 +54,13 @@ Tours about Jupiter, Saturn, Uranus and Neptune: Tisserand and Tisserand–Poinc
 
 ## Periodic orbits
 
-Families in 14 three-body systems by differential correction and pseudo-arclength continuation: Lyapunov, halo, vertical, axial, distant retrograde and others. The tabs show one orbit in 3D, from above and moving, its family, its stability with the bifurcations, and orbits side by side (**Compare**). **More families** has 20 less common ones in the Earth–Moon system, among them butterfly, dragonfly, crown, cage, knot and quasi-periodic orbits. **Tori** finds the quasi-periodic orbits around the selected orbit and derives the method. **Ephemeris** corrects the selected orbit for a real date with DE440.
+Families in 14 three-body systems by differential correction and pseudo-arclength continuation: Lyapunov, halo, vertical, axial, distant retrograde and others. The tabs show one orbit in 3D, from above and moving, its family, its stability with the bifurcations, and orbits side by side (**Compare**). **More families** has 20 less common ones in the Earth–Moon system, among them butterfly, dragonfly, crown, cage, knot and quasi-periodic orbits. **Tori** finds the quasi-periodic orbits around the selected orbit by one of two methods and derives it: GMOS, a curve that one revolution turns into itself (Gómez and Mondelo; Olikara and Scheeres), or the partial differential equation of the whole surface (Baresi, Olikara and Scheeres). After both have run, Theory compares them. **Ephemeris** corrects the selected orbit for a real date and shows it in 3D among the real bodies. **Forbidden region in 3D** adds the surface that a spacecraft with the energy of the orbit cannot cross, cut open at the plane of the two bodies.
 
 **Station-keeping** estimates what it costs to stay on the selected orbit. 100 flights with random errors in the navigation and in the burns are simulated for a year, or for ten revolutions if they take longer. Each burn is the smallest one that brings the spacecraft back through the xz plane at a right angle some revolutions later. The tab gives the mean and the 95 % value in m/s per year, the cost for other distances ahead, and, under Theory, the first burn with its numbers. The model is the circular three-body problem: sunlight pressure and the eccentric orbits of the bodies are not in it.
 
 ## Poincaré map
 
-Orbits with the same Jacobi constant, in the plane of the two bodies, each drawn as the points where it passes a section: the closest points to the larger body, or the line through the two bodies. Ordered orbits draw closed curves and chaotic ones fill areas. Halo tells them apart from the growth of the state transition matrix. A click on the map flies the orbit that starts there.
+Orbits with the same Jacobi constant, in the plane of the two bodies, each drawn as the points where it passes a section: the closest points to the larger body, or the line through the two bodies. Ordered orbits draw closed curves and chaotic ones fill areas. Halo tells them apart from the growth of the state transition matrix. A click on the map flies the orbit that starts there. Its crossings are coloured from yellow to violet in the order in which they happen, on the map and on the path, so each point of the map can be found on the trajectory.
 
 For a resonance, such as 3:1, the page finds the symmetric resonant orbits at this Jacobi constant, stable and unstable, and draws the manifolds of the unstable one on the map. **Fill the part on the screen** starts new orbits inside the visible part, for smaller islands.
 
@@ -86,7 +86,19 @@ The transfers are found backwards from the orbit. **Cost and time** shows the be
 
 ## Cyclers
 
-Resonant (p:q) and (k₁, k₂) cyclers, their lowest passes, their stability in the plane and out of it, and their families. The five stable cyclers of Ross and Roberts-Tsoukkas are among the examples.
+Resonant (p:q) and (k₁, k₂) cyclers, their lowest passes, their stability in the plane and out of it, and their families. The five stable cyclers of Ross and Roberts-Tsoukkas are among the examples. The animation can show the manifolds of an unstable cycler; a stable one has none. **Real ephemeris** corrects the selected orbit among the real bodies by multiple shooting, for ten start dates in one turn of the two bodies, and says for which of them a continuous path without manoeuvres exists. It works in the 14 systems of the page and shows the result in 3D, in axes that turn with the bodies or in fixed ones. The positions of the moons outside the Earth and Jupiter systems come from JPL Horizons the first time and are kept. It covers a few periods, between the years 1850 and 2149, and does not show that the motion is stable for longer.
+
+Whether a path exists depends on the start date, on the number of periods and on how low the orbit passes. For the five stable cyclers of Ross and Roberts-Tsoukkas, in DE440 with the Moon and the Sun, out of 20 start dates (ten in each of two months, from 19 May and 15 November 2027):
+
+| Cycler | Lowest altitude over the Moon | 1 period | 2 periods | 3 periods |
+| --- | --- | --- | --- | --- |
+| (1,1) | 21,520 km | 20 | 20 | 9 |
+| (2,1) | 24,332 km | 20 | 20 | 14 |
+| (3,3) | 5,863 km | 14 | 2 | 1 |
+| (3,2) | 3,338 km | 16 | 4 | 0 |
+| (3,1) | 882 km | 9 | 5 | 0 |
+
+A zero means that this correction, started from the CR3BP orbit, found no path without manoeuvres. It does not prove that there is none.
 
 ## Model fidelity
 

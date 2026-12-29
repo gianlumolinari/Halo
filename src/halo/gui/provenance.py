@@ -242,14 +242,16 @@ def job_snippet(name, kw, page_title=""):
             pre += "bodies = W.BodySet()\n" + "".join(f"bodies.add(W.resolve_target({(b.des or b.spkid)!r}))      # {b.name}\n" for b in v.small.values())
             items[k] = "bodies"
         else:
-            items[k] = _py(v).replace("MGASpec(", "W.MGASpec(")
+            items[k] = _py(v).replace("MGASpec(", "W.MGASpec(").replace("StarSpec(", "star.StarSpec(")
     args = ",\n    ".join(f"{k}={v}" for k, v in items.items())
     post = ("for s in out[\"solutions\"]:\n    print(s.get(\"launch_date\", s.get(\"launch\")), s.get(\"arrival_date\", s.get(\"arrival\")), \"onboard\", "
             "round(s[\"dv_total\"] if \"dv_total\" in s else s[\"best\"][\"dv_loi\"], 4), \"km/s\")\n") if name in (
-                "design_mga", "launch_window_scan", "dv_tof_tradeoff", "moon_transfer_job") else ""
+                "design_mga", "launch_window_scan", "dv_tof_tradeoff", "moon_transfer_job", "star_search_job") else ""
+    if name == "star_search_job":
+        post = post.replace("print(", "print(\"-\".join(s[\"sequence\"]), ", 1)
     return (f"# {page_title}: the last computation of the page, with the Halo library\n"
             "import numpy as np\n"
-            "from halo import workflows as W\n\n"
+            f"from halo import {'star, ' if name == 'star_search_job' else ''}workflows as W\n\n"
             f"{pre}out = W.{name}(\n    {args},\n)\n{post}")
 
 

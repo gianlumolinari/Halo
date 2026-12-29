@@ -17,6 +17,8 @@ import numpy as np
 
 from . import constants as C
 from . import spice
+from .models import EphemerisNBody
+from .propagate import apsis, propagate, propagate_batch
 
 MU_E, MU_M, MU_S = C.GM["EARTH"], C.GM["MOON"], C.GM["SUN"]
 R_E, R_M = C.RADIUS["EARTH"], C.RADIUS["MOON"]
@@ -120,30 +122,29 @@ def search(et0, et1, tof_days=(2.5, 6.0), h_leo=185.0, inc_deg=28.5, h_moon=100.
     return dict(solutions=out, dep=dep, tof=tofs, total=grid)
 
 
-def _rhs(t, y, moon, sun):
-    r = y[:3]
-    rm, rs = moon(t), sun(t)
-    a = -MU_E * r / np.linalg.norm(r) ** 3
-    for mu, b in ((MU_M, rm), (MU_S, rs)):
-        d = b - r
-        a = a + mu * (d / np.linalg.norm(d) ** 3 - b / np.linalg.norm(b) ** 3)
-    return np.r_[y[3:], a]
-
-
-def _fly(s, x, moon, sun, dense=False):
-    """Integrate from the perigee turned by x[1] [rad] in the plane, with injection speed + x[0] [km/s], to perilune."""
-    from scipy.integrate import solve_ivp
+def _start(s, x):
+    """The perigee turned by x[1] [rad] in the plane, with injection speed + x[0] [km/s]."""
     c, sn, h = np.cos(x[1]), np.sin(x[1]), s["h"]
     turn = lambda w: c * w + sn * np.cross(h, w)                 # noqa: E731  (w is perpendicular to h)
     r0, v0 = turn(s["r0"]), turn(s["v0"])
-    v0 = v0 * (1.0 + x[0] / np.linalg.norm(v0))
+    return np.r_[r0, v0 * (1.0 + x[0] / np.linalg.norm(v0))]
 
-    def perilune(t, y):
-        d = y[:3] - moon(t)
-        return float(d @ (y[3:] - moon(t, 1))) if np.linalg.norm(d) < 1.2e5 else -1.0
-    perilune.terminal, perilune.direction = True, 1
-    return solve_ivp(lambda t, y: _rhs(t, y, moon, sun), (0.0, s["tof"] + 3 * DAY), np.r_[r0, v0], method="DOP853", rtol=1e-11,
-                     atol=1e-8, events=perilune, dense_output=dense)
+
+def _perilunes(m, starts, moon, days):
+    """(time [s], state [km, km/s]) of the first perilune of each start; None where the path does not come near the Moon."""
+    unit = np.r_[np.full(3, m.lstar), np.full(3, m.lstar / m.tstar)]
+    b = propagate_batch(m, np.array(starts) / unit, 0.0, days * DAY / m.tstar, events=[apsis(direction=1, body=1, slot=m.slot)], max_events=8,
+                        rtol=1e-12, atol=1e-12, max_steps=100_000)
+    out = []
+    for i in range(len(starts)):
+        hit = None
+        for k in range(min(int(b.nev[i]), 8)):
+            t, y = float(b.ev_t[i, k]) * m.tstar, b.ev_x[i, k] * unit
+            if np.linalg.norm(y[:3] - moon(t)) < 1.2e5:
+                hit = (t, y)
+                break
+        out.append(hit)
+    return out
 
 
 def integrate(s, tol_km=1.0):
@@ -156,51 +157,49 @@ def integrate(s, tol_km=1.0):
     span = np.linspace(-3600.0, s["tof"] + 3.2 * DAY, 1200)
     et = s["et_dep"] + span
     moon = CubicSpline(span, spice.state("MOON", et, "EARTH", "J2000")[:, :3])
-    sun = CubicSpline(span, spice.state("SUN", et, "EARTH", "J2000")[:, :3])
-    want = R_M + s["h_moon"]
+    want, days = R_M + s["h_moon"], s["tof"] / DAY + 3.0
+    m = EphemerisNBody(et_ref=s["et_dep"], span=(-1.0, days + 1.0), gm=dict(EARTH=MU_E, MOON=MU_M, SUN=MU_S))
 
-    def miss(x):
-        f = _fly(s, x, moon, sun)
-        t = f.t_events[0]
-        if not len(t):
-            return np.array([1e5, 1e5])
-        y = f.y_events[0][0]
-        d = y[:3] - moon(t[0])
-        side = np.sign(np.dot(np.cross(d, y[3:] - moon(t[0], 1)), s["h"]))      # which side of the Moon
-        b = side * np.linalg.norm(d)
-        return np.array([b, (t[0] - s["tof"])])
+    def miss(xs):
+        """Signed distance of the perilune [km] (the sign is the side of the Moon) and its delay [s], for several corrections."""
+        out = []
+        for hit in _perilunes(m, [_start(s, x) for x in xs], moon, days):
+            if hit is None:
+                out.append([1e5, 1e5])
+                continue
+            t, y = hit
+            d = y[:3] - moon(t)
+            out.append([np.sign(np.dot(np.cross(d, y[3:] - moon(t, 1)), s["h"])) * np.linalg.norm(d), t - s["tof"]])
+        return np.array(out)
     # Newton iteration for both ways round the Moon; the smaller change of speed wins
     best = None
     for side in (-1.0, 1.0):
         x = np.zeros(2)
         for k in range(40):
-            F = miss(x) - np.array([side * want, 0.0])
+            h = 1e-6
+            F, Fa, Fb = miss([x, x + [h, 0.0], x + [0.0, h]]) - np.array([side * want, 0.0])
             if abs(F[0]) < tol_km and abs(F[1]) < 30.0:
                 break
-            J = np.empty((2, 2))
-            for j, dx in enumerate((1e-6, 1e-6)):
-                xp = x.copy()
-                xp[j] += dx
-                J[:, j] = (miss(xp) - side * np.array([want, 0.0]) - F) / dx
+            J = np.column_stack([Fa - F, Fb - F]) / h
             try:
                 step = np.linalg.solve(J, -F)
             except np.linalg.LinAlgError:
                 break
             step *= min(1.0, 0.02 / max(abs(step[0]), 1e-12), 0.05 / max(abs(step[1]), 1e-12))
             x = x + step
-        F = miss(x) - np.array([side * want, 0.0])
+        F = miss([x])[0] - np.array([side * want, 0.0])
         if abs(F[0]) < 5.0 and (best is None or abs(x[0]) < abs(best[0][0])):
             best = (x, F)
     if best is None:
         return dict(s, integrated=None)
     x, F = best
-    f = _fly(s, x, moon, sun, dense=True)
-    te = float(f.t_events[0][0])
-    y = f.y_events[0][0]
+    x0 = _start(s, x)
+    te, y = _perilunes(m, [x0], moon, days)[0]
     d, w = y[:3] - moon(te), y[3:] - moon(te, 1)
     dn, wn = float(np.linalg.norm(d)), float(np.linalg.norm(w))
     t = np.linspace(0.0, te, 600)
-    X = f.sol(t).T
+    unit = np.r_[np.full(3, m.lstar), np.full(3, m.lstar / m.tstar)]
+    X = propagate(m, x0 / unit, 0.0, te / m.tstar, t_eval=t / m.tstar).x[:, :6] * unit
     path = X[:, :3]
     dv1 = s["dv_tli"] + float(x[0])
     dv2 = wn - float(np.sqrt(MU_M / dn))

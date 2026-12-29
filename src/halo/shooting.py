@@ -80,6 +80,7 @@ class MultipleShooting:
         self.rtol, self.atol = rtol, atol
         self.max_steps = max_steps
         self.last_epoch = last_epoch      # fixes t_N + T_N when given
+        self._arcs = {}
 
     # ---- packing
     def pack(self, x, T, t):
@@ -100,10 +101,26 @@ class MultipleShooting:
         return 7 * self.N + (self.N if self.free_epochs else 0)
 
     # ---- residual and sparse Jacobian
+    def _key(self, X, stm):
+        return X.tobytes(), stm, getattr(self.model, "eps", None)
+
     def propagate_arcs(self, X, stm=True):
-        x, T, t = self.unpack(X)
-        return propagate_batch(self.model, x, t, t + T, stm=stm, rtol=self.rtol, atol=self.atol,
-                               max_steps=self.max_steps)
+        key = self._key(X, stm)
+        if key not in self._arcs:                            # the cost and the constraints ask for the same arcs
+            x, T, t = self.unpack(X)
+            self._arcs = {key: propagate_batch(self.model, x, t, t + T, stm=stm, rtol=self.rtol, atol=self.atol,
+                                               max_steps=self.max_steps)}
+        return self._arcs[key]
+
+    def prepare(self, Xs):
+        """Integrate the arcs of several X in one parallel call, each different arc once, for the next propagate_arcs(X)."""
+        rows = np.vstack([np.column_stack([x, t, t + T]) for x, T, t in map(self.unpack, Xs)])
+        different, which = np.unique(rows, axis=0, return_inverse=True)
+        b = propagate_batch(self.model, different[:, :6], different[:, 6], different[:, 7], stm=True, rtol=self.rtol,
+                            atol=self.atol, max_steps=self.max_steps)
+        which = which.reshape(len(Xs), self.N)
+        self._arcs = {self._key(X, True): type(b)(**{f: getattr(b, f)[k] for f in b.__dataclass_fields__})
+                      for X, k in zip(Xs, which)}
 
     def residual(self, X, want_jac=True):
         m = self.model
@@ -117,32 +134,43 @@ class MultipleShooting:
         it = 7 * N
 
         def add(block, r0, c0):
-            bi, bj = np.nonzero(np.ones_like(block, bool))
-            rows.extend(r0 + bi)
-            cols.extend(c0 + bj)
-            vals.extend(block[bi, bj])
+            n, k = block.shape
+            rows.append(np.repeat(np.arange(r0, r0 + n), k))
+            cols.append(np.tile(np.arange(c0, c0 + k), n))
+            vals.append(np.ravel(block))
 
-        ff = [m.f(t[i] + T[i], b.xf[i]) for i in range(N)] if want_jac else None
-        f0 = [m.f(t[i], x[i]) for i in range(N)] if (want_jac and self.free_epochs) else None
-        for i in range(N - 1):
-            comp = slice(0, 3) if (i + 1) in self.dv_nodes else slice(0, 6)
-            nr = comp.stop
-            F.append(b.xf[i, comp] - x[i + 1, comp])
+        ff = np.array([m.f(t[i] + T[i], b.xf[i]) for i in range(N)]) if want_jac else None
+        f0 = np.array([m.f(t[i], x[i]) for i in range(N)]) if (want_jac and self.free_epochs) else None
+        if N > 1:
+            # the arcs joined to each other, all at once: position and velocity (position only where a burn is allowed), then time
+            n, e = N - 1, int(self.free_epochs)
+            size = np.array([3 if (i + 1) in self.dv_nodes else 6 for i in range(n)])
+            start = np.concatenate([[0], np.cumsum(size + e)[:-1]])
+            use = np.arange(6)[None] < size[:, None]
+            at = start[:, None] + np.arange(6)[None]                  # rows of the six components of each joint
+            r = int((size + e).sum())
+            Fj = np.zeros(r)
+            Fj[at[use]] = (b.xf[:-1] - x[1:])[use]
+            if e:
+                Fj[start + size] = t[:-1] + T[:-1] - t[1:]
+            F.append(Fj)
             if want_jac:
-                Phi = b.stm[i]
-                add(Phi[comp], r, 6 * i)
-                add(-np.eye(6)[comp], r, 6 * (i + 1))
-                add(ff[i][comp, None], r, iT + i)
-                if self.free_epochs:
-                    add((ff[i] - Phi @ f0[i])[comp, None], r, it + i)
-            r += nr
-            if self.free_epochs:
-                F.append(np.array([t[i] + T[i] - t[i + 1]]))
-                if want_jac:
-                    add(np.ones((1, 1)), r, iT + i)
-                    add(np.ones((1, 1)), r, it + i)
-                    add(-np.ones((1, 1)), r, it + i + 1)
-                r += 1
+                i = np.arange(n)
+                nc = 14 if e else 13
+                B, col = np.zeros((n, 6, nc)), np.zeros((n, nc), int)
+                B[:, :, :6], col[:, :6] = b.stm[:-1], 6 * i[:, None] + np.arange(6)
+                B[:, :, 6:12], col[:, 6:12] = -np.eye(6), 6 * (i[:, None] + 1) + np.arange(6)
+                B[:, :, 12], col[:, 12] = ff[:-1], iT + i
+                if e:
+                    B[:, :, 13], col[:, 13] = ff[:-1] - np.einsum("nij,nj->ni", b.stm[:-1], f0[:-1]), it + i
+                rows.append(np.repeat(at[use], nc))
+                cols.append(np.broadcast_to(col[:, None, :], B.shape)[use].ravel())
+                vals.append(B[use].ravel())
+                if e:
+                    q = start + size
+                    rows.append(np.concatenate([q, q, q]))
+                    cols.append(np.concatenate([iT + i, it + i, it + i + 1]))
+                    vals.append(np.concatenate([np.ones(2 * n), -np.ones(n)]))
         if self.fix_first:
             comp = slice(0, 3) if self.fix_first == "position" else slice(0, 6)
             F.append(x[0, comp] - self.first_target[comp])
@@ -185,7 +213,7 @@ class MultipleShooting:
             Fv = np.full_like(Fv, np.nan)
         if not want_jac:
             return Fv, None, b
-        J = sp.csr_matrix((vals, (rows, cols)), shape=(r, self.n_free))
+        J = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(r, self.n_free))
         return Fv, J, b
 
     def continuity_rows(self):
@@ -221,21 +249,62 @@ class MultipleShooting:
             hi[7 * N:] += dt_
         return lo, hi
 
+    def _reduced(self, obj, param, eq, gain, maxiter):
+        """Minimum of obj over the box of param with the arcs joined and the constraints eq, in variables y of the unit box."""
+        from .solvers import reduced_newton
+        lo, w = param.lo, param.hi - param.lo
+        X_of = lambda y: param.to_X(lo + y * w)  # noqa: E731
+        points = {}
+
+        def at(y):                                # the cost and the constraints are asked for the same y
+            key = y.tobytes()
+            if key not in points:
+                points.clear()
+                points[key] = X_of(y), param.jac(lo + y * w) * w
+            return points[key]
+
+        def con(y):
+            X, dX = at(y)
+            F, J, _ = self.residual(X)
+            return (np.concatenate([F, *(np.atleast_1d(c["fun"](X)) for c in eq)]),
+                    np.vstack([J @ dX, *(np.atleast_2d(c["jac"](X)) @ dX for c in eq)]))
+
+        def fun(y):
+            X, dX = at(y)
+            v, g = obj(X)
+            return v, g @ dX
+
+        def curvature(y, m, Z, h=1e-5):
+            """Z' H Z, H = second derivatives of f + m . c. The terms of H are huge at a low flyby and cancel along Z only, so the
+            gradients are differenced along the columns of Z (a step of 1e-5 gives about three digits)."""
+            slope = lambda q: fun(q)[1] + m @ con(q)[1]  # noqa: E731
+            moved = [y + h * z for z in Z.T]
+            self.prepare([X_of(q) for q in (y, *moved)])
+            g = slope(y)
+            H = np.array([(slope(q) - g) @ Z for q in moved]) / h
+            return 0.5 * (H + H.T)
+
+        r = reduced_newton(fun, con, curvature, np.clip((param.p0 - lo) / w, 0.0, 1.0), 0.0 * lo, 0.0 * lo + 1.0, gain=gain,
+                           maxiter=maxiter)
+        r.x = X_of(r.x)
+        return r
+
     # ---- solve
     def solve(self, mode="feasibility", tol=1e-10, maxiter=40, verbose=False, max_step=None,
               objective="sumsq", extra_cost=None, ineq=(), nlp="slsqp", trust=None, eq=(), param=None,
-              nlp_options=None):
+              smooth=0.0, gain=1e-9):
         """objective (min-dv): 'sumsq' minimises sum |dv|^2 (smooth, reaches
-        zero-Delta-v solutions reliably); 'sum' minimises sum |dv|.
+        zero-Delta-v solutions reliably); 'sum' minimises sum |dv|, or
+        sum sqrt(|dv|^2 + smooth^2) - smooth, which has no corner at dv = 0.
         extra_cost(X, b) -> (value, gradient) adds terms such as an insertion
         burn (b: arcs propagated with STMs); ineq is a list of SciPy
         inequality constraints (dicts with fun, jac). trust = (d_state,
         d_duration_fraction, d_epoch) bounds the NLP variables around the
-        start point (IPOPT and trust-constr). param (IPOPT only): a
-        reparameterisation with attributes p0, lo, hi (finite box) and methods
-        to_X(P), jac(P) -> dX/dP; the NLP then runs over P, e.g. flyby nodes
-        given by (v_inf, r_p, B-plane angle) instead of Cartesian states
-        (halo.refine.FlybyChart)."""
+        start point (trust-constr). param (with nlp='reduced', halo.solvers.
+        reduced_newton): a reparameterisation with attributes p0, lo, hi
+        (finite box) and methods to_X(P), jac(P) -> dX/dP; the minimisation
+        then runs over P, e.g. flyby nodes given by (v_inf, r_p, B-plane angle) instead of Cartesian
+        states (halo.refine.FlybyChart), until less than `gain` is to be had."""
         X0 = self.pack(self.x0, self.T0, self.t0)
         if mode == "feasibility":
             hist = []
@@ -263,8 +332,8 @@ class MultipleShooting:
                         val += w * float(d @ d)
                         gd = 2 * w * d
                     else:
-                        nd = np.linalg.norm(d)
-                        val += nd
+                        nd = np.sqrt(d @ d + smooth * smooth)
+                        val += nd - smooth
                         gd = d / max(nd, 1e-15)
                     ff = m.f(t[k - 1] + T[k - 1], b.xf[k - 1])
                     g[6 * k + 3: 6 * k + 6] += gd
@@ -282,67 +351,10 @@ class MultipleShooting:
             bounds = None
             if trust is not None:
                 bounds = list(zip(*self.trust_box(X0, trust)))
-            if param is not None and nlp != "ipopt":
-                raise ValueError("a reparameterisation (param) needs nlp='ipopt'")
-            if nlp == "ipopt":
-                from cyipopt import minimize_ipopt
-                # with a trust box, solve in normalised variables y in [0, 1] (X = lo + y w);
-                # with a reparameterisation, X = param.to_X(lo + y w) over the box of param
-                if param is not None:
-                    lo_, w_ = param.lo, param.hi - param.lo
-                    _cache = {}
-
-                    def _dX(y):
-                        key = y.tobytes()
-                        if key not in _cache:
-                            _cache.clear()
-                            _cache[key] = param.jac(lo_ + y * w_) * w_
-                        return _cache[key]
-
-                    def Xof(y):
-                        return param.to_X(lo_ + y * w_)
-
-                    def obj_y(y):
-                        v, g = obj(Xof(y))
-                        return v, g @ _dX(y)
-
-                    def wrap(c):
-                        return dict(type=c["type"], fun=lambda y: c["fun"](Xof(y)),
-                                    jac=lambda y: np.atleast_2d(c["jac"](Xof(y))) @ _dX(y))
-                elif bounds is not None:
-                    lo_ = np.array([b[0] for b in bounds])
-                    w_ = np.array([b[1] - b[0] for b in bounds])
-                else:
-                    lo_, w_ = np.zeros(X0.size), np.ones(X0.size)
-
-                if param is None:
-                    def Xof(y):
-                        return lo_ + y * w_
-
-                    def obj_y(y):
-                        v, g = obj(Xof(y))
-                        return v, g * w_
-
-                    def wrap(c):
-                        return dict(type=c["type"], fun=lambda y: c["fun"](Xof(y)),
-                                    jac=lambda y: np.atleast_2d(c["jac"](Xof(y))) * w_)
-                base = [dict(type="eq", fun=lambda X: self.residual(X, want_jac=False)[0],
-                             jac=lambda X: self.residual(X)[1].toarray())]
-                base += [dict(type="ineq", fun=c["fun"], jac=c["jac"]) for c in ineq]
-                base += [dict(type="eq", fun=c["fun"], jac=c["jac"]) for c in eq]
-                y0 = (X0 - lo_) / w_ if param is None else np.clip((param.p0 - lo_) / w_, 0.0, 1.0)
-                boxed = bounds is not None or param is not None
-                ip_opts = {
-                    "hessian_approximation": "limited-memory", "max_iter": maxiter * 15,
-                    "tol": 1e-9, "constr_viol_tol": 1e-10, "print_level": 0,
-                    "obj_scaling_factor": 10.0, "sb": "yes", **(nlp_options or {}),
-                }
-                ry = minimize_ipopt(obj_y, y0, jac=True, constraints=[wrap(c) for c in base],
-                                    bounds=[(0.0, 1.0)] * y0.size if boxed else None,
-                                    options=ip_opts)
-                rr = ry
-                rr.x = Xof(ry.x)
-                rr.nit = int(getattr(rr, "nit", 0) or 0)
+            if (param is not None) != (nlp == "reduced"):
+                raise ValueError("nlp='reduced' and a reparameterisation (param) belong together")
+            if nlp == "reduced":
+                rr = self._reduced(obj, param, eq, gain, maxiter)
             elif nlp == "trust-constr":
                 from scipy.optimize import NonlinearConstraint
                 ncon = self.residual(X0, want_jac=False)[0].size
@@ -377,9 +389,9 @@ class MultipleShooting:
             msg = getattr(rr, "message", "")
             out.info["nlp_message"] = msg.decode() if isinstance(msg, bytes) else str(msg)
             out.info["nlp_success"] = bool(getattr(rr, "success", False))
-            if nlp == "ipopt":
+            if nlp == "reduced":
                 # multipliers of the constraints (continuity rows first; L = f + lambda^T g)
-                out.info["nlp_mult_g"] = np.asarray(rr.info["mult_g"])
+                out.info["nlp_mult_g"] = rr.multipliers
         return out
 
 

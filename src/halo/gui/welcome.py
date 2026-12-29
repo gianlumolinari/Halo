@@ -35,6 +35,7 @@ SUGGESTED = [("Mars", "mars"), ("Europa", "europa"), ("Bennu", "bennu"), ("Halle
 
 
 class WelcomePage(Page):
+    FLOATING = False
     title = "Start"
     summary = "Pick a body and design a mission to it, open a page, or follow an exercise."
 

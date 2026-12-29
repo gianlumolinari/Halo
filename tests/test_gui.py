@@ -276,8 +276,8 @@ def test_ephemeris_orbit_transition():
     fam = S.family("earth-moon", "L1", "halo-N", n=30, progress=lambda *_: None)
     r = S.ephemeris_orbit(fam[10], "earth-moon", revs=4, progress=lambda *_: None)
     assert r["ok"] and r["residuals"][-1] < 1e-9 and r["max_dev_km"] < 2e4
-    with pytest.raises(ValueError):
-        S.ephemeris_orbit(fam[10], "saturn-titan", revs=2, progress=lambda *_: None)
+    with pytest.raises((ValueError, KeyError)):
+        S.ephemeris_orbit(fam[10], "sun-pluto", revs=2, progress=lambda *_: None)                       # not one of the 14 systems
 
 
 def test_optimisation_and_refinement_headless(window):
@@ -412,8 +412,8 @@ def test_family_browser_bifurcation_to_halo_headless(window):
     assert tang and abs(tang[0][3].jacobi - 3.17434351933012) < 2e-5
     assert cr.halo_n.isEnabled() and cr.halo_s.isEnabled()
     cr.member.setValue(5)
-    txt = cr.minfo.text()
-    assert "TU" in txt and " d;" in txt and "km" in txt
+    rows = dict(cr.result_rows())
+    assert "TU" in rows["Period"] and " d " in rows["Period"] and "km" in rows["Amplitude x"]
     assert "One-period closure" in cr.stab_info.text() and "Stability indices" in cr.stab_info.text()
     cr.pin_orbit()
     assert cr.pinned is cr.orbit()

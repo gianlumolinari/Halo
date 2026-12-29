@@ -5,8 +5,10 @@ from __future__ import annotations
 from PySide6 import QtCore, QtWidgets
 
 from .. import workflows as S
+from .stage import Stage
 from .tex import LiveText
 from .theme import BODY_COLORS, CollapsibleSection, EmptyState, FlowLayout, KpiStrip  # noqa: F401
+from .views import Table
 
 AU = 149597870.7
 LEG_COLORS = [(255, 120, 80), (90, 200, 255), (160, 230, 90), (240, 200, 70), (220, 120, 255), (255, 160, 200)]
@@ -206,6 +208,7 @@ class Page(QtWidgets.QWidget):
     """Controls on the left, views on the right."""
     hint = ""                                # short text next to the title in the bar
     MAIN_TABS = ()                           # tabs in front, the others go under More; empty: all in front
+    FLOATING = True                          # the inputs are a card over the 3D view; False: a column of their own
     MORE_INPUTS = ()                         # titles of the input groups folded under "More options"
 
     def __init__(self, win, controls_width=(340, 460)):
@@ -229,13 +232,13 @@ class Page(QtWidgets.QWidget):
         self.form = QtWidgets.QVBoxLayout(self.controls)
         self.form.setContentsMargins(6, 6, 8, 6)
         scroll.setWidget(self.controls)
-        split.addWidget(scroll)
+        scroll.setObjectName("inputs_card" if self.FLOATING else "inputs_column")
         self.right = _RightSplitter(QtCore.Qt.Vertical)
         self.tabs = ResultTabs()
         self.right.addWidget(self.tabs)
-        split.addWidget(self.right)
-        split.setStretchFactor(1, 1)
-        split.setSizes([min(controls_width[0] + 15, 380), 1100])
+        self.stage = Stage(self, self.right, scroll, min(controls_width[0] + 15, 340) if self.FLOATING else min(controls_width[0] + 15, 380))
+        split.addWidget(self.stage)
+        split.setStretchFactor(0, 1)
 
     # ---- the part of the theory that follows the inputs, shown in the Theory panel
     def live_text(self, widget=None, lesson=False, diagram=None) -> LiveText:
@@ -276,6 +279,13 @@ class Page(QtWidgets.QWidget):
         super().showEvent(e)
         self._fit_left_controls()
 
+    def result_rows(self):
+        """The rows (name, value) of the results card; None: those of the page's KpiStrip."""
+        return None
+
+    def show_results(self):
+        self.stage.arrange()
+
     def note(self, text, _kind=""):
         """A short state message next to the page title (e.g. "3 found")."""
         self.hint = text
@@ -297,6 +307,18 @@ class Page(QtWidgets.QWidget):
         v.addWidget(lab)
         v.addWidget(widget)
         self.right.addWidget(box)
+        if self.FLOATING and isinstance(widget, Table):        # an empty table takes no room
+            from shiboken6 import isValid
+
+            def fill(*_):
+                if not isValid(box) or not isValid(self.stage):   # the window is closing
+                    return
+                if not self.stage._busy and box.isHidden() == (widget.rowCount() > 0):
+                    box.setVisible(widget.rowCount() > 0)
+                    self.stage._soon.start()
+            for sig in (widget.model().rowsInserted, widget.model().rowsRemoved, widget.model().modelReset):
+                sig.connect(fill)
+            box.setVisible(widget.rowCount() > 0)
         ti = max(0, self.right.indexOf(self.tabs))
         for i in range(self.right.count()):
             self.right.setStretchFactor(i, 1 if i == ti else 0)
@@ -315,6 +337,8 @@ class Page(QtWidgets.QWidget):
         """Called once by the window when the page is complete."""
         if self.MAIN_TABS:
             self.tabs.gather(self.MAIN_TABS)
+            if self.tabs.more is not None:
+                self.tabs.more.currentChanged.connect(lambda *_: self.stage.arrange())
 
     def _fold_inputs(self):
         folded = [self.form.itemAt(i).widget() for i in range(self.form.count())]
@@ -328,6 +352,14 @@ class Page(QtWidgets.QWidget):
 
     def finish(self):
         self._fold_inputs()
+        if self.FLOATING:                                      # a text for results takes no room before there are any
+            for i in range(self.form.count()):
+                w = self.form.itemAt(i).widget()
+                if isinstance(w, QtWidgets.QTextBrowser):
+                    def show(w=w):
+                        w.setVisible(bool(w.toPlainText().strip()))
+                    w.textChanged.connect(show)
+                    show()
         self.form.addStretch(1)
         # banner for input problems (Page.problems), above the controls
         self.banner = QtWidgets.QLabel()
@@ -335,6 +367,14 @@ class Page(QtWidgets.QWidget):
         self.banner.setWordWrap(True)
         self.banner.hide()
         self.form.insertWidget(0, self.banner)
+        from .background import BACKGROUND
+        words = BACKGROUND.get(type(self).__name__)
+        if words:                                              # what the object is and how it is computed: always open
+            self.background = QtWidgets.QLabel(words)
+            self.background.setObjectName("background")
+            self.background.setWordWrap(True)
+            self.background_box = _group("Background", [self.background])
+            self.form.insertWidget(1, self.background_box)
         for T, sig in ((QtWidgets.QAbstractSpinBox, "editingFinished"), (QtWidgets.QComboBox, "currentIndexChanged"),
                        (QtWidgets.QCheckBox, "toggled")):
             for w in self.controls.findChildren(T):
@@ -375,6 +415,10 @@ class Page(QtWidgets.QWidget):
     # ---- worker jobs: the window records the last run of each job per page
     # (inputs, callback) for Copy as Python and for restoring results with a session
     def run(self, name, on_done, guard=None, **kw):
+        # for the script of the whole page, whoever takes the result
+        jobs = self.__dict__.setdefault("_tab_jobs", {})
+        jobs.pop(name, None)
+        jobs[name] = dict(kw=kw, seq=getattr(self.win, "_seq", 0) + 0.5)
         self.win.run(name, on_done, guard=guard, **kw)
 
     def session_payload(self, job):

@@ -5,7 +5,10 @@ import math
 import numpy as np
 import pyqtgraph as pg
 import pyqtgraph.opengl as gl
+from OpenGL import GL
 from PySide6 import QtCore, QtGui, QtWidgets
+
+from .stage import TimeBar
 
 pg.setConfigOptions(antialias=True, background=(14, 17, 23), foreground=(200, 205, 215))
 
@@ -13,6 +16,56 @@ pg.setConfigOptions(antialias=True, background=(14, 17, 23), foreground=(200, 20
 def rgba(c, a=1.0):
     c = QtGui.QColor(*c) if isinstance(c, tuple) else QtGui.QColor(c)
     return (c.redF(), c.greenF(), c.blueF(), a)
+
+
+_glass = None
+LEVELS = 0.1        # height between the lines on a translucent surface, in units of the scene
+
+
+def _glass_shader():
+    """Light from the upper left of the eye on both sides, a dense rim where the surface is seen edge on, and thin lines
+    of equal height."""
+    global _glass
+    if _glass is None:
+        from pyqtgraph.opengl import shaders as sh
+        _glass = sh.ShaderProgram(None, [sh.VertexShader("""
+                uniform mat4 u_mvp;
+                uniform mat3 u_normal;
+                attribute vec4 a_position;
+                attribute vec3 a_normal;
+                attribute vec4 a_color;
+                varying vec4 v_color;
+                varying vec3 v_normal;
+                varying float v_height;
+                void main() {
+                    v_normal = u_normal * a_normal;
+                    v_color = a_color;
+                    v_height = a_position.z;
+                    gl_Position = u_mvp * a_position;
+                }
+            """), sh.FragmentShader("""
+                #ifdef GL_ES
+                #extension GL_OES_standard_derivatives : enable
+                precision mediump float;
+                #endif
+                varying vec4 v_color;
+                varying vec3 v_normal;
+                varying float v_height;
+                void main() {
+                    vec3 n = normalize(v_normal);
+                    n *= sign(n.z + 1e-6);
+                    vec3 light = normalize(vec3(-0.5, 0.75, 0.6));
+                    float lit = max(dot(n, light), 0.0);
+                    float rim = pow(1.0 - n.z, 2.5);
+                    float h = v_height / LEVELS;
+                    float line = (1.0 - smoothstep(0.6, 1.6, abs(fract(h + 0.5) - 0.5) / max(fwidth(h), 1e-6)))
+                                 * (1.0 - smoothstep(0.15, 0.4, fwidth(h))) * step(1e-5, fwidth(h));
+                    vec3 rgb = v_color.rgb * (0.22 + 1.05 * lit) + vec3(0.55, 0.75, 1.0) * (0.55 * rim + 0.35 * line);
+                    float a = v_color.a * (0.55 + 0.75 * lit) + 0.5 * rim + 0.13 * line;
+                    gl_FragColor = vec4(clamp(rgb, 0.0, 1.0) * clamp(a, 0.0, 0.9), 1.0);
+                }
+            """.replace("LEVELS", f"{LEVELS:.4f}"))])
+    return _glass
 
 
 def spread(centres, sizes, gap=2.0):
@@ -80,10 +133,10 @@ class _LabelOverlay(QtWidgets.QWidget):
                 | QtGui.QPainter.RenderHint.TextAntialiasing
             )
             rect = QtCore.QRectF(0.75, 0.75, rw - 1.5, rh - 1.5)
-            p.setPen(QtGui.QPen(QtGui.QColor(115, 178, 245, 175), 1.0))
-            p.setBrush(QtGui.QColor(8, 13, 24, 232))
-            p.drawRoundedRect(rect, 5.0, 5.0)
             p.setFont(font)
+            p.setPen(QtGui.QColor(4, 7, 13, 150))                      # a dark edge keeps the text readable over a bright line
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+                p.drawText(rect.translated(dx, dy), QtCore.Qt.AlignmentFlag.AlignCenter, text)
             p.setPen(color)
             p.drawText(rect, QtCore.Qt.AlignmentFlag.AlignCenter, text)
         finally:
@@ -146,6 +199,7 @@ class Scene3D(gl.GLViewWidget):
         self.setBackgroundColor((5, 8, 15))
         self.setMinimumSize(300, 300)
         self.opts["fov"] = 48
+        self.insets = [0, 0, 0, 0]             # left, top, right, bottom [px]: covered by cards; the scene is centred in the rest
         self.extent = 1.0
         self.sun_dir = (0.76, 0.48, 0.32)
         self._starfield = None
@@ -216,6 +270,35 @@ class Scene3D(gl.GLViewWidget):
         self._view_bar.show()
         self.begin()
 
+    def set_insets(self, left=None, top=None, right=None, bottom=None):
+        new = [q if v is None else int(v) for q, v in zip(self.insets, (left, top, right, bottom))]
+        if new != self.insets:
+            self.insets = new
+            self._refit()
+            self._place_all()
+            self.update()
+
+    def free_size(self):
+        le, t, r, b = self.insets
+        return max(self.width() - le - r, 120), max(self.height() - t - b, 120)
+
+    def projectionMatrix(self, region, viewport):
+        P = super().projectionMatrix(region, viewport)
+        le, t, r, b = self.insets
+        if not (le or t or r or b):
+            return P
+        M = QtGui.QMatrix4x4()                                 # as if the view had the size and the place of the free part
+        M.translate((le - r) / max(self.width(), 1), (b - t) / max(self.height(), 1), 0.0)
+        k = self.free_size()[0] / max(self.width(), 1)
+        M.scale(k, k, 1.0)
+        return M * P
+
+    def _place_all(self):
+        self._legend.move(12 + self.insets[0], 12 + self.insets[1])
+        self._place_earth_btn()
+        self._place_view_bar()
+        self._place_hud()
+
     def set_view_bar_visible(self, visible: bool):
         self._view_bar_enabled = bool(visible)
         self._place_view_bar()
@@ -257,7 +340,7 @@ class Scene3D(gl.GLViewWidget):
             vb.hide()
             return
         vb.adjustSize()
-        vb.move(max(10, self.width() - vb.width() - 10), max(10, self.height() - vb.height() - 10))
+        vb.move(max(10, self.width() - vb.width() - 10), max(10, self.height() - vb.height() - 10 - self.insets[3]))
         vb.show()
         vb.raise_()
 
@@ -315,6 +398,7 @@ class Scene3D(gl.GLViewWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._refit()
+        self._legend.move(12 + self.insets[0], 12 + self.insets[1])
         if getattr(self, "_label_overlay", None) is not None:
             self._label_overlay.setGeometry(self.rect())
         self._place_earth_btn()
@@ -329,7 +413,7 @@ class Scene3D(gl.GLViewWidget):
             return
         vb = getattr(self, "_view_bar", None)
         vb_w = (vb.width() + 20) if (vb is not None and vb.isVisible()) else 12
-        max_w = max(140, self.width() - vb_w - 18)
+        max_w = max(140, self.width() - vb_w - 18 - self.insets[0])
         hud.setMinimumSize(0, 0)
         hud.setMaximumSize(16777215, 16777215)
         hud.setWordWrap(False)
@@ -338,7 +422,7 @@ class Scene3D(gl.GLViewWidget):
             hud.setWordWrap(True)
             hud.setFixedWidth(max_w)
             hud.setFixedHeight(hud.heightForWidth(max_w))
-        hud.move(12, max(12, self.height() - hud.height() - 12))
+        hud.move(12 + self.insets[0], max(12, self.height() - hud.height() - 12 - self.insets[3]))
         hud.raise_()
 
     def set_hud(self, text: str | None):
@@ -469,6 +553,25 @@ class Scene3D(gl.GLViewWidget):
         self.addItem(it)
         return it
 
+    def surface(self, vertices, faces, color, alpha=0.25, normals=None):
+        """A translucent surface, seen from both sides and lit from the side of the eye. Its rim, where it is seen edge on,
+        is denser, so that its shape can be read. The layers are blended so that their order makes no difference."""
+        md = gl.MeshData(vertexes=np.asarray(vertices, np.float32), faces=np.asarray(faces, np.uint32))
+        if normals is not None:
+            md._vertexNormals = np.asarray(normals, np.float32)
+        it = gl.GLMeshItem(meshdata=md, smooth=True, color=rgba(color, alpha), shader=_glass_shader(),
+                           glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
+                                      "glBlendFunc": (GL.GL_ONE, GL.GL_ONE_MINUS_SRC_COLOR), "glDepthMask": (GL.GL_FALSE,)})
+        paint = it.paint
+
+        def paint_and_restore():
+            paint()
+            GL.glDepthMask(GL.GL_TRUE)
+        it.paint = paint_and_restore
+        it.setDepthValue(500)
+        self.addItem(it)
+        return it
+
     def minor_body(self, name, center, radius, *, sun_dir=None, spin_deg=0.0, show_coma=None):
         """Add a realistic 3D asteroid, irregular moon, or comet (real or procedural shape)."""
         pos = np.r_[np.asarray(center, float), [0.0] * (3 - len(center))][:3]
@@ -538,7 +641,7 @@ class Scene3D(gl.GLViewWidget):
         to_eye = np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
         right = np.array([-np.sin(az), np.cos(az), 0.0])
         up = np.cross(to_eye, right)
-        w, h = self.width(), self.height()
+        w, h = self.free_size() if any(self.insets) else (self.width(), self.height())
         half = np.tan(np.radians(self.opts["fov"]) / 2)                     # fov is the horizontal angle
         half_up = half * (h / w if w > 200 and h > 100 else 0.7)            # a view not shown yet has no size
         near = q @ to_eye
@@ -829,6 +932,12 @@ class Table(QtWidgets.QTableWidget):
         self.resizeColumnsToContents()
 
 
+def _bar_parts(row, extra):
+    """The widgets of the two rows of controls, for a TimeBar."""
+    take = lambda q: [(q.itemAt(i).widget(), q.stretch(i)) for i in range(q.count()) if q.itemAt(i).widget() is not None]  # noqa: E731
+    return take(row), [w for w, _ in take(extra)]
+
+
 class Animation(QtWidgets.QWidget):
     """A 3D scene with a time axis: bodies and a spacecraft moving along
     precomputed paths, with play/pause, speed and a time slider.
@@ -861,7 +970,6 @@ class Animation(QtWidgets.QWidget):
         bar.addWidget(self.slider, 1)
         bar.addWidget(self.when)
         bar.addWidget(self.speed)
-        v.addLayout(bar)
         # Camera Focus / Follow / Zoom / Reset / Export row
         cbar = QtWidgets.QHBoxLayout()
         cbar.setContentsMargins(6, 0, 6, 4)
@@ -890,8 +998,8 @@ class Animation(QtWidgets.QWidget):
         self.export_btn.setToolTip("Export this 3D animation as an animated GIF or MP4 video")
         self.export_btn.clicked.connect(self.export_movie)
         cbar.addWidget(self.export_btn)
-        v.addLayout(cbar)
-        self._bars = [q.itemAt(i).widget() for q in (bar, cbar) for i in range(q.count()) if q.itemAt(i).widget() is not None]
+        self.time_bar = TimeBar(self, *_bar_parts(bar, cbar))
+        self._bars = [self.time_bar]
         self.overlay = QtWidgets.QLabel(self.scene)
         self.overlay.setStyleSheet(
             "background: rgba(11,16,28,205); color: #e8eef8; padding: 7px 11px; "
@@ -915,8 +1023,13 @@ class Animation(QtWidgets.QWidget):
         self._place_overlay()
 
     def _place_overlay(self):
+        le, _, ri, _ = self.scene.insets
+        self.scene.set_insets(bottom=self.time_bar.place(le, ri, self.width(), self.height()))
         self.overlay.adjustSize()
-        self.overlay.move(max(10, self.scene.width() - self.overlay.width() - 10), 10)
+        x, y, lg = max(10, self.scene.width() - self.overlay.width() - 10 - ri), 10, self.scene._legend
+        if not lg.isHidden() and x < lg.x() + lg.width() + 8:                 # no room beside the legend: above the time bar
+            x, y = lg.x(), max(10, self.scene.height() - self.scene.insets[3] - self.overlay.height() - 8)
+        self.overlay.move(x, y)
 
     def load(self, t, sc, bodies, *, static=None, extent=1.0, info=None, fmt_time=str, speeds=(("1×", 1.0),),
              sc_color=(255, 255, 255), trail_color=(255, 200, 90), grid=True, fit=None, start=0, speed_index=0,
@@ -1174,7 +1287,7 @@ class OrbitPlayer(QtWidgets.QWidget):
         bar.setContentsMargins(6, 4, 6, 4)
         self.mode = QtWidgets.QComboBox()
         self.mode.addItems(self.MODES)
-        self.mode.currentIndexChanged.connect(lambda *_: self._refresh())
+        self.mode.currentIndexChanged.connect(self._mode_chosen)
         self.play = QtWidgets.QPushButton("▶")
         self.play.setFixedWidth(40)
         self.play.clicked.connect(self.toggle)
@@ -1197,13 +1310,14 @@ class OrbitPlayer(QtWidgets.QWidget):
         for w in (self.mode, self.play):
             bar.addWidget(w)
         bar.addWidget(self.slider, 1)
-        for w in (self.when, self.speed, self.loop, self.show_ine, self.center):
+        for w in (self.when, self.speed, self.show_ine):
             bar.addWidget(w)
-        v.addLayout(bar)
         # OrbitPlayer camera focus & export bar
         cbar = QtWidgets.QHBoxLayout()
         cbar.setContentsMargins(6, 0, 6, 4)
         cbar.setSpacing(6)
+        for w in (self.loop, QtWidgets.QLabel("Inertial view about"), self.center):
+            cbar.addWidget(w)
         cbar.addWidget(QtWidgets.QLabel("Focus:"))
         self.focus_combo = QtWidgets.QComboBox()
         self.focus_combo.setMinimumWidth(130)
@@ -1224,7 +1338,7 @@ class OrbitPlayer(QtWidgets.QWidget):
         ebtn = QtWidgets.QPushButton("Export…")
         ebtn.clicked.connect(self.export_movie)
         cbar.addWidget(ebtn)
-        v.addLayout(cbar)
+        self.time_bar = TimeBar(self, *_bar_parts(bar, cbar))
         self.overlay = QtWidgets.QLabel(self.rot)
         self.overlay.setStyleSheet(
             "background: rgba(11,16,28,205); color: #e8eef8; padding: 7px 11px; "
@@ -1236,7 +1350,30 @@ class OrbitPlayer(QtWidgets.QWidget):
         self.timer.setInterval(30)
         self.timer.timeout.connect(self._tick)
         self.autoplay = True
+        self.ask_flow = None                              # computes the manifolds when their mode is chosen and there are none
+        self._notice = QtWidgets.QLabel(self)
+        self._notice.setObjectName("glass_note")
+        self._notice.setAlignment(QtCore.Qt.AlignCenter)
+        self._notice.setStyleSheet("background: rgba(11,16,28,225); color: #e8eef8; padding: 12px 18px; "
+                                   "border: 1px solid rgba(94,148,220,110); border-radius: 9px;")
+        self._notice.hide()
         self.reset()
+
+    def _mode_chosen(self, k):
+        self.say("")
+        if k == 2 and self.flow is None and self.ask_flow is not None:
+            self.mode.blockSignals(True)
+            self.mode.setCurrentIndex(0)
+            self.mode.blockSignals(False)
+            self.ask_flow()
+            return
+        self._refresh()
+
+    def say(self, text):
+        """A message in the middle of the view; an empty text takes it away."""
+        self._notice.setText(text)
+        self._notice.setVisible(bool(text))
+        self._place()
 
     def _center_chosen(self, *_):
         self._auto_center = False
@@ -1260,6 +1397,7 @@ class OrbitPlayer(QtWidgets.QWidget):
         n = int(np.clip(len(T), 900, 2400))
         t = np.linspace(T[0], T[-1], n)                   # uniform clock; the drawn curve keeps the dense samples
         S = np.column_stack([np.interp(t, T, X[:, k]) for k in range(6)])
+        self.say("")
         self.m = model
         self.orbit = dict(t=t, X=S, curve=np.asarray(X)[:, :3], label=label, C=C, color=color)
         self._modes()
@@ -1287,7 +1425,7 @@ class OrbitPlayer(QtWidgets.QWidget):
 
     def _modes(self):
         """Grey out the modes without data."""
-        have = (self.orbit is not None, bool(self.family), self.flow is not None)
+        have = (self.orbit is not None, bool(self.family), self.flow is not None or (self.ask_flow is not None and self.orbit is not None))
         for i, ok in enumerate(have):
             self.mode.model().item(i).setEnabled(ok)
         if not have[self.mode.currentIndex()]:
@@ -1687,11 +1825,32 @@ class OrbitPlayer(QtWidgets.QWidget):
         super().resizeEvent(e)
         self._place()
 
+    def two_views(self):
+        return not (self.rot._box.isHidden() or self.ine._box.isHidden())
+
+    def main_view(self):
+        return self.ine if self.rot._box.isHidden() else self.rot
+
+    def _place_notice(self):
+        self._notice.adjustSize()
+        le, _, ri, _ = self.main_view().insets
+        self._notice.move(max(int(le + (self.width() - le - ri - self._notice.width()) / 2), 8), int(0.42 * self.height()))
+        self._notice.raise_()
+
     def _place(self):
+        one = not self.two_views()
+        if not self._notice.isHidden():
+            self._place_notice()
+        for s in (self.rot, self.ine):
+            s._title.setVisible(not one)
+        le, _, ri, _ = self.main_view().insets if one else (0, 0, 0, 0)
+        low = self.time_bar.place(le, ri, self.width(), self.height())
+        for s in (self.rot, self.ine):
+            s.set_insets(bottom=low, **({} if one else dict(left=0, right=0)))
         self.overlay.adjustSize()
         self.overlay.move(
             max(10, self.rot.width() - self.overlay.width() - 10),
-            max(10, self.rot.height() - self.overlay.height() - 46),       # above the view buttons
+            max(10, self.rot.height() - self.overlay.height() - 46 - low),       # above the view buttons
         )
 
     def hideEvent(self, e):

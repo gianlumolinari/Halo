@@ -302,6 +302,11 @@ def mga_patch_points(prob, x, *, per_leg=4, dt_fb_days=None, d_dep=1.0e6, return
 _POLE = np.array([0.0, 0.0, 1.0])      # ECLIPJ2000 pole: B-plane T axis = S x k / |S x k|
 
 
+def _cross(a, b):
+    """np.cross for two single vectors, about ten times faster."""
+    return np.array([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]])
+
+
 def periapsis_from_bplane(vinf, rp, beta, mu):
     """Planet-relative periapsis state of the hyperbola with incoming asymptote
     vinf (vector), periapsis radius rp and B-plane angle beta (from T towards R,
@@ -309,9 +314,9 @@ def periapsis_from_bplane(vinf, rp, beta, mu):
     vinf = np.asarray(vinf, float)
     V = np.sqrt(vinf @ vinf)
     S = vinf / V
-    T = np.cross(S, _POLE)
+    T = _cross(S, _POLE)
     T /= np.sqrt(T @ T)
-    R = np.cross(S, T)
+    R = _cross(S, T)
     B = np.cos(beta) * T + np.sin(beta) * R
     s = 1.0 / (1.0 + rp * V * V / mu)            # sin(delta/2) = 1/e
     c = np.sqrt(1.0 - s * s)
@@ -343,6 +348,9 @@ def bplane_from_state(rel, mu):
     T /= np.sqrt(T @ T)
     R = np.cross(S, T)
     return V * S, mu / V2 * (e - 1.0), float(np.arctan2(B @ R, B @ T))
+
+
+SMOOTHING_KM_S = (0.1, 0.01, 0.001)       # rounding of |dv| at 0 in the successive minimisations
 
 
 class FlybyChart:
@@ -438,8 +446,7 @@ class FlybyChart:
 
 
 def refine_mga(prob, x, *, per_leg=4, bodies=None, tol=1e-9, verbose=False, max_step=None, mode="feasibility",
-               vinf_dep_max=None, maxiter=60, nlp="trust-constr", flyby_nodes="bplane",
-               nlp_options=None, terminal: Terminal | None = None):
+               vinf_dep_max=None, maxiter=60, nlp="reduced", terminal: Terminal | None = None):
     """Multiple-shooting refinement of an MGA / MGA-1DSM solution in the
     Sun-centred DE440 point-mass model. Returns (ShootingResult, info).
 
@@ -453,16 +460,15 @@ def refine_mga(prob, x, *, per_leg=4, bodies=None, tol=1e-9, verbose=False, max_
     solution is returned with the diagnostics in res.info["min_dv_rejected"].
     The solver's own message is kept in res.info["nlp_message"].
 
-    flyby_nodes (min-dv with IPOPT): 'bplane' gives every flyby periapsis node
-    by (v_inf, r_p, B-plane angle) and its epoch (FlybyChart), so the periapsis
-    condition holds by construction and the altitude floor is a bound on r_p;
-    'cartesian' keeps Cartesian patch states with the periapsis equality and
-    altitude inequality constraints."""
+    nlp (min-dv): 'reduced' (halo.solvers.reduced_newton) gives every flyby
+    periapsis node by (v_inf, r_p, B-plane angle) and its epoch (FlybyChart),
+    so the periapsis condition holds by construction and the altitude floor is
+    a bound on r_p; 'trust-constr' (SciPy) keeps Cartesian patch states with
+    the periapsis equality and altitude inequality constraints."""
     if terminal is not None and terminal.kind == "entry" and not terminal.meta.get("_inner"):
         return _refine_entry(prob, x, terminal, dict(per_leg=per_leg, bodies=bodies, tol=tol, verbose=verbose,
                                                      max_step=max_step, mode=mode, vinf_dep_max=vinf_dep_max,
-                                                     maxiter=maxiter, nlp=nlp, flyby_nodes=flyby_nodes,
-                                                     nlp_options=nlp_options))
+                                                     maxiter=maxiter, nlp=nlp))
     if terminal is not None and terminal.kind in ("flyby", "entry") and terminal.beta is None:
         terminal.beta = _natural_beta(prob, x, per_leg, bodies, tol, maxiter, terminal)
         terminal.meta["beta_source"] = "natural approach plane"
@@ -506,8 +512,7 @@ def refine_mga(prob, x, *, per_leg=4, bodies=None, tol=1e-9, verbose=False, max_
             res = ms.solve("feasibility", tol=tol, verbose=verbose, maxiter=maxiter, max_step=max_step)
             res.info["continuation"] = "end position first, then the full terminal state"
     if mode == "min-dv" and res.converged:
-        res = _min_dv(prob, ms, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp, peri,
-                      flyby_nodes=flyby_nodes if nlp == "ipopt" else "cartesian", nlp_options=nlp_options)
+        res = _min_dv(prob, ms, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp, peri)
     info = dict(initial_gap=float(np.linalg.norm(F0)), n_patch=len(pts), dv_nodes=dv_idx, eph=eph, flybys=peri,
                 dv_km_s=res.dv * eph.vstar, patched_conic=prob.decode(x))
     info.update(summarise(prob, res, eph))
@@ -710,8 +715,7 @@ def terminal_report(prob, res, eph, terminal, x_target=None):
     return out
 
 
-def _min_dv(prob, ms0, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp="trust-constr", peri=(),
-            flyby_nodes="cartesian", nlp_options=None):
+def _min_dv(prob, ms0, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp="reduced", peri=()):
     from .shooting import MultipleShooting
     # departure point free on the sphere of the departure radius (first epoch fixed)
     ms = MultipleShooting(eph, res.states, res.epochs, res.durations, free_epochs=True, dv_nodes=sorted(ms0.dv_nodes),
@@ -769,12 +773,19 @@ def _min_dv(prob, ms0, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp="trust-
         vmax = (vinf_dep_max if vinf_dep_max is not None else
                 (prob.vinf[1] if prob.encoding == "mga-1dsm" else prob.vinf_free)) / eph.vstar
 
+    # the launch limit in the cost: "round" (corner of max(0, v) rounded over `width`), "at" (launch at the limit) or "exact"
+    limit = dict(how="exact", width=0.0)
+
     def extra(X, b):
         v, g = arrival(X, b)
         lv, lg = launch(X)
         if prob.add_vinf_dep:
             v, g = v + lv, g + lg
-        elif vmax is not None and lv > vmax:
+        elif vmax is not None and limit["how"] == "round":
+            d = lv - vmax
+            q = np.hypot(d, limit["width"])
+            v, g = v + 0.5 * (d + q), g + 0.5 * (1.0 + d / q) * lg
+        elif vmax is not None and limit["how"] == "exact" and lv > vmax:
             # launch v_inf above the launcher's capability is paid by the spacecraft
             # (the convention of the MGA objective, max(0, v_inf - v_free))
             v, g = v + (lv - vmax), g + lg
@@ -844,58 +855,76 @@ def _min_dv(prob, ms0, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp="trust-
             return g
         peq.append(dict(type="eq", fun=h_peri, jac=h_peri_jac))
     trust = (0.2, 0.3, 12.0 * 86400 / eph.tstar)      # model units: AU, fraction, ~12 days
-    if flyby_nodes == "bplane":
+    if nlp == "reduced":
         mu_of = {b.name: b.mu * eph.tstar**2 / eph.lstar**3 for b in prob.bodies}
         nodes = [(k, body, mu_of[body], rmin / eph.lstar) for k, body, rmin in peri if k < N]
         X0 = ms.pack(res.states, res.durations, res.epochs)
         chart = FlybyChart(ms, eph, nodes, X0, *ms.trust_box(X0, trust))
         pre = chart.restore_feasibility(tol=1e-10)
-        r2 = ms.solve("min-dv", tol=tol, maxiter=maxiter, objective="sum", extra_cost=extra, nlp=nlp,
-                      eq=eqs, param=chart, nlp_options=nlp_options)
+        # The cost has corners, |dv| at 0 and max(0, v_inf - limit) at the launch limit, and the best route often sits on
+        # one, where the solver cannot settle. Start with rounded corners and take the rounding away in steps (the
+        # last to about 3 mm/s; the exact problem below is solved to 0.03 mm/s).
+        def divided(q):
+            """Patch points between two flybys or impulses can slide along the coast without any change of the
+            trajectory. Durations in constant proportion remove that freedom, in which the solver would wander."""
+            plain = [k for k in range(1, q.N) if k not in q.dv_nodes and k not in {n[0] for n in nodes}]
+            A = np.zeros((len(plain), q.n_free))
+            for row, k in zip(A, plain):
+                row[6 * q.N + k - 1], row[6 * q.N + k] = 1.0 / q.T0[k - 1], -1.0 / q.T0[k]
+            return [dict(type="eq", fun=lambda X: A @ X, jac=lambda X: A)] if plain else []
+        for eps in SMOOTHING_KM_S:
+            limit.update(how="round", width=eps / eph.vstar)
+            r2 = ms.solve("min-dv", tol=tol, maxiter=3 * maxiter, objective="sum", extra_cost=extra, nlp=nlp,
+                          eq=eqs + divided(ms), param=chart, smooth=eps / eph.vstar,
+                          gain=1e-7 if eps == SMOOTHING_KM_S[-1] else 1e-6)
+            if not r2.converged:
+                break
+            chart.p0 = np.clip(chart.from_X(ms.pack(r2.states, r2.durations, r2.epochs)), chart.lo, chart.hi)
         r2.info["chart_feasibility_iterations"] = pre.iterations
         r2.info["chart_feasibility_converged"] = pre.converged
         r2.info["phase"] = 1
-        # active set: impulses that vanish (|dv| < 5 m/s, allowing for small
-        # restoration-phase drift near the non-smooth kink of |dv|) sit on the
-        # kink of |dv|, which keeps the dual infeasibility from converging.
-        # Make those nodes continuous and solve again; the reduced problem is
-        # smooth at its solution. Its multipliers certify the original one: a
-        # zero impulse is optimal iff the multiplier of that node's velocity
-        # continuity has norm <= 1 (subgradient of |dv|).
-        small = sorted(k for k in ms.dv_nodes if r2.converged and r2.dv[k] * eph.vstar < 5e-3)
-        if small:
+        # Now the exact problem. What sits on a corner stays there: a node with |dv| < 5 m/s becomes continuous, a launch
+        # within 5 m/s of the limit is held at it. The rest of the cost is smooth, and the multipliers certify the choice:
+        # no impulse is optimal iff the multiplier of that node's velocity continuity has norm <= 1 (subgradient of |dv|),
+        # the launch at the limit iff its multiplier is between 0 and 1.
+        first = dict(nlp_message=r2.info["nlp_message"], total_dv_model=r2.total_dv)
+        small, at_limit = set(), False
+        for _ in range(3):                    # another round when the route reaches a further corner on the way
+            X1 = ms.pack(r2.states, r2.durations, r2.epochs)
+            before = (set(small), at_limit)
+            small |= {k for k in ms.dv_nodes if r2.dv[k] * eph.vstar < 5e-3}
+            at_limit = bool(vmax is not None and not prob.add_vinf_dep and abs(launch(X1)[0] - vmax) * eph.vstar < 5e-3)
+            if not r2.converged or (r2.info["phase"] == 2 and (small, at_limit) == before):
+                break
+            limit.update(how="at" if at_limit else "exact")
             ms2 = MultipleShooting(eph, r2.states, r2.epochs, r2.durations, free_epochs=True,
-                                   dv_nodes=sorted(set(ms.dv_nodes) - set(small)), fix_first=None,
+                                   dv_nodes=sorted(set(ms.dv_nodes) - small), fix_first=None,
                                    fix_first_epoch=True, rtol=ms.rtol, atol=ms.atol, fix_last=ms.fix_last,
                                    last_target=ms.last_target, last_epoch=ms.last_epoch)
-            X2 = ms2.pack(r2.states, r2.durations, r2.epochs)
-            chart2 = FlybyChart(ms2, eph, nodes, X2, *ms2.trust_box(X2, trust))
+            chart2 = FlybyChart(ms2, eph, nodes, X1, *ms2.trust_box(X1, trust))
             pre2 = chart2.restore_feasibility(tol=1e-10)
-            phase2_opts = {"limited_memory_max_history": 40, "tol": 1e-7, **(nlp_options or {})}
-            r3 = ms2.solve("min-dv", tol=tol, maxiter=maxiter, objective="sum", extra_cost=extra, nlp=nlp,
-                           eq=eqs, param=chart2, nlp_options=phase2_opts)
-            if pre2.converged and r3.converged:
-                rows = ms2.continuity_rows()
-                lam = r3.info["nlp_mult_g"]
-                r3.info["zero_impulse_nodes"] = small
-                r3.info["zero_impulse_multiplier_norms"] = [float(np.linalg.norm(lam[rows[k] + 3: rows[k] + 6]))
-                                                            for k in small]
-                r3.info["kkt_certified"] = bool(r3.info["nlp_success"]) and all(
-                    v <= 1.0 + 1e-6 for v in r3.info["zero_impulse_multiplier_norms"])
-                r3.info["phase"] = 2
-                r3.info["phase1"] = dict(nlp_message=r2.info["nlp_message"], total_dv_model=r2.total_dv)
-                r2, chart = r3, chart2
-        else:
-            r2.info["kkt_certified"] = bool(r2.info["nlp_success"])
+            held = [dict(type="eq", fun=lambda X: launch(X)[0] - vmax, jac=lambda X: launch(X)[1])] if at_limit else []
+            r3 = ms2.solve("min-dv", tol=tol, maxiter=3 * maxiter, objective="sum", extra_cost=extra, nlp=nlp,
+                           eq=eqs + divided(ms2) + held, param=chart2)
+            if not (pre2.converged and r3.converged):
+                break
+            rows, lam = ms2.continuity_rows(), r3.info["nlp_mult_g"]
+            norms = [float(np.linalg.norm(lam[rows[k] + 3: rows[k] + 6])) for k in sorted(small)]
+            r3.info.update(zero_impulse_nodes=sorted(small), zero_impulse_multiplier_norms=norms,
+                           launch_limit_multiplier=float(lam[-1]) if at_limit else None, phase=2, phase1=first)
+            r3.info["kkt_certified"] = bool(r3.info["nlp_success"] and all(v <= 1.0 + 1e-6 for v in norms)
+                                            and (not at_limit or -1e-6 <= lam[-1] <= 1.0 + 1e-6))
+            r2, chart = r3, chart2
+            if r3.info["nlp_success"]:
+                break
+        r2.info.setdefault("kkt_certified", False)                    # the rounded problem certifies nothing
         r2.info["flyby_bplane"] = [dict(zip(("vinf", "rp_km", "beta"), (np.linalg.norm(q[:3]) * eph.vstar,
                                                                         q[3] * eph.lstar, q[4])))
                                    for q in chart.from_X(chart.ms.pack(r2.states, r2.durations, r2.epochs))
                                    [chart.nk:].reshape(-1, 5)]
-    elif flyby_nodes == "cartesian":
-        r2 = ms.solve("min-dv", tol=tol, maxiter=maxiter, objective="sum", extra_cost=extra, ineq=ineq, nlp=nlp,
-                      trust=trust, eq=eqs + peq, nlp_options=nlp_options)
     else:
-        raise ValueError(flyby_nodes)
+        r2 = ms.solve("min-dv", tol=tol, maxiter=maxiter, objective="sum", extra_cost=extra, ineq=ineq, nlp=nlp,
+                      trust=trust, eq=eqs + peq)
     viol = [c["fun"](ms.pack(r2.states, r2.durations, r2.epochs)) for c in ineq]
     r2.info["altitude_margin_min"] = float(min(viol)) if viol else None      # fraction of rp_min
     # reject if the integrated trajectory goes below a safe radius anywhere
@@ -905,8 +934,11 @@ def _min_dv(prob, ms0, res, eph, et_ref, vinf_dep_max, tol, maxiter, nlp="trust-
     r2.info["flyby_altitudes"] = alts
     # best feasible point: keep the NLP result when, after the feasibility
     # polish, it satisfies continuity, stays above the safe radii and lowers
-    # the total, whatever the solver's own termination flag says
-    better = summarise(prob, r2, eph)["total"] < summarise(prob, res, eph)["total"] - 1e-6
+    # the total, whatever the solver's own termination flag says. A start that
+    # passes too low is no flyable route, so its total is no reason to keep it.
+    start = flyby_altitudes(prob, res, eph)
+    better = (any(start[k] < floor[k] - 1.0 for k in start)
+              or summarise(prob, r2, eph)["total"] < summarise(prob, res, eph)["total"] - 1e-6)
     r2.info["accepted_with_solver_flag"] = r2.info.get("nlp_success")
     if r2.converged and ok_alt and better and (not viol or min(viol) > -1e-6):
         return r2

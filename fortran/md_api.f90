@@ -154,6 +154,74 @@ subroutine md_lambert_batch(m, r1, vb1, r2, vb2, tof, mu, maxrev, w1, w2, v1, v2
   !$omp end parallel do
 end subroutine md_lambert_batch
 
+! Every branch of Lambert's problem (0 to maxrev revolutions, prograde) for many pairs.
+subroutine md_lambert_all(m, nmax, r1, r2, tof, mu, maxrev, v1, v2, nsol)
+  use md_kinds, only: dp
+  use md_kepler, only: lambert_izzo
+  implicit none
+  !f2py threadsafe
+  integer, intent(in) :: m, nmax, maxrev
+  real(dp), intent(in) :: r1(3, m), r2(3, m), tof(m), mu
+  real(dp), intent(out) :: v1(3, nmax, m), v2(3, nmax, m)
+  integer, intent(out) :: nsol(m)
+  real(dp) :: w1(3, 2 * maxrev + 1), w2(3, 2 * maxrev + 1)
+  integer :: i, ierr, k
+  v1 = 0.0_dp; v2 = 0.0_dp
+  !$omp parallel do schedule(dynamic, 64) private(w1, w2, ierr, k)
+  do i = 1, m
+     call lambert_izzo(r1(:, i), r2(:, i), tof(i), mu, .false., maxrev, w1, w2, nsol(i), ierr)
+     if (ierr /= 0) nsol(i) = 0
+     nsol(i) = min(nsol(i), nmax)
+     do k = 1, nsol(i)
+        v1(:, k, i) = w1(:, k)
+        v2(:, k, i) = w2(:, k)
+     end do
+  end do
+  !$omp end parallel do
+end subroutine md_lambert_all
+
+! One flyby of the star search: for each way out, the cheapest way in. The cost of a pair is the burn that is left
+! after the largest turn the planet can give at the radius rpmin.
+subroutine md_star_step(ni, vin, ci, no, vout, co, mu, rpmin, c, ib)
+  use md_kinds, only: dp
+  implicit none
+  !f2py threadsafe
+  integer, intent(in) :: ni, no
+  real(dp), intent(in) :: vin(3, ni), ci(ni), vout(3, no), co(no), mu, rpmin
+  real(dp), intent(out) :: c(no)
+  integer, intent(out) :: ib(no)
+  real(dp) :: a(ni), cd(ni), sd(ni), b, cg, sg, q, d
+  integer :: i, j
+  do i = 1, ni
+     a(i) = max(sqrt(sum(vin(:, i)**2)), 1.0e-9_dp)
+     q = 1.0_dp / (1.0_dp + rpmin * a(i)**2 / mu)                    ! sin of half the largest turn
+     sd(i) = 2.0_dp * q * sqrt(1.0_dp - q * q)
+     cd(i) = 1.0_dp - 2.0_dp * q * q
+  end do
+  !$omp parallel do schedule(static) private(i, b, cg, sg, q, d) if (ni * no > 20000)
+  do j = 1, no
+     b = max(sqrt(sum(vout(:, j)**2)), 1.0e-9_dp)
+     c(j) = huge(1.0_dp); ib(j) = 0
+     do i = 1, ni
+        if (ci(i) + abs(a(i) - b) >= c(j)) cycle
+        cg = min(1.0_dp, max(-1.0_dp, sum(vin(:, i) * vout(:, j)) / (a(i) * b)))
+        if (cg >= cd(i)) then
+           d = abs(a(i) - b)
+        else
+           sg = sqrt(1.0_dp - cg * cg)
+           q = cg * cd(i) + sg * sd(i)                               ! cos of the angle that is missing
+           d = sqrt(max(a(i)**2 + b * b - 2.0_dp * a(i) * b * q, 0.0_dp))
+        end if
+        if (ci(i) + d < c(j)) then
+           c(j) = ci(i) + d
+           ib(j) = i
+        end if
+     end do
+     c(j) = c(j) + co(j)
+  end do
+  !$omp end parallel do
+end subroutine md_star_step
+
 subroutine md_flyby(mode, vin, vout, vpla, mu, rp, beta, rpmin, vres, dv, rpsol)
   ! mode 1: unpowered propagation (vres = outgoing heliocentric velocity)
   ! mode 2: max-turn powered Delta-v; mode 3: periapsis-burn Delta-v and rp

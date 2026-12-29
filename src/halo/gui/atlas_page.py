@@ -12,9 +12,11 @@ from ..atlas_data import (
     _AU, _PARENT_COLOR, _PARENT_GM, _PARENT_RADIUS, ATLAS_BODIES, ATLAS_BY_KEY, ATLAS_CATEGORIES, AtlasBody, _kepler_orbit_points,
 )
 from .common import Page, _button
+from .live_system import YEARS, LiveSystem
 from .missions_page import at_body
 from .oterma_tab import OtermaTab
 from .planets import GLMinorBodyItem, GLPlanetItem
+from .stage import SceneWithBar
 from .theme import KpiStrip, tokens
 from .views import Scene3D, Table, pen, plot2d
 
@@ -58,7 +60,7 @@ class SolarSystemAtlasPage(Page):
 
         self.form.addWidget(self.search_ed)
         self.form.addWidget(self.cat_cb)
-        self.form.addWidget(self.body_list, 1)
+        self.form.addWidget(self.body_list, 50)
         self.form.addWidget(self.btn_mission)
         self.form.addWidget(self.btn_flown)
         self.form.addWidget(self.btn_copy)
@@ -82,13 +84,6 @@ class SolarSystemAtlasPage(Page):
         self.right.insertWidget(0, top)
 
         # Tab 1: 3D Studio Model
-        tab_3d = QtWidgets.QWidget()
-        v3 = QtWidgets.QVBoxLayout(tab_3d)
-        v3.setContentsMargins(0, 4, 0, 0)
-        v3.setSpacing(4)
-        bar3 = QtWidgets.QHBoxLayout()
-        bar3.setSpacing(10)
-        bar3.addWidget(QtWidgets.QLabel("Sun phase:"))
         self.phase_sl = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.phase_sl.setRange(0, 180)
         self.phase_sl.setValue(32)
@@ -104,16 +99,9 @@ class SolarSystemAtlasPage(Page):
         self.chk_extra = QtWidgets.QCheckBox("Coma / rings / companion")
         self.chk_extra.setChecked(True)
         self.chk_extra.toggled.connect(self._draw_3d)
-        bar3.addWidget(self.phase_sl)
-        bar3.addWidget(self.phase_lbl)
-        bar3.addWidget(self.chk_spin)
-        bar3.addWidget(self.chk_scale)
-        bar3.addWidget(self.chk_extra)
-        bar3.addStretch(1)
-        v3.addLayout(bar3)
-
         self.scene3d = Scene3D()
-        v3.addWidget(self.scene3d, 1)
+        tab_3d = SceneWithBar(self.scene3d, [(w, 0) for w in (QtWidgets.QLabel("Sun phase"), self.phase_sl, self.phase_lbl,
+                                                             self.chk_spin, self.chk_scale, self.chk_extra)])
 
         self._spin_timer = QtCore.QTimer(self)
         self._spin_timer.setInterval(40)
@@ -170,11 +158,15 @@ class SolarSystemAtlasPage(Page):
         vi.addWidget(info_split, 1)
 
         self.tabs.addTab(tab_3d, "Body")
+        self.sky = LiveSystem()
+        self.sky.moved.connect(self._live_moved)
+        self.tabs.addTab(self.sky, "Where it is now")
         self.tabs.addTab(tab_orb, "Orbit")
         self.tabs.addTab(tab_info, "Facts")
         self.past_jupiter = OtermaTab(self)                    # only for this comet
         self.tabs.addTab(self.past_jupiter, "Past Jupiter")
 
+        self.tabs.currentChanged.connect(lambda *_: self._live_body() if self.tabs.shown() is self.sky and self._small() else None)
         self._rebuild_list()
         self.select_body("saturn")
 
@@ -236,6 +228,40 @@ class SolarSystemAtlasPage(Page):
         p = self.win.page["MissionsPage"]
         self.win.show_page(p)
         p.show_body(self._current.key)
+
+    def _small(self):
+        return self._current.parent == "Sun" and self._current.key.upper() not in YEARS
+
+    def result_rows(self):
+        return self.sky.rows() if self.tabs.shown() is self.sky else None
+
+    def _live_moved(self):
+        if self.tabs.shown() is self.sky:
+            self.stage.facts.set_rows(self.sky.rows())
+
+    def _live_body(self):
+        """The body chosen in the list, in the view of the whole system. A moon is marked by its planet."""
+        b = self._current
+        if b.key == "sun":
+            self.sky.choose(None)
+        elif b.key == "moon":
+            self.sky.choose("MOON")
+        elif b.key.upper() in YEARS:
+            self.sky.choose(b.key.upper())
+        elif b.parent != "Sun":
+            self.sky.choose(b.parent.upper() if b.parent.upper() in YEARS else None)
+        elif self.sky.isVisible():
+            from .. import route
+            des = route.to_body(b.key).target
+            if not des or b.e >= 1.0:
+                self.sky.choose(None)
+                self.win.status.setText(f"{b.name}: its elements do not give a closed orbit, so it is not shown")
+                return
+
+            def done(r, key=b.key):
+                if self._current.key == key:
+                    self.sky.choose(None, r)
+            self.run("small_body_elements", done, guard=lambda: self._current.key, designation=des, label=b.name)
 
     def selection(self):
         return self._current.key if self._current else None
@@ -326,6 +352,7 @@ class SolarSystemAtlasPage(Page):
         self._draw_3d()
         self._draw_orbit()
         self._draw_composition_and_dossier()
+        self._live_body()
         n = len(at_body(b.key))
         self.btn_flown.setEnabled(n > 0)
         self.btn_flown.setText("No missions here yet" if n == 0 else "The mission that went there" if n == 1 else f"The {n} missions that went there")
