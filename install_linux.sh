@@ -50,7 +50,10 @@ if command -v mamba >/dev/null 2>&1 || command -v conda >/dev/null 2>&1; then
   if ! conda env list | awk '{print $1}' | grep -qx "$ENV_NAME"; then
     "$CONDA_CMD" env create -n "$ENV_NAME" -f "$ROOT_DIR/environment.yml"
   fi
+  # Conda compiler hooks may read unset variables such as AR.
+  set +u
   conda activate "$ENV_NAME"
+  set -u
   PY_BIN="$(command -v python)"
 else
   VENV_DIR="$ROOT_DIR/.venv"
