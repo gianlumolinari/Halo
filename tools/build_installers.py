@@ -1,13 +1,4 @@
-"""Build standalone cross-platform desktop installers for Halo (macOS .dmg, Windows, Linux AppImage).
-
-Usage
------
-    # Build standalone bundle via PyInstaller + OS installer (macOS .dmg / Windows / Linux AppImage)
-    python tools/build_installers.py --target auto
-
-    # Build a drag-and-drop macOS .dmg wrapping an existing or freshly generated Halo.app
-    python tools/build_installers.py --target macos-dmg [--app ~/Applications/Halo.app] [--out dist/]
-"""
+"""Build Windows and Linux installers or a standalone PyInstaller test bundle."""
 from __future__ import annotations
 
 import argparse
@@ -129,37 +120,6 @@ def check_bundle(bundle: Path) -> None:
         raise SystemExit(f"the packaged application failed its self-check (exit code {r.returncode})")
 
 
-def build_macos_dmg(app_path: Path, out_dir: Path) -> Path:
-    """Wrap ``Halo.app`` + an ``/Applications`` symlink into a compressed drag-and-drop .dmg."""
-    if sys.platform != "darwin":
-        raise SystemExit("macOS .dmg creation requires macOS (hdiutil)")
-    if not app_path.is_dir():
-        raise SystemExit(f"App bundle not found: {app_path}")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ver = _halo_version()
-    arch = platform.machine() or "arm64"
-    dmg_path = out_dir / f"Halo-{ver}-macOS-{arch}.dmg"
-    if dmg_path.exists():
-        dmg_path.unlink()
-    with tempfile.TemporaryDirectory() as td:
-        stage = Path(td) / "Halo"
-        stage.mkdir()
-        shutil.copytree(app_path, stage / "Halo.app", symlinks=True)
-        os.symlink("/Applications", stage / "Applications")
-        subprocess.run(
-            [
-                "hdiutil", "create",
-                "-volname", f"Halo {ver}",
-                "-srcfolder", str(stage),
-                "-ov", "-format", "UDZO",
-                str(dmg_path),
-            ],
-            check=True,
-        )
-    print(f"Created macOS DMG installer: {dmg_path} ({dmg_path.stat().st_size / 1e6:.1f} MB)")
-    return dmg_path
-
-
 def build_linux_appimage(bundle_dir: Path, out_dir: Path) -> Path:
     """Wrap a PyInstaller Linux bundle into an AppImage (or .tar.gz fallback if appimagetool absent)."""
     ver = _halo_version()
@@ -206,25 +166,17 @@ def build_linux_appimage(bundle_dir: Path, out_dir: Path) -> Path:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build Halo desktop installers (macOS DMG, Windows, Linux AppImage)")
-    ap.add_argument("--target", choices=["auto", "pyinstaller", "macos-dmg"], default="auto")
-    ap.add_argument("--app", type=Path, default=None, help="Existing Halo.app path for --target macos-dmg")
+    ap = argparse.ArgumentParser(description="Build Halo desktop installers (Windows, Linux AppImage)")
+    ap.add_argument("--target", choices=["auto", "pyinstaller"], default="auto")
     ap.add_argument("--out", type=Path, default=ROOT / "dist")
     ap.add_argument("--no-kernels", action="store_true", help="Do not embed SPICE kernels in standalone bundle")
     args = ap.parse_args()
 
-    if args.target == "macos-dmg":
-        app_path = args.app or (Path.home() / "Applications" / "Halo.app")
-        build_macos_dmg(app_path, args.out)
-        return
-
     bundle = build_pyinstaller_bundle(args.out, include_kernels=not args.no_kernels)
-    if args.target == "pyinstaller":
+    if args.target == "pyinstaller" or sys.platform == "darwin":
         print("Built PyInstaller bundle:", bundle)
         return
-    if sys.platform == "darwin":
-        build_macos_dmg(bundle, args.out)
-    elif sys.platform.startswith("linux"):
+    if sys.platform.startswith("linux"):
         build_linux_appimage(bundle, args.out)
     else:
         ver = _halo_version()

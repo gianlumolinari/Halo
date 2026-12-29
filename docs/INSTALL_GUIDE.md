@@ -4,13 +4,7 @@ Halo runs on Linux, macOS (Apple Silicon and Intel) and Windows 10/11. It needs 
 
 ---
 
-## Option A: the Mac application
-
-The [releases page](https://github.com/gianlumolinari/Halo/releases) has a `.dmg` for Macs with Apple silicon and macOS 11 or later. It needs neither conda nor Python. It is not code-signed: open the app once, then choose Open Anyway in System Settings, Privacy & Security (or run `xattr -dr com.apple.quarantine /Applications/Halo.app`). For Windows, Linux and Intel Macs, use option B.
-
----
-
-## Option B: install from source with one command
+## Install from source
 
 This installs the desktop application and the Python library, editable for scripting.
 
@@ -92,5 +86,3 @@ The ephemeris goes to the folder that `halo kernels status` prints; the environm
   Force Mesa software rendering: `LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/halo-launcher`.
 - **Linux AppImage `dlopen(): error loading libfuse.so.2`:**
   Run `sudo apt-get install -y libfuse2`, OR run `./Halo-*.AppImage --appimage-extract-and-run` (no FUSE needed).
-- **macOS Gatekeeper "Halo is damaged / unverified developer":**
-  Run `xattr -dr com.apple.quarantine /Applications/Halo.app` once (until Apple Developer ID notarization is enabled on release builds).

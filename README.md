@@ -103,10 +103,6 @@ Halo's numerical routines are tested against **185 published benchmark values** 
 
 ## Installation
 
-### macOS (Apple silicon)
-
-Download the pre-packaged `Halo-…-macOS-arm64.dmg` installer from the [latest release](https://github.com/gianlumolinari/Halo/releases/latest), drag **Halo** into `Applications`, and launch it. Because the bundle is not code-signed, macOS may prompt on first launch; allow it under **System Settings → Privacy & Security → Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Halo.app`).
-
 ### Windows 10 and 11
 
 Open PowerShell and run the [Windows source installer](install_windows.ps1), which creates an isolated Conda environment, compiles the Fortran kernels, fetches the DE440 SPICE kernels, and adds a desktop shortcut:
@@ -115,14 +111,25 @@ Open PowerShell and run the [Windows source installer](install_windows.ps1), whi
 irm https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_windows.ps1 | iex
 ```
 
-### macOS and Linux (build from source)
+### macOS (Apple silicon and Intel) and Linux
 
-Recommended for Intel Macs, Linux workstations, or tracking the latest `main` branch. With Git and Conda installed:
+Install Git and Conda, then open a terminal and clone the repository.
 
 ```bash
 git clone https://github.com/gianlumolinari/Halo.git
 cd Halo
-bash install_macos.sh --make-app     # Linux: bash install_linux.sh
+```
+
+On macOS, run the installer and open **Halo** in your user Applications folder.
+
+```bash
+bash install_macos.sh --make-app
+```
+
+On Linux, run the installer and open **Halo** from the applications menu.
+
+```bash
+bash install_linux.sh
 ```
 
 Keep the cloned directory in place after installation (the app uses an editable install linked to the compiled Fortran module). See [docs/INSTALL_GUIDE.md](docs/INSTALL_GUIDE.md) for platform-specific troubleshooting.
