@@ -1073,7 +1073,7 @@ class MainWindow(QtWidgets.QMainWindow):
         quit_act.triggered.connect(self.close)
 
     def _session_settings(self):
-        return QtCore.QSettings("halo", "halo")
+        return QtCore.QSettings("halo", os.environ.get("HALO_SETTINGS_PROFILE","halo"))
 
     def _recent_sessions(self):
         s = self._session_settings()

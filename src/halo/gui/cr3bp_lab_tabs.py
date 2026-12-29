@@ -7,7 +7,7 @@ from PySide6 import QtCore, QtWidgets
 
 from .. import constants as C
 from .. import special_orbits as SO
-from .common import _button
+from .common import _button, _spin
 from .theme import FlowLayout, KpiStrip
 from .views import Scene3D, Table, pen, plot2d
 
@@ -234,6 +234,24 @@ class CompareTab(QtWidgets.QWidget):
         self.state.setObjectName("hint")
         bar.addWidget(self.state, 1)
         v.addLayout(bar)
+        self.C = _spin(3.,0.,10.,.0001,12)
+        self.C.valueChanged.connect(self.branches)
+        self.branch_boxes=[QtWidgets.QComboBox(),QtWidgets.QComboBox()]
+        self.go_match=_button("Match first pair")
+        self.go_match.clicked.connect(self.match)
+        self.sections=_button("Trace manifolds")
+        self.sections.clicked.connect(self.connect_pair)
+        self.range=QtWidgets.QLabel("Add two families to match their energy")
+        self.range.setWordWrap(True)
+        row=QtWidgets.QWidget()
+        flow=FlowLayout(row,margin=0,hspacing=6,vspacing=4)
+        for widget in (QtWidgets.QLabel("C"),self.C,*self.branch_boxes,self.go_match,self.sections):
+            flow.addWidget(widget)
+        for box in self.branch_boxes:
+            box.currentIndexChanged.connect(self.invalidate)
+        v.addWidget(row)
+        v.addWidget(self.range)
+        self.update_range()
         self.scene = Scene3D()
         self.table = Table([c[0] for c in COMPARE])
         for j, (_h, tip, _k) in enumerate(COMPARE):
@@ -250,6 +268,68 @@ class CompareTab(QtWidgets.QWidget):
         self.b_csv.clicked.connect(lambda: self.table.export_csv())
         self.table.itemSelectionChanged.connect(self.draw)
 
+    def invalidate(self,*_):
+        self.pair=None
+        self.sections.setEnabled(False)
+
+    def update_range(self):
+        self.invalidate()
+        fam=[q.get("family_ref") for q in self.rows[:2]]
+        lo,hi=1.,0.
+        if len(fam)==2 and all(fam):
+            lo=max(f.jacobi.min() for f in fam)
+            hi=min(f.jacobi.max() for f in fam)
+        for widget in [self.C,*self.branch_boxes,self.go_match]:
+            widget.setEnabled(bool(lo<=hi))
+        if lo>hi:
+            self.range.setText("Add two orbits from families with overlapping C." if len(fam)<2 else "No sampled overlap in Jacobi constant.")
+            for box in self.branch_boxes:
+                box.clear()
+            return
+        self.C.setRange(lo,hi)
+        self.C.setValue((lo+hi)/2)
+        self.range.setText(f"Common C interval   {lo:.10g}  —  {hi:.10g}")
+        self.branches()
+
+    def branches(self,*_):
+        self.invalidate()
+        for box,q in zip(self.branch_boxes,self.rows[:2]):
+            box.clear()
+            f=q["family_ref"]
+            for i in f.jacobi_candidates(self.C.value()):
+                box.addItem(f"#{i}  {f[i].period*f.model.tstar/86400:.4f} d",i)
+
+    def match(self):
+        self.page.run("match_families",self.show_pair,guard=self.match_key,
+                      families=[q["family_ref"] for q in self.rows[:2]],Cj=self.C.value(),
+                      seeds=[b.currentData() for b in self.branch_boxes])
+
+    def match_key(self):
+        return tuple(id(q) for q in self.rows[:2]),self.C.value(),tuple(b.currentData() for b in self.branch_boxes)
+
+    def show_pair(self,pair):
+        self.fill_pair(pair)
+        self.fill(reset=False)
+        self.pair=pair
+        self.sections.setEnabled(all(o.stability>1+1e-6 for o in pair))
+        self.state.setText(f"Matched   |ΔC| = {abs(pair[0].jacobi-pair[1].jacobi):.2e}")
+
+    def fill_pair(self,pair):
+        from ..orbit_metrics import metrics
+        for q,po in zip(self.rows,pair):
+            q.update(po=po,X=po.states(1500).x[:,:3],**metrics(po))
+
+    def connect_pair(self):
+        if self.pair is None:
+            return
+        page=self.page.win.page["ConnectionsPage"]
+        system=self.rows[0]["system_key"]
+        page.kind.setCurrentIndex(0)
+        page.system.setCurrentIndex(page.system.findData(system))
+        self.page.win.show_page(page)
+        page.run("matched_sections",page._found, pair=self.pair,system=system,
+                 realm=page.region.currentData(),max_crossings=page.crossings.value(),n=page.n_arcs.value())
+
     def add(self):
         po = self.page.orbit()
         if po is None:
@@ -263,7 +343,7 @@ class CompareTab(QtWidgets.QWidget):
             self.state.setText("This orbit is in the table already.")
             return
         name = (po.family or "periodic orbit").strip()
-        self.rows.append(dict(po=po, name=name, X=po.states(1500).x[:, :3], **metrics(po)))
+        self.rows.append(dict(po=po, family_ref=self.page.fam, system_key=self.page.system.currentText(), name=name, X=po.states(1500).x[:, :3], **metrics(po)))
         self.fill()
         self.table.selectRow(len(self.rows) - 1)
 
@@ -273,7 +353,9 @@ class CompareTab(QtWidgets.QWidget):
             del self.rows[i]
             self.fill()
 
-    def fill(self):
+    def fill(self,reset=True):
+        if reset:
+            self.update_range()
         def text(q, k):
             x = q[k]
             if k == "doubling_days":

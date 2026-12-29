@@ -199,7 +199,7 @@ def compute(model: CR3BP, C: float, kind: str = "periapsis", *, orbits: int = 90
     moon = np.hypot(x[:, 0] - 1 + model.mu, x[:, 1])
     x = x[np.isfinite(x[:, 0]) & (peri > 1.05 * r1) & (moon > 1.05 * r2)][:orbits]
     out = Map(model, float(C), kind, x)
-    out.u, out.v, _, out.ended, out.growth = follow(model, kind, x, crossings, tol=1e-10, growth=True)
+    out.u, out.v, out.times, out.ended, out.growth = follow(model, kind, x, crossings, tol=1e-10, growth=True)
     return out
 
 

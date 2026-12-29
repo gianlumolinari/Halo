@@ -1535,10 +1535,10 @@ class OrbitPlayer(QtWidgets.QWidget):
         elif k == 1:
             fam = self.family
             for f in fam[:: max(len(fam) // 14, 1)]:
-                s.line(np.asarray(f["X"])[:, :3], stability_color(f["nu"]), 1.0, 0.32)
+                s.line(np.asarray(f["X"])[:, :3], f.get("rgb") or stability_color(f["nu"]), 1.0, 0.32)
             self._line = s.line(np.asarray(fam[0]["X"])[:, :3], (255, 255, 255), 3.0)
             self._n = len(fam)
-            legend += [((90, 220, 120), "stable"), ((255, 225, 90), "weakly unstable"), ((255, 75, 80), "strongly unstable")]
+            legend += fam[0].get("scale", [((90, 220, 120), "stable"), ((255, 225, 90), "weakly unstable"), ((255, 75, 80), "strongly unstable")])
         else:
             self._clouds = []
             for a in self.flow["arcs"]:
@@ -1762,9 +1762,9 @@ class OrbitPlayer(QtWidgets.QWidget):
     def _frame_family(self, i):
         f = self.family[i]
         X = np.asarray(f["X"])
-        self._line.setData(pos=X[:, :3], color=rgba(stability_color(f["nu"])))
+        self._line.setData(pos=X[:, :3], color=rgba(f.get("rgb") or stability_color(f["nu"])))
         if self.ine._box.isVisible():
-            self._trail_i.setData(pos=self._to_inertial(np.asarray(f["T"]), X), color=rgba(stability_color(f["nu"])))
+            self._trail_i.setData(pos=self._to_inertial(np.asarray(f["T"]), X), color=rgba(f.get("rgb") or stability_color(f["nu"])))
             self._turn_other(0.0)
         self.overlay.setText(f"member {i + 1} of {self._n}\n{f['text']}")
         self.overlay.show()

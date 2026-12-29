@@ -99,6 +99,7 @@ class OrbitPage(Page):
             "Stability (sinh⁻¹ ν)",
             "Lowest altitude, secondary [km]",
             "Stability ν against lowest altitude",
+            "Planar and vertical • member order",
         ])
         self.fam_y.currentIndexChanged.connect(lambda *_: self.draw_family())
         self.pins = []
@@ -185,6 +186,15 @@ class OrbitPage(Page):
         return self.eph.result_rows() if self.tabs.shown() is self.eph else None
 
     def _tab_shown(self, *_):
+        experiment = hasattr(self,"study") and self.tabs.shown() is self.study
+        if experiment and not getattr(self,"_study_active",False):
+            self._restore_inputs = not self.controls_scroll.isHidden()
+            self.controls_scroll.hide()
+        elif not experiment and getattr(self,"_study_active",False):
+            self.controls_scroll.setVisible(self._restore_inputs)
+        self._study_active = experiment
+        if hasattr(self,"study"):
+            self.right.widget(self.right.count()-1).setVisible(not experiment and self.table.rowCount()>0)
         here = self.tabs.shown() is self.eph                    # its inputs and its own background come first there
         if self.form.indexOf(self.eph.group) != 2:
             self.form.removeWidget(self.eph.group)
@@ -370,7 +380,7 @@ class OrbitPage(Page):
         for w in f["windows"][:5]:
             q = w["member"]
             t += (f"<br>Stable in the plane for C = {w['C'][0]:.10g} to {w['C'][1]:.10g} (ΔC = {w['dC']:.1e}); middle member: "
-                  f"period {q['T_days']:,.3f} d, {q['alt2']:,.0f} km over {f['model'].primaries[1].title()}.")
+                  f"span {1000*w['width_km']:,.3f} m, period {q['T_days']:,.3f} d, {q['alt2']:,.0f} km over {f['model'].primaries[1].title()}.")
         if f["marks"]:
             t += "<br>Stability changes: " + "; ".join(f"{q['name']} at C = {q['C']:.7g}" for q in f["marks"][:8]) + "."
         self.fam_info.setText(t)
@@ -384,10 +394,25 @@ class OrbitPage(Page):
         M = f["members"]
         C = np.array([q["C"] for q in M])
         k = self.fam_y.currentIndex()
-        if k == 3:
+        p.setTitle("Family • select a member to fly it")
+        if k == 4:
+            if not f["planar"]:
+                p.setTitle("Separate planar and vertical indices require a planar family.")
+                return
+            Xax=np.arange(len(M))
+            Y=np.arcsinh([q["sym"].nu for q in M])
+            Z=np.arcsinh([q["sym"].nu_z for q in M])
+            p.setLabel("bottom","Member • green dots pass both linear stability tests")
+            p.setLabel("left","asinh index")
+            p.setTitle("Planar (blue) and vertical (orange) • |index| < 1 between dashed lines")
+            p.plot(Xax,Z,pen=pen((255,167,64),2))
+            p.plot(Xax,Y,pen=pen((97,169,255),2))
+            for y in (-1,1):
+                p.addItem(pg.InfiniteLine(np.arcsinh(y),angle=0,pen=pen((90,210,156),1,"dash")))
+        elif k == 3:
             # Ross & Roberts-Tsoukkas AAS 25-621 Fig. 8–10 style: ν vs secondary periapsis altitude [km]
             Xax = np.array([q["alt2"] for q in M])
-            Y = np.array([np.clip(q["nu"], -12.0, 12.0) for q in M])
+            Y = np.array([np.clip(q["sym"].nu if q["sym"] else q["nu"], -12.0, 12.0) for q in M])
             p.getPlotItem().setLabel("bottom", f"Secondary periapsis altitude over {f['model'].primaries[1].title()} [km]")
             p.getPlotItem().setLabel("left", "Planar stability parameter ν (clipped ±12; |ν| < 1 stable)")
             # Shaded green linearly stable strip |nu| <= 1
@@ -538,6 +563,9 @@ class CyclersPage(OrbitPage):
         for col, words in ((4, "A small push within the orbital plane: it stays small when ν is between −1 and 1, and grows when it is not"),
                            (5, "A small push out of the orbital plane: it stays small when ν is between −1 and 1, and grows when it is not")):
             self.table.horizontalHeaderItem(col).setToolTip(words)
+        from .cycler_experiment import CyclerExperiment
+        self.study = CyclerExperiment(self)
+        self.tabs.addTab(self.study, "Cycler papers")
         self.player.show_ine.setChecked(True)
         self.kind.currentIndexChanged.connect(self.kind_changed)
         self.system_changed()

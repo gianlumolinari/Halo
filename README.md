@@ -25,6 +25,14 @@ It comes in two parts, which can be used separately:
 - **The numbers can be checked.** 195 values from papers, textbooks, JPL's orbit catalogue, NASA GMAT, ESA GODOT and REBOUND are computed again and shown next to the originals.
 - **The method is on the page.** Rotation matrices, differential correction and manifolds worked out with your own numbers, equations with their sources, exercises, and five papers to work through.
 
+## Research examples on main
+
+[**Earth–Moon cycler stability**](docs/cycler_stability.md) · [Run the numerical example](examples/cycler_stability.py) · [Mission flybys and orbit families](docs/research_views.md)
+
+<img src="docs/figures/research_orbits.jpg" width="49%" alt="Earth–Moon L1 northern halo family by Jacobi constant"> <img src="docs/figures/research_window.jpg" width="49%" alt="Planar stability interval of a (2,1) cycler">
+
+These additions are available [from source](#the-application-from-source) and postdate the 0.12.0 installer.
+
 ## The application
 
 ### Download

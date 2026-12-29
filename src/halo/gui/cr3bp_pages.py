@@ -69,10 +69,13 @@ def draw_zvc(plot, m, C, xlim, ylim):
     plot.addItem(img)
 
 
-ORBIT = (255, 205, 86)                       # the selected orbit
+ORBIT = (255, 157, 72)                       # the selected orbit
 
 
-class CR3BPPage(Page):
+from .family_tools import FamilyTools, columns
+
+
+class CR3BPPage(FamilyTools, Page):
     title = "Periodic orbits"
     MORE_INPUTS = ("Family details", "Manifold details")
 
@@ -105,7 +108,7 @@ class CR3BPPage(Page):
         self.form.addWidget(_group("Family details", [("Members", self.n), self.chk_clearance]))
         self.member = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.member.valueChanged.connect(self.show_member)
-        self.Cj = _spin(3.0, 0.0, 10.0, 0.0005, 5)
+        self.Cj = _spin(3.0, 0.0, 10.0, 0.0005, 12)
         self.Cj.setEnabled(False)
         self.Cj.setToolTip("limited to the range of the computed family; the orbit is corrected at this exact energy")
         self.Cj.editingFinished.connect(self.at_jacobi)
@@ -152,6 +155,7 @@ class CR3BPPage(Page):
         self.minfo.hide()
         self.form.addWidget(_group("Selected orbit", [("Member", self.member), ("Jacobi constant", self.Cj), self.minfo,
                                                       self.forbidden, mg]))
+        self.setup_scale()
         self.form.addWidget(self.eph.group)
         self.form.addWidget(_group("Manifold details", [self.st, self.un, self.b_in, self.b_out,
                                                         ("Arcs per branch", self.narc), ("Duration", self.tmax)]))
@@ -159,20 +163,11 @@ class CR3BPPage(Page):
         self.scene = Scene3D()
         self.top = plot2d("Rotating frame, x-y (grey: forbidden region at this energy, slice z = 0)", "x [LU]", "y [LU]",
                           equal=True)
+        self.top.scene().sigMouseClicked.connect(self.pick_top)
         famw = QtWidgets.QWidget()
         fv_ = QtWidgets.QVBoxLayout(famw)
         fv_.setContentsMargins(0, 0, 0, 0)
-        fb_ = QtWidgets.QHBoxLayout()
-        self.fam_x = QtWidgets.QComboBox()
-        self.fam_x.addItems(["Jacobi constant", "continuation index"])
-        self.fam_x.currentIndexChanged.connect(lambda *_: self.draw_family())
-        fb_.addWidget(QtWidgets.QLabel("Horizontal axis"))
-        fb_.addWidget(self.fam_x)
-        fb_.addStretch(1)
-        fb_.addWidget(self.pin_btn)
-        fb_.addWidget(self.halo_n)
-        fb_.addWidget(self.halo_s)
-        fv_.addLayout(fb_)
+        self.setup_axes(fv_)
         self.famplot = plot2d("Family (click a member; colour: log10 stability index)", "Jacobi constant", "period [days]")
         fv_.addWidget(self.famplot, 1)
         self.stab = plot2d("Floquet multipliers (unit circle; values beyond |λ| = 2 drawn at the edge, labelled)",
@@ -271,7 +266,10 @@ class CR3BPPage(Page):
         m = S.cr3bp_model(self.system.currentText())
         self.fam = None
         self._po = None
+        self._raw_fam = None
         self._fam_curves = []
+        self.famplot.clear()
+        self.scale_readout.clear()
         self.Cj.setEnabled(False)
         self.tubes = []
         self.scene.begin(1.3, grid=False)
@@ -303,6 +301,7 @@ class CR3BPPage(Page):
                 dropped = len(raw_fam) - len(filtered)
                 fam = filtered
         self._dropped_impact_count = dropped
+        self._fam_sel = None
         self.fam = fam
         self.tubes = []
         Cs = np.asarray(fam.jacobi)
@@ -310,18 +309,17 @@ class CR3BPPage(Page):
         self.Cj.setRange(float(Cs.min()), float(Cs.max()))
         self.Cj.blockSignals(False)
         self.Cj.setEnabled(True)
+        self.member.blockSignals(True)
         self.member.setRange(0, len(fam) - 1)
         self.member.setValue(min(len(fam) // 3, max(0, len(fam) - 1)))
+        self.member.blockSignals(False)
         tang = [b_ for b_ in fam.bifurcations if "tangent" in b_[1] and b_[3] is not None]
         is_lyap = "lyap" in (fam.name or "").lower()
         for b_ in (self.halo_n, self.halo_s):
             b_.setEnabled(bool(tang) and is_lyap)
-        # the sweep through the family (at most 120 members, evenly spaced)
-        pick = np.unique(np.linspace(0, len(fam) - 1, min(len(fam), 120)).astype(int))
-        self._anim_members = list(pick)
-        members = [self._anim_member(fam[i]) for i in pick]
-        self._fam_curves = [q["X"][:, :3] for q in members]
-        self._fam_C = np.asarray(fam.jacobi)[pick]
+        self._samples = [self._anim_member(o) for o in fam.orbits]
+        self._data = columns(fam,self._samples)
+        members = self.arrange_family()
         self.draw_family()
         self.show_member()
         self.player.set_family(members)
@@ -332,42 +330,6 @@ class CR3BPPage(Page):
         sol, m = o.states(220), o.model
         return dict(T=sol.t, X=sol.x, nu=o.stability if o.stability > 1 + 1e-6 else 0.0,
                     text=f"C = {o.jacobi:.7f}\nperiod {o.period * m.tstar / 86400:,.3f} d\nstability {o.stability:,.4g}")
-
-    def _mark_member(self, i):
-        """The member the sweep is showing, in the family plot."""
-        if self.fam is not None and getattr(self, "_fam_sel", None) is not None and i < len(self._anim_members):
-            k = self._anim_members[i]
-            xs = self.fam.jacobi[k] if self.fam_x.currentIndex() == 0 else float(k)
-            self._fam_sel.setData([xs], [self.fam.period[k] * self.fam.model.tstar / 86400])
-
-    def draw_family(self):
-        fam = self.fam
-        if fam is None:
-            return
-        m = fam.model
-        C, P, nu = np.array(fam.jacobi), np.array(fam.period) * m.tstar / 86400, np.array(fam.stability)
-        X = C if self.fam_x.currentIndex() == 0 else np.arange(len(C), dtype=float)
-        self.famplot.clear()
-        self.famplot.addLegend()
-        self.famplot.getPlotItem().setLabel("bottom", self.fam_x.currentText())
-        cm = pg.colormap.get("plasma")
-        lnu = np.log10(np.maximum(nu, 1.0))
-        brushes = [pg.mkBrush(cm.map(v)) for v in (lnu - lnu.min()) / (np.ptp(lnu) or 1)]
-        self.famplot.plot(X, P, pen=pen((90, 100, 120), 1))
-        sp = pg.ScatterPlotItem(X, P, brush=brushes, size=8, pen=None, data=list(range(len(C))))
-        sp.sigClicked.connect(lambda _it, pts: pts and self.member.setValue(int(pts[0].data())))
-        self.famplot.addItem(sp)
-        named = set()
-        for i, kind, j, orb in fam.bifurcations:
-            label = f"{kind.split(' ')[0]} bifurcation" + ("" if orb is not None else ", position approximate")
-            xb = orb.jacobi if (orb is not None and self.fam_x.currentIndex() == 0) else X[i]
-            yb = orb.period * m.tstar / 86400 if orb is not None else P[i]
-            self.famplot.plot([xb], [yb], pen=None, symbol="d", symbolSize=14,
-                              symbolBrush=(255, 230, 90) if orb is not None else (150, 150, 150),
-                              name=None if label in named else label)
-            named.add(label)
-        self._fam_sel = self.famplot.plot([], [], pen=None, symbol="o", symbolSize=16, symbolBrush=None,
-                                          symbolPen=pen((255, 255, 255), 2))
 
     def draw_stability(self, po, D):
         p = self.stab
@@ -433,15 +395,24 @@ class CR3BPPage(Page):
             return
         C = self.Cj.value()
 
+        options = self.fam.jacobi_candidates(C)
+        seed = min(options,key=lambda i:abs(i-self.member.value()))
+        if len(options)>1:
+            labels = [f"#{i}   {self._data[i,2]:.5f} d   secondary altitude {self._data[i,5]:,.0f} km" for i in options]
+            choice,ok = QtWidgets.QInputDialog.getItem(self,"Choose branch","Nearest sampled members",labels,options.index(seed),False)
+            if not ok:
+                return
+            seed=options[labels.index(choice)]
+
         def done(po, C=C):
             self._po = po
             self.tubes = []
             Cs = np.asarray(self.fam.jacobi)
             self.member.blockSignals(True)
-            self.member.setValue(int(np.argmin(abs(Cs - C))))
+            self.member.setValue(seed)
             self.member.blockSignals(False)
             self.show_orbit()
-        self.run("orbit_at_jacobi", done, guard=lambda: (self.family_key(), id(self.fam)), fam=self.fam, Cj=C)
+        self.run("orbit_at_jacobi", done, guard=lambda: (self.family_key(), id(self.fam)), fam=self.fam, Cj=C, seed_index=seed)
 
     def show_orbit(self):
         po = self._po
@@ -478,10 +449,7 @@ class CR3BPPage(Page):
         self.mg_btn.setEnabled(D["unstable"])
         self.mg_btn.setToolTip("" if D["unstable"] else "this orbit is not unstable: no hyperbolic manifolds")
         self.draw_stability(po, D)
-        if getattr(self, "_fam_sel", None) is not None and self.fam is not None:
-            i = self.member.value()
-            xs = self.fam.jacobi[i] if self.fam_x.currentIndex() == 0 else float(i)
-            self._fam_sel.setData([xs], [self.fam.period[i] * m.tstar / 86400])
+        self.mark_index(self.member.value())
         ext = max(np.abs(X[:, :3] - [1 - m.mu, 0, 0]).max() * 2, 0.3)
         self.draw(po, X, ext)
         sol = po.states(1200)
@@ -545,15 +513,11 @@ class CR3BPPage(Page):
         draw_system(self.scene, self.top, m, span, curves=[X[:, :3]])
         legend = [(ORBIT, f"{po.family or 'periodic'} orbit, C = {po.jacobi:.4f}")]
         if family:
-            # colour: Jacobi constant, in eight steps from dark blue to light blue
-            lo, hi = float(np.min(self._fam_C)), float(np.max(self._fam_C))
-            step = np.minimum(((self._fam_C - lo) / ((hi - lo) or 1.0) * 8).astype(int), 7)
-            shade = [tuple(int(a + (b - a) * k / 7) for a, b in zip((42, 72, 150), (150, 215, 255))) for k in range(8)]
-            for k in np.unique(step):
-                group = [c for c, q in zip(family, step) if q == k]
-                self.scene.lines(group, shade[k], 1.0, 0.55)
-                polylines(self.top, group, (*shade[k], 110), 1)
-            legend += [(shade[0], f"family, lowest C = {lo:.4f}"), (shade[7], f"family, highest C = {hi:.4f}")]
+            for i,curve in zip(self._anim_members,family):
+                rgb = self._colors[i]
+                self.scene.line(curve,rgb,self.stroke.value(),self.opacity.value())
+                self.top.plot(curve[:,0],curve[:,1],pen=pen((*rgb,int(self.opacity.value()*255)),self.stroke.value()))
+            legend += self._scale
         for t in self.tubes:
             c = (80, 220, 120) if t["stable"] else (255, 90, 70)
             if t["branch"] < 0:
@@ -564,7 +528,8 @@ class CR3BPPage(Page):
                    f"{self._labels.get((t['stable'], t['branch']), '')}")
             if (c, lab) not in legend:
                 legend.append((c, lab))
-        self.scene.line(X[:, :3], ORBIT, 3)
+        self.scene.line(X[:, :3], (255, 238, 210), 4)
+        self.scene.line(X[:, :3], ORBIT, 2)
         self.top.plot(X[:, 0], X[:, 1], pen=pen(ORBIT, 2.5))
         if self.pinned is not None and self.pinned is not po:
             Xp = self.pinned.states(300).x

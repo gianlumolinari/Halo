@@ -61,10 +61,13 @@ class PoincarePage(Page):
         self.form.addWidget(_group("Resonant orbit", [("Resonance", self.which), self.tubes]))
         self.orbits = _ispin(90, 10, 600, 10)
         self.crossings = _ispin(300, 60, 3000, 50)
+        self.map_colour=QtWidgets.QComboBox()
+        self.map_colour.addItems(["Orbit type","Flight time","Starting orbit"])
+        self.map_colour.currentIndexChanged.connect(lambda *_: self.draw())
         self.b_map = _button("Compute the map", True)
         self.b_zoom = _button("Fill the part on the screen")
         self.b_zoom.setToolTip("Zoom in on the map first. New orbits then start inside this part only")
-        self.form.addWidget(_group("Map", [("Orbits", self.orbits), ("Points of each", self.crossings), self.b_map, self.b_zoom]))
+        self.form.addWidget(_group("Map", [("Colour by",self.map_colour), ("Orbits", self.orbits), ("Points of each", self.crossings), self.b_map, self.b_zoom]))
         self.finish()
 
         self.plot = plot2d("", *AXES["periapsis"])
@@ -202,6 +205,14 @@ class PoincarePage(Page):
         if e.button() != QtCore.Qt.LeftButton or not self.plot.sceneBoundingRect().contains(e.scenePos()):
             return
         q = self.plot.getPlotItem().getViewBox().mapSceneToView(e.scenePos())
+        r=self.map
+        if r is not None and (r["system"],r["C"],r["section"])==self.key() and len(r["u"]):
+            dx,dy=self.plot.getViewBox().viewPixelSize()
+            dist=np.hypot((r["u"]-q.x())/dx,(r["v"]-q.y())/dy)
+            if np.min(dist)<5:
+                j=np.searchsorted(r["start"],np.argmin(dist),side="right")-1
+                self.fly(r["seeds"][j])
+                return
         self.choose(q.x(), q.y())
 
     def choose(self, u, v):
@@ -253,8 +264,19 @@ class PoincarePage(Page):
         if r is not None and r["section"] == kind:
             order = np.repeat(r["regular"], np.diff(r["start"]))
             u, v = r["u"], r["v"]
-            dots(p, u[~order], v[~order], CHAOS, 2.0, 170, "chaotic orbits")
-            dots(p, u[order], v[order], ORDERED, 2.0, 230, "ordered orbits")
+            if self.map_colour.currentIndex() and len(u) and "times" in r:
+                times=self.map_colour.currentIndex()==1
+                values=r["times"]*self.model().tstar/86400 if times else np.repeat(np.arange(len(r["regular"])),np.diff(r["start"]))
+                bins=np.rint(15*(values-values.min())/(np.ptp(values) or 1)).astype(int)
+                cm=pg.colormap.get("turbo")
+                for j in np.unique(bins):
+                    color=tuple(int(i) for i in cm.map(float(j)/15)[:3])
+                    group=bins==j
+                    label=f"{values[group].mean():.2f} d" if times else f"Orbit {values[group].min()}–{values[group].max()}"
+                    dots(p,u[group],v[group],color,2.6,225,label if j in (0,5,10,15) else None)
+            else:
+                dots(p, u[~order], v[~order], CHAOS, 2.0, 170, "chaotic orbits")
+                dots(p, u[order], v[order], ORDERED, 2.0, 230, "ordered orbits")
         q = self.res
         if q is not None and (q["system"], q["C"], q["section"]) == self.key():
             for o in q["orbits"]:

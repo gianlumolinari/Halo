@@ -750,7 +750,7 @@ def endgame(moon: Moon, vinf_start: float, steps, *, altitude: float = 200.0, e_
 
 def flybys_from_spk(kernels, spacecraft: int, planet: str, t0: str, t1: str, *, moons=None,
                     alt_max: float = 50000.0, step: float = 600.0, offset: float = 86400.0,
-                    frame: str = "ECLIPJ2000") -> list[dict]:
+                    frame: str = "ECLIPJ2000", details=False) -> list[dict]:
     """Moon flybys of a spacecraft trajectory stored in SPICE kernels, with
     the patched-conic quantities of each one.
 
@@ -791,9 +791,12 @@ def flybys_from_spk(kernels, spacecraft: int, planet: str, t0: str, t1: str, *, 
             d = np.linalg.norm(np.asarray(sp.spkpos(sc, ets, frame, "NONE", mid)[0]), axis=1)
             idx = np.nonzero((d[1:-1] < d[:-2]) & (d[1:-1] <= d[2:]) & (d[1:-1] < moon.radius + 20.0 * alt_max))[0] + 1
             for i in idx:
-                res = minimize_scalar(lambda t: np.linalg.norm(rel(t, sc, mid)[:3]), bounds=(ets[i - 1], ets[i + 1]),
-                                      method="bounded", options=dict(xatol=1e-3))
-                et = float(res.x)
+                # Work in local seconds so the bounded solver's relative
+                # tolerance is not multiplied by a billion-second epoch.
+                epoch = ets[i]
+                res = minimize_scalar(lambda dt: np.linalg.norm(rel(epoch + dt, sc, mid)[:3]),
+                                      bounds=(-step, step), method="bounded", options=dict(xatol=1e-5))
+                et = float(epoch + res.x)
                 s = rel(et, sc, mid)
                 r, v = s[:3], s[3:]
                 rn, vn = np.linalg.norm(r), np.linalg.norm(v)
@@ -804,7 +807,9 @@ def flybys_from_spk(kernels, spacecraft: int, planet: str, t0: str, t1: str, *, 
                     continue
                 V = np.sqrt(V2)
                 ecc = 1.0 + rn * V2 / moon.gm
-                rh, vh = r / rn, v / vn
+                rh = r / rn
+                tangent = v - rh * np.dot(v, rh)
+                vh = tangent / np.linalg.norm(tangent)
                 c = np.sqrt(1.0 - 1.0 / ecc**2)
                 s_in, s_out = c * vh + rh / ecc, c * vh - rh / ecc     # asymptote directions
                 ms = rel(et, mid, str(pid))
@@ -833,6 +838,12 @@ def flybys_from_spk(kernels, spacecraft: int, planet: str, t0: str, t1: str, *, 
                                 period_spk=period(after[:3], after[3:]),
                                 period_before_spk=period(before[:3], before[3:]),
                                 moon_period=float(TWO_PI / (np.linalg.norm(vm) / np.linalg.norm(rm)))))
+                if details:
+                    from .mga import bplane
+                    from .encounters import elements
+                    b = bplane(V*s_in, V*s_out, moon.gm, e_n)
+                    _, rp, ra = elements(system.gm, after[:3], after[3:])
+                    out[-1].update(BT=b["BT"], BR=b["BR"], asym_in=V*s_in, asym_out=V*s_out, rp=rp, ra=ra)
         out.sort(key=lambda f: f["et"])
         return out
     finally:

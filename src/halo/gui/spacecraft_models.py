@@ -311,6 +311,17 @@ class GLSpacecraftModelItem(gl.GLGraphicsItem.GLGraphicsItem):
             GL.glMaterialfv(GL.GL_FRONT_AND_BACK, GL.GL_SPECULAR, [0.55, 0.55, 0.62, 1.0])
             GL.glMaterialf(GL.GL_FRONT_AND_BACK, GL.GL_SHININESS, 58.0)
 
+            lighting = getattr(self, "lighting", 0)
+            if lighting:
+                # Preserve UV textures and material response. Use a neutral key
+                # and a cool back light with much less fill for the sunlit view.
+                GL.glLightModelfv(GL.GL_LIGHT_MODEL_AMBIENT, [0.035,0.04,0.055,1.])
+                GL.glLightfv(GL.GL_LIGHT0, GL.GL_POSITION, [1.,-0.35,0.42 if lighting==1 else -0.9,0.])
+                GL.glLightfv(GL.GL_LIGHT0, GL.GL_DIFFUSE, [1.,0.96,0.89,1.])
+                GL.glLightfv(GL.GL_LIGHT0, GL.GL_AMBIENT, [0.045,0.05,0.065,1.])
+                GL.glLightfv(GL.GL_LIGHT1, GL.GL_DIFFUSE, [0.09,0.12,0.18,1.])
+                GL.glLightfv(GL.GL_LIGHT2, GL.GL_POSITION, [-0.5,0.8,-0.7,0.])
+                GL.glLightfv(GL.GL_LIGHT2, GL.GL_DIFFUSE, [0.28,0.46,0.72,1.] if lighting==2 else [0.04,0.05,0.07,1.])
             GL.glPushMatrix()
             GL.glTranslatef(float(self.pos[0]), float(self.pos[1]), float(self.pos[2]))
             if self.dcm is not None:

@@ -243,6 +243,9 @@ class MissionsPage(Page):
         self.b_atlas.clicked.connect(self.atlas)
         self.form.addWidget(self.search)
         self.form.addWidget(self.list, 100)
+        self.inspect = _button("Analyse moon flybys", primary=True)
+        self.inspect.clicked.connect(self.analyse)
+        self.form.addWidget(self.inspect)
         self.form.addWidget(self.b_design)
         self.form.addWidget(self.b_atlas)
         self.b_model = _button("Get ESA's detailed model")
@@ -262,7 +265,25 @@ class MissionsPage(Page):
         self.phases.currentIndexChanged.connect(self._phase_changed)
         top.addWidget(self.head, 1)
         top.addWidget(self.phases)
+        self.studio = QtWidgets.QWidget()
+        studio = QtWidgets.QHBoxLayout(self.studio)
+        studio.setContentsMargins(0,0,0,0)
+        self.spin = QtWidgets.QCheckBox("Rotate")
+        self.spin.setChecked(True)
+        self.focus = _button("Spacecraft")
+        self.focus.setCheckable(True)
+        self.focus.toggled.connect(self.focus_model)
+        self.light = QtWidgets.QComboBox()
+        self.light.addItems(["Studio","Sunlight","Rim light"])
+        self.light.currentIndexChanged.connect(self.illuminate)
+        reset = _button("Reset view")
+        reset.clicked.connect(self._show_model)
+        photo = _button("Save PNG…")
+        photo.clicked.connect(self.capture)
+        for w in (self.focus,self.spin,self.light,reset,photo):
+            studio.addWidget(w)
         v.addLayout(top)
+        v.addWidget(self.studio,0,QtCore.Qt.AlignRight)
         self.text = QtWidgets.QLabel()
         self.text.setWordWrap(True)
         v.addWidget(self.text)
@@ -365,7 +386,10 @@ class MissionsPage(Page):
     def show_mission(self, key, body=None):
         if key not in SPACECRAFT:
             raise KeyError(key)
+        self.focus.setChecked(False)
         self._key = key
+        from ..encounters import MISSIONS
+        self.inspect.setVisible(key in MISSIONS)
         for i in range(self.list.count()):
             if self.list.item(i).data(QtCore.Qt.UserRole) == key and self.list.currentRow() != i:
                 self.list.blockSignals(True)
@@ -385,6 +409,7 @@ class MissionsPage(Page):
 
         self._offer_model()
         self.traj.setVisible(self.bundle is not None)
+        self.studio.setVisible(bool(src))
         self.scene.setVisible(bool(src))
         self.craft.setVisible(bool(src) or MODEL_OF.get(key, key) in _specs())
         self.phases.blockSignals(True)
@@ -401,6 +426,28 @@ class MissionsPage(Page):
             self._phase_changed()
         if src:
             self._show_model()
+
+    def analyse(self):
+        page = self.win.page["MoonToursPage"]
+        row = self.events.currentRow() if self.phase.central_body in ("saturn", "jupiter") else -1
+        page.encounters.load_mission(self._key, row if row>=0 else None)
+        self.win.show_page(page)
+        page.tabs.setCurrentWidget(page.encounters)
+
+    def focus_model(self,on):
+        self.traj.setVisible(not on and self.bundle is not None)
+        self.specs_box.setVisible(not on)
+        self.focus.setText("Show trajectory" if on else "Spacecraft")
+
+    def capture(self):
+        path,_ = QtWidgets.QFileDialog.getSaveFileName(self,"Save spacecraft",self._key+".png","PNG (*.png)")
+        if path and not self.scene.grabFramebuffer().save(path,"PNG"):
+            self.note("Could not save the image.")
+
+    def illuminate(self,*_):
+        if self._model is not None:
+            self._model.lighting = self.light.currentIndex()
+            self._model.update()
 
     def _label_buttons(self, key):
         from .. import route
@@ -584,8 +631,9 @@ class MissionsPage(Page):
         self.scene.setCameraPosition(distance=dist, elevation=elev, azimuth=az)
         self._model = GLSpacecraftModelItem(k, spin_deg=self._spin)
         self.scene.addItem(self._model)
+        self.illuminate()
 
     def _turn(self):
-        if self._model is not None and self.scene.isVisible():
+        if self._model is not None and self.scene.isVisible() and self.spin.isChecked():
             self._spin = (self._spin + 0.5) % 360.0
             self._model.set_pose(spin_deg=self._spin)

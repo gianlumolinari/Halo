@@ -191,7 +191,7 @@ Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ 
 
 Page: Cyclers. Source: Ross and Roberts-Tsoukkas, Stable Low-Energy Prograde Earth–Moon Cycler Orbits, AAS 25-621 (2025), Table 3.
 
-Period and Jacobi constant of the orbit with stability index zero in each class. Halo finds the orbit from that condition; the printed values are not used in the search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.
+Period and Jacobi constant of the orbit with stability index zero in each class. Halo re-evaluates stored initial states and half-periods. This check does not run a new family search. The unit of time makes the sidereal month equal to 2π. The widths of the stable windows are not compared here.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |

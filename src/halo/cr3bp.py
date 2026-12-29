@@ -275,10 +275,23 @@ class OrbitFamily:
             out.append(np.real(nu[:2]) if nu.size >= 2 else np.r_[np.real(nu), np.nan])
         return np.array(out)
 
-    def at_jacobi(self, C: float, sym: str | None = None) -> PeriodicOrbit:
+    def jacobi_candidates(self, C):
+        """One local seed per bracket, merging duplicate samples at a turning point."""
+        cs = self.jacobi
+        out = []
+        for j in range(len(cs)-1):
+            if min(cs[j:j+2]) <= C <= max(cs[j:j+2]):
+                i = j + int(abs(cs[j+1]-C) < abs(cs[j]-C))
+                if i in out and cs[i] != C:
+                    i = j+1
+                if i not in out:
+                    out.append(i)
+        return out or [int(np.argmin(abs(cs-C)))]
+
+    def at_jacobi(self, C: float, sym: str | None = None, *, seed_index=None) -> PeriodicOrbit:
         """Member at Jacobi constant C, re-corrected at fixed energy."""
         Cs = self.jacobi
-        i = int(np.argmin(np.abs(Cs - C)))
+        i = int(np.argmin(np.abs(Cs - C))) if seed_index is None else seed_index
         o = self.orbits[i]
         if (sym or o.symmetry) == "none":
             return correct_at_jacobi(self.model, o.x0, o.period, C, family=self.name)

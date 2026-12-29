@@ -111,6 +111,23 @@ class MoonToursPage(Page):
         self.moon2.setCurrentText("Europa")
         self._method_changed()
         self.result = None
+        from .encounter_tab import EncounterTab
+        self.encounters = EncounterTab(self)
+        self.tabs.addTab(self.encounters, "Mission flybys")
+        self.tabs.currentChanged.connect(self._switch_view)
+
+    def _switch_view(self, *_):
+        if not hasattr(self, "encounters"):
+            return
+        selected = self.tabs.shown() is self.encounters
+        if selected and not getattr(self, "_inspecting", False):
+            self._restore_panel = not self.controls_scroll.isHidden()
+            self.controls_scroll.hide()
+        elif not selected and getattr(self, "_inspecting", False):
+            self.controls_scroll.setVisible(self._restore_panel)
+        self._inspecting = selected
+        self.right.widget(self.right.count()-1).setVisible(not selected and self.table.rowCount()>0)
+        self.stage._soon.start()
 
     def open_target(self, r):
         """A moon chosen in the atlas (halo.route): resonance hopping at that moon."""

@@ -1287,9 +1287,39 @@ SECTION_CHARTS = {0: ["(y, ẏ)", "(y, z)", "(ẏ, ż)", "(z, ż)"], 1: ["(x, �
                   4: ["(longitude, radius)", "(radius, speed)"]}
 
 
-def orbit_at_jacobi(fam, Cj, progress=print):
+def orbit_at_jacobi(fam, Cj, progress=print, seed_index=None):
     """Family member corrected at the exact Jacobi constant (worker job)."""
-    return fam.at_jacobi(Cj)
+    po = fam.at_jacobi(Cj, seed_index=seed_index)
+    if abs(po.jacobi-Cj)>1e-9:
+        raise ValueError("Correction missed the requested Jacobi constant.")
+    if seed_index is not None:
+        def distance(i):
+            return np.linalg.norm(np.r_[fam[i].x0-po.x0, (fam[i].period-po.period)/po.period])
+        if any(distance(i)+1e-9 < distance(seed_index)*.5 for i in fam.jacobi_candidates(Cj)):
+            raise ValueError("Correction converged closer to another branch. Refine the family first.")
+    return po
+
+
+def match_families(families, Cj, seeds, progress=print):
+    """Correct a particular pair at fixed C. The same primary names alone do not determine units."""
+    a,b = families
+    if (a.model.mu,a.model.lstar,a.model.tstar,a.model.primaries)!=(b.model.mu,b.model.lstar,b.model.tstar,b.model.primaries):
+        raise ValueError("Choose two families with identical masses and units.")
+    pair=[]
+    for fam,seed in zip(families,seeds):
+        if not fam.jacobi.min()-1e-12 <= Cj <= fam.jacobi.max()+1e-12:
+            raise ValueError("Target C is outside the sampled overlap.")
+        progress(f"Correcting {fam.name} at C = {Cj:.12f}")
+        pair.append(orbit_at_jacobi(fam,Cj,seed_index=seed))
+    return pair
+
+
+def matched_sections(pair,system,realm="secondary",max_crossings=2,n=160,progress=print):
+    from . import manifold_links as ML
+    a,b=pair
+    progress("Tracing matched manifolds to the section")
+    res=ML.connect(a,b,realm=realm,max_crossings=max_crossings,n=n)
+    return dict(res=res,po_a=a,po_b=b,scan=None,names=(a.family,b.family),system=system)
 
 
 # ------------------------------------------------- target ephemeris: screening vs Horizons
@@ -1886,7 +1916,7 @@ def poincare_map_job(system="earth-moon", C=3.15, section="periapsis", orbits=90
     progress(f"{orbits} orbits, {crossings} crossings each")
     m = P.compute(cr3bp_model(system), C, section, orbits=orbits, crossings=crossings, box=box)
     return dict(system=system, C=float(C), section=section, seeds=m.seeds, u=np.concatenate(m.u or [np.zeros(0)]), v=np.concatenate(m.v or [np.zeros(0)]),
-                start=np.cumsum([0] + [len(q) for q in m.u]), regular=m.regular, ended=m.ended, growth=m.growth)
+                times=np.concatenate(m.times or [np.zeros(0)]), start=np.cumsum([0] + [len(q) for q in m.u]), regular=m.regular, ended=m.ended, growth=m.growth)
 
 
 def resonant_orbits_job(system="earth-moon", C=3.15, section="periapsis", p=3, q=1, tubes=True, progress=print):
@@ -1901,3 +1931,37 @@ def resonant_orbits_job(system="earth-moon", C=3.15, section="periapsis", p=3, q
             r["manifold"] = np.column_stack(P.manifold(o, section))
         rows.append(r)
     return dict(system=system, C=float(C), section=section, p=p, q=q, orbits=rows)
+
+
+def cycler_experiment(action,index=1,target=.01215,n=20,span=1e-5,progress=print,cancel=_noop):
+    """Numerical experiments for Ross and Roberts-Tsoukkas (2026) and AAS 25-621."""
+    from . import cycler_study as lab
+    from . import discovery as D
+    if action=="returns":
+        return lab.islands(index,span,progress,cancel)
+    if action=="track":
+        return lab.track(index,target,n,progress,cancel)
+    if action=="window":
+        model=lab.CR3BP(**D.ROSS_MODEL)
+        found=[]
+        for seed in D.find_cyclers(model,C=[3.129389531092325-2e-4],n=4000,klass=(2,1),progress=progress,cancel=cancel):
+            if cancel():
+                raise Cancelled()
+            for w in D.follow(seed,n=150,progress=progress,cancel=cancel).windows:
+                if abs(w["mid"].C-3.129389531088256)<1e-8:
+                    found.append(w)
+                    break
+            if found:
+                break
+        if not found:
+            raise ValueError("No local (2,1) stability interval found near the Table 3 energy.")
+        w = found[0]
+        points = [w["lo"],w["hi"],w["mid"]]
+        for level in (-.8,-.6,-.4,-.2,.2,.4,.6,.8):
+            if cancel():
+                raise Cancelled()
+            q = D._between(D.system_data(model), w["lo"], w["hi"], lambda o: o.nu-level)
+            if q is not None and abs(q.nu-level)<1e-4:
+                points.append(q)
+        return dict(w, samples=sorted(points,key=lambda o:o.x1))
+    raise ValueError(action)
