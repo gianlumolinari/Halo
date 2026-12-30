@@ -84,9 +84,12 @@ def test_the_distance_follows_the_formula(built):
     """Far from the start and before it leaves, the largest distance stays near eps lambda^(t/T)."""
     o = built["orbit"]
     T = o.period * o.model.tstar / 86400.0
-    t, a = built["times_days"], np.nanmax(built["away_km"], axis=0)
+    t = built["times_days"]
     k = (t > 0.1 * built["days_to_leave"]) & (t < 0.9 * built["days_to_leave"])
-    ratio = a[k] / (built["eps_km"] * abs(built["multiplier"]) ** (t[k] / T))
+    # Some columns after the escape have no samples. Only reduce the tested interval.
+    distances = built["away_km"][:, k]
+    assert k.any() and np.isfinite(distances).any(axis=0).all()
+    ratio = np.nanmax(distances, axis=0) / (built["eps_km"] * abs(built["multiplier"]) ** (t[k] / T))
     assert np.all((ratio > 0.3) & (ratio < 4.0))
 
 

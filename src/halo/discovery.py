@@ -4,7 +4,7 @@ The search uses only the mass parameter and the sizes of the two bodies, so
 it runs unchanged in every system (Earth-Moon, Sun-planet, planet-moon).
 
     m = CR3BP.system("jupiter-europa")
-    found = find_cyclers(m, class_=(1, 1))        # (k1, k2)-cyclers
+    found = find_cyclers(m, klass=(1, 1))        # (k1, k2)-cyclers
     found = discover(m, C=3.002)                  # every symmetric orbit of the scan
     fam = follow(found[0])                        # continuation in both directions
     spatial = vertical_branches(fam)              # 3D families off the planar one
@@ -396,7 +396,7 @@ ROSS_AAS_25_621_BENCHMARKS: dict[tuple[int, int], dict] = {
 
 
 def ross_benchmark(klass: tuple[int, int] = (3, 1)) -> SymOrbit:
-    """The stable (nu = 0) cycler of one class of AAS 25-621, Table 3, in the
+    """A locally continued planar-stable example (nu near zero) in the
     paper's own constants."""
     kl = (int(klass[0]), int(klass[1]))
     if kl not in ROSS_AAS_25_621_BENCHMARKS:

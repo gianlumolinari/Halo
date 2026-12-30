@@ -216,7 +216,7 @@ THEORY: dict[str, Theory] = {
              r"\Delta X=-DF^{+}F\,,\qquad\dot{\Phi}=A(t)\,\Phi"),
             (r"Pseudo-arclength continuation along the tangent $\hat{t}$ of the family",
              r"(X-X_k)\cdot\hat{t}=\Delta s"),
-            (r"Stability index from the eigenvalues $\lambda$ of the monodromy matrix $\Phi(T,0)$; stable if $\nu\leq1$",
+            (r"Stability index from the eigenvalues $\lambda$ of the monodromy matrix $\Phi(T,0)$. Check every nontrivial multiplier, especially at repeated roots",
              r"\nu=\frac{1}{2}\left|\lambda+\frac{1}{\lambda}\right|"),
             (r"Quasi-periodic orbits: a curve $\mathbf{u}(\theta)$ that the flight over the time $T$ turns into itself",
              r"\varphi_T(\mathbf{u}(\theta))=\mathbf{u}(\theta+\rho)"),
@@ -392,8 +392,7 @@ THEORY: dict[str, Theory] = {
     ),
     "CyclersPage": Theory(
         diagram="cr3bp",
-        what="Periodic orbits that go round the larger body $k_1$ times and the smaller body $k_2$ times, again and again, "
-             "without burns.",
+        what=r"For the $(k_1,k_2)$ cyclers, count downward crossings beyond the primary and upward crossings beyond the secondary over one period.",
         equations=_CR3BP + (
             (r"Symmetric search: the start $(x_0,0,0,\dot{y}_0)$ has the given $C$, and at a later crossing of $y=0$",
              r"\dot{x}=0"),
@@ -404,9 +403,9 @@ THEORY: dict[str, Theory] = {
             (r"The eigenvalues come in pairs $\lambda,1/\lambda$. Two of the four in the plane are always 1 (along the orbit and along the family), so one "
              r"pair is left in each part",
              r"\nu=\frac{1}{2}\left(\lambda+\frac{1}{\lambda}\right)\,,\quad\nu_{\mathrm{plane}}=\frac{\mathrm{tr}\,M_{\mathrm{plane}}-2}{2}\,,\quad\nu_{\mathrm{vertical}}=\frac{\mathrm{tr}\,M_z}{2}"),
-            (r"If $|\nu|\leq1$, then $\lambda$ is on the unit circle: the push only goes round, by an angle $\alpha$ in each period. "
-             r"If $|\nu|>1$, it grows by $|\lambda|$ in each period, and the orbit has stable and unstable manifolds",
-             r"\nu=\cos\alpha\quad(|\nu|\leq1)\,,\qquad|\lambda|=|\nu|+\sqrt{\nu^2-1}\quad(|\nu|>1)"),
+            (r"For a real index, $|\nu|<1$ gives a conjugate pair of unit-modulus multipliers. At $|\nu|=1$ the pair is repeated and needs further analysis. "
+             r"If $|\nu|>1$, perturbations along the expanding eigenvector grow by the factor below per period.",
+             r"\nu=\cos\alpha\quad(|\nu|<1)\,,\qquad |\lambda_{\max}|=|\nu|+\sqrt{\nu^2-1}\quad(|\nu|>1)"),
         ),
         steps=("Choose the system and the largest $k_1$ and $k_2$, then search.",
                "Click an orbit in the table to fly it.",

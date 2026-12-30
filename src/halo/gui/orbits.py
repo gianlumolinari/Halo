@@ -455,7 +455,7 @@ class OrbitPage(Page):
 
 # =================================================================== cyclers
 ROSS_QUICK_PRESETS = [
-    ("Earth–Moon: five stable cyclers (Ross, AAS 25-621)", "ross_all"),
+    ("Earth–Moon: five planar-stable examples (AAS 25-621)", "ross_all"),
     ("Earth–Moon: (3,1) cycler (Ross, AAS 25-621)", "ross_31"),
     ("Earth–Moon: (3,3) cycler (Ross, AAS 25-621)", "ross_33"),
     ("Earth–Moon: (2,1) cycler (Ross, AAS 25-621)", "ross_21"),
@@ -480,8 +480,8 @@ class CyclersPage(OrbitPage):
              "jpl": "Resonant families of the JPL three-body periodic orbit catalogue."}
     SORTS = [("most stable first", "stability"), ("closest to the secondary first", "closest"), ("shortest first", "period")]
 
-    EPH_TEXT = (OrbitPage.EPH_TEXT + " Fewer start dates work when the orbit passes low over the Moon and when more periods are asked for: "
-                "of the five stable cyclers of Ross and Roberts-Tsoukkas, only those that stay above 20,000 km regularly last three periods.")
+    EPH_TEXT = (OrbitPage.EPH_TEXT + " A converged ephemeris arc depends on the start date and duration. "
+                "Planar stability in the circular model does not imply long-term stability in the ephemeris model.")
 
     def __init__(self, win):
         super().__init__(win)
@@ -602,7 +602,7 @@ class CyclersPage(OrbitPage):
             self.k1.setValue(max(c[0] for c in classes))
             self.k2.setValue(max(c[1] for c in classes))
             self.exact_klass.setChecked(len(classes) == 1)
-            self.clear("Loading AAS 25-621 Table 3 stable cyclers…")
+            self.clear("Loading planar-stable examples for the classes in AAS 25-621…")
             self.run("ross_benchmarks_job", self._computed, classes=classes)
         elif key.startswith("k1k2:"):
             _, sys_name, k1s, k2s = key.split(":")

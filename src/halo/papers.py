@@ -66,7 +66,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             "tubes have an inside and an outside. A comet inside the tube goes through the neck; a comet outside turns back.",
             "The unstable tube of the L1 orbit and the stable tube of the L2 orbit can meet near Jupiter. A point that lies on both belongs to a "
             "trajectory that leaves the L1 orbit and approaches the L2 orbit: a heteroclinic connection. The paper computes such connections and "
-            "proves that close to them there are comets that visit the inside, Jupiter and the outside in any order one may choose.",
+            "shows how trajectories near the connections can follow admissible sequences of visits to the three regions.",
         ),
         equations=(
             Eq("", "Effective potential (in the text under Eq. 2.3)",
@@ -112,14 +112,14 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         question="Can a spacecraft go round the Earth, then round the Moon, and come back again and again without thrust, in the direction in which the Moon "
                  "moves, and on an orbit that is stable?",
         background=(
-            "A cycler repeats the way between two bodies. The authors know of no earlier Earth–Moon cyclers that need no thrust, go round both bodies in the "
-            "prograde sense, and are stable. Their orbits are periodic solutions of the planar three-body problem. In the turning frame an orbit closes after $k_1$ "
-            "crossings of a section beyond the Earth and $k_2$ crossings of a section beyond the Moon; it is called a $(k_1,k_2)$-cycler.",
-            "The search starts from the tubes of the L1 Lyapunov orbit. A trajectory must be inside the tube to pass from the Earth to the Moon, so a cycler "
-            "must start in the region where the tube that comes from the Moon and the tube that leads to the Moon overlap. This overlap exists only below a "
-            "certain Jacobi constant, which gives an upper bound for each class.",
-            "Earlier theory had shown that there are periodic orbits close to the connections between the tubes, all of them unstable. Following each family "
-            "away from there, the paper finds short intervals where the orbits are stable. The width of the interval, measured by the closest distance to the Moon, is about 0.1 km for (1, 1) and about 2,000 km for (3, 3).",
+            "In the rotating frame, a ballistic cycler returns to its initial position and velocity without thrust. "
+            "The authors classify these planar periodic orbits using two directed sections.",
+            r"During one period, count $k_1$ downward crossings of $y=0$ beyond Earth ($x< -\mu$) and $k_2$ upward crossings beyond the Moon "
+            r"($x>1-\mu$). These are the sections $U_1^-$ and $U_2^+$ of Definition 1.",
+            "The authors use intersections of the stable and unstable manifold tubes of the L1 Lyapunov orbit to constrain the search. "
+            "Overlap on both sides is necessary for a symmetric cycler. They correct candidate orbits and continue each family to find intervals of planar linear stability.",
+            r"Table 3 describes the largest planar stable interval found in each family. Its width $\Delta p_m$ is the range of perilune distances across that interval. "
+            "The width of a surrounding invariant torus is a separate measure. The Cyclers page also tests vertical stability. It uses a lunar radius of 1,737.4 km for altitude, while the paper uses 1,740 km. Subtracting a constant radius leaves the width unchanged.",
         ),
         equations=(
             Eq("1", "Equations of motion",
@@ -134,20 +134,20 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
                r"$\Phi(T,T/2)=G\,\Phi(T/2,0)^{-1}\,G\,,\qquad G=\mathrm{diag}(1,{-}1,{-}1,1)$"),
             Eq("15", r"Stability parameter; the orbit is stable when $|\nu|<1$", r"$\nu=\frac{1}{2}\left(\lambda+\frac{1}{\lambda}\right)$"),
         ),
-        symbols=_CR3BP_SYMBOLS[1:] + (
+        symbols=_CR3BP_SYMBOLS + (
             ("$C$", r"without the constant $\mu(1-\mu)$, as in Halo"),
             (r"$T,\ t_1$", "period, and half of it"),
             (r"$\Phi$", "state transition matrix: how a small change of the start changes the state later"),
             (r"$\lambda,\ 1/\lambda$", r"the two eigenvalues of $\Phi(T,0)$ that are not 1"),
         ),
         steps=(
-            r"Take the paper's constants: $\mu=0.012150584270572$, a distance of 384,400 km and a period of 27.321661 days.",
-            r"Choose $C$ below the bound of Eq. 8 and scan starts on the $x$-axis inside the overlap of the tubes, with $\dot{x}=0$ and $\dot{y}$ from Eq. 3.",
-            "Keep the starts that meet the $x$-axis near the Moon at a right angle (Eq. 11) and correct them with Newton's method.",
-            r"Compute $\nu$ (Eqs. 14 and 15) and follow the family in small steps of the start and of $C$.",
-            "Plot the periodic trajectories in the rotating frame.",
+            r"Use the paper's mass ratio $\mu=0.012150584270572$, distance unit 384,400 km and sidereal month 27.321661 days.",
+            "Halo loads three previously computed symmetric initial states and half-periods. The paper describes the tube search and continuation in Eqs. 8–16.",
+            r"Propagate to half a period, check $y$ and $\dot{x}$ and count directed crossings using symmetry.",
+            r"Construct the monodromy matrix using Eq. 14. Evaluate the nontrivial planar pair with Eq. 15 and check $|\nu|<1$.",
+            "Plot one period of each orbit. Open Cyclers to explore continuation from the (3,1) example.",
         ),
-        figure="The stable (1,1), (2,1) and (3,1) cyclers in the turning frame, as in Fig. 1 of the paper.",
+        figure="The three classes in Fig. 1 overlaid in rotating coordinates. The Code button exports the (3,1) orbit. Halo plots representative orbits without the daily ticks or lunar inset. This example does not reconstruct all the stability intervals in Table 3.",
         further=(r"Open the page and use “Continue family” for the (3,1) orbit: between which closest distances to the Moon is $|\nu|<1$?",
                  "The period of the (1,1) orbit is 44.75 days. Compare it with 3/2 of the synodic month (29.53 days). What does this mean for the lighting?"),
         checks=(),
@@ -161,7 +161,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Endgame problem part 1: V-infinity-leveraging technique and the leveraging graph",
         where="J. Guidance, Control, and Dynamics 33(2), 463–475 (2010)",
         url="https://doi.org/10.2514/1.44258",
-        question="A spacecraft has to go from an orbit about one moon to an orbit about another. How much propellant does this need at least, if small burns "
+        question="A spacecraft has to go from an orbit about one moon to an orbit about another. What is the minimum total velocity change if small burns "
                  "far from the moon are combined with flybys?",
         background=(
             r"A flyby turns the velocity relative to a moon, $V_\infty$, but does not change its size. To arrive at a moon slowly, $V_\infty$ must become smaller. A small burn at "
@@ -169,8 +169,8 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             r"$V_\infty$ leveraging, and the last part of a moon tour, where it is used, is called the endgame.",
             "The paper uses the simplest model: the moon moves on a circle, and its gravity acts only during the flyby, which takes no time. All speeds are divided by the speed of the moon. One "
             r"function, $\Gamma$, then describes the gain of the burn for every moon and planet.",
-            r"The smaller the steps, the less they cost. In the limit of many small steps the cost is an integral over $\Gamma$: the theoretical minimum. A single burn "
-            r"without flybys, a Hohmann transfer, gives the maximum. Below a certain $V_\infty$, leveraging costs more than burning close to the moon, so the "
+            r"The smaller the steps, the less they cost. In the limit of many small steps the cost is an integral over $\Gamma$: the theoretical minimum. The direct Hohmann transfer "
+            r"provides the upper cost reference for this comparison. Below a certain $V_\infty$, leveraging costs more than burning close to the moon, so the "
             "last part is done by the orbit insertion.",
         ),
         equations=(
@@ -226,7 +226,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             "near-rectilinear halo orbits.",
             r"The stability follows from the state transition matrix over one period. Two of its six eigenvalues are 1. The others come in two pairs $\lambda,\ 1/\lambda$, "
             r"and each pair gives one index $\nu$. The near-rectilinear part lies between the first and the third change of stability along the family.",
-            "Eclipses by the Earth and by the Moon can be avoided if the orbit repeats together with the position of the Sun. This happens when the period fits a whole number of times into a "
+            "A suitable starting epoch and a synodic resonance can help avoid Earth and Moon eclipses. In a synodic resonance, a whole number of orbits takes a "
             "whole number of synodic months (29.5 days). The orbit with nine turns in two months, 9:2, is the one chosen for the Gateway; the paper also studies the one with four turns in one "
             "month, 4:1.",
         ),
@@ -374,9 +374,9 @@ def _ross(progress):
         lines.append(_line(x[:, 0], x[:, 1], f"({k[0]},{k[1]}), {o.period_days:.2f} days", i, 1.5))
         best = o
     mu = best.model.mu
-    return [_plot("Stable prograde cyclers, turning frame", "x", "y", lines,
+    return [_plot("Planar-stable prograde cyclers, rotating frame", "x", "y", lines,
                   [_points(-mu, 0, "Earth", "earth", "o", 12), _points(1 - mu, 0, "Moon", "moon", "o", 7)], equal=True)
-            ], dict(orbit=dict(model=best.model, x0=best.state, period=best.period, title="The stable (3,1) cycler of Ross and Roberts-Tsoukkas"))
+            ], dict(orbit=dict(model=best.model, x0=best.state, period=best.period, title="A planar-stable (3,1) cycler in the model of Ross and Roberts-Tsoukkas"))
 
 
 def _campagnola(progress):

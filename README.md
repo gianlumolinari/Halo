@@ -16,9 +16,9 @@
 
 ## Overview
 
-**Halo** is an open-source astrodynamics environment aimed at **undergraduate students, graduate students, educators, and researchers** working in celestial mechanics, three-body dynamics, and preliminary spacecraft mission design. Conventional mission-design packages primarily address either patched-conic Keplerian transfers or high-fidelity operational targeting. Halo bridges analytical dynamical systems theory and numerical mission analysis across two-body, circular and elliptic restricted three-body (CR3BP/ER3BP), bicircular four-body (BCR4BP), and full JPL DE440 ephemeris models.
+**Halo** helps students and researchers explore spacecraft trajectories. Start with a periodic orbit, follow a manifold to a Poincaré section and compare the resulting transfer with a trajectory propagated using JPL ephemerides. Models include two-body motion, the circular and elliptic restricted three-body problems and the bicircular four-body problem.
 
-Each module pairs interactive three-dimensional visualisation with an explicit derivation of the governing equations, quantitative comparisons against published benchmarks, and standalone script generation for **Python**, **MATLAB**, and **NASA GMAT**. All core propagators, state-transition-matrix integrators, and parallel parameter searches are implemented in compiled Fortran 90/95 with OpenMP support and are exposed through a headless Python library (`halo`) alongside the cross-platform desktop application (`halo-gui`).
+The desktop application combines interactive plots, equations and worked examples. On supported pages, copy Python or MATLAB code to reproduce a calculation or export a GMAT script. The Python library calls compiled Fortran routines for propagation and variational equations. Some searches use OpenMP when available.
 
 ---
 
@@ -26,7 +26,7 @@ Each module pairs interactive three-dimensional visualisation with an explicit d
 
 ### 1. Solar System Atlas and Flown-Mission Archive
 
-Halo provides an interactive physical and orbital catalogue of the Solar System—covering planets, major moons, dwarf planets, asteroids, and comets—together with a reconstructed archive of **46 flown and planned spacecraft missions** driven directly by official NAIF, JPL Horizons, and ESA SPICE ephemerides. Planetary globes use NASA/JPL global mosaics (including Earth cloud layers and backlit Saturn rings), small bodies render spacecraft-derived three-dimensional shape models (such as 101955 Bennu from NASA OSIRIS-REx, 67P/Churyumov–Gerasimenko from ESA Rosetta, 162173 Ryugu, and 4 Vesta), and the mission archive pairs reconstructed trajectories with **43 detailed three-dimensional spacecraft models** from NASA 3D Resources and ESA. External trajectories (CCSDS OEM, GMAT reports, or CSV) can also be imported to transform reference frames, identify impulsive manoeuvres, and quantify propagation residuals against Halo's dynamical models.
+Explore planets, moons and small bodies, then inspect flown and planned missions using SPICE trajectories and JPL Horizons data. The atlas includes textured globes and shape models. Selected missions include detailed spacecraft meshes. Import external trajectories to compare frames, identify impulsive manoeuvres and measure propagation residuals.
 
 <p align="center">
   <img src="docs/figures/page_atlas.jpg" width="49%" alt="Solar System atlas: Saturn with NASA/JPL Cassini global mosaic and backlit ring texture">
@@ -43,7 +43,7 @@ Halo provides an interactive physical and orbital catalogue of the Solar System�
 
 ### 2. Multi-Body Dynamics, Periodic Orbits, and Invariant Manifolds
 
-Halo implements core dynamical systems methods across **14 three-body systems** (Earth–Moon, Sun–Earth, Sun–Jupiter, Saturn–Titan, and other planet–moon pairs). Its capabilities include single- and multiple-shooting differential correction, pseudo-arclength continuation of periodic orbit families (Lyapunov, halo, vertical, axial, distant retrograde, resonant, and 20 additional Earth–Moon families), Floquet stability and bifurcation analysis, and quasi-periodic invariant tori computed via both the GMOS (Gómez–Mondelo–Olikara–Scheeres) and PDE (Baresi–Olikara–Scheeres) formulations. Users can construct global Poincaré surfaces of section to separate ordered and chaotic transport, compute stable and unstable invariant manifolds, search for ballistic and impulsive homoclinic and heteroclinic connections, design resonant $(p:q)$ and $(k_1, k_2)$ ballistic cyclers with multiple-shooting transition into the JPL DE440 ephemeris, and evaluate Monte Carlo station-keeping budgets under navigation and manoeuvre-execution errors.
+Compute Lyapunov, halo, resonant and distant retrograde orbits using differential correction and continuation. Explore stability, bifurcations, invariant tori, Poincaré sections, homoclinic and heteroclinic connections. Trace cyclers in the rotating frame and correct finite arcs in an ephemeris model. Use Monte Carlo simulations to estimate station-keeping costs.
 
 <p align="center">
   <img src="docs/figures/page_orbits.jpg" width="49%" alt="Earth–Moon L2 southern halo periodic orbit family in the rotating frame">
@@ -56,7 +56,7 @@ Halo implements core dynamical systems methods across **14 three-body systems** 
 
 ### 3. Interplanetary Transfers, Planetary Flybys, and Moon Tours
 
-For heliocentric and planetocentric mission architecture, Halo supports Lambert boundary-value transfers, launch-window porkchop searches, multi-gravity-assist (MGA) flyby sequence searches, minimum-$\Delta v$ trajectory refinement, and interactive B-plane targeting. In outer-planet systems, the moon-tour module implements Tisserand graphs, resonance hopping, $v_\infty$-leveraging, and endgame transfers alongside selectable encounter datasets from JUICE (CReMA 5.2), Galileo, Cassini, and Europa Clipper. Lunar transfer modules compute low-Earth-orbit trajectories to libration-point orbits and the Gateway 9:2 near-rectilinear halo orbit (direct, manifold-assisted, and powered-flyby routes), while launch-vehicle performance models map departure energy ($C_3$) to delivered payload mass across **15 operational launch vehicles**.
+Compare Lambert transfers, launch windows and gravity-assist sequences. Study Tisserand graphs, resonance hopping and endgame transfers for moon tours, including encounters from JUICE, Galileo, Cassini and Europa Clipper. Explore routes to lunar libration-point orbits and compare launch energy with vehicle performance curves.
 
 <p align="center">
   <img src="docs/figures/page_interplanetary.jpg" width="49%" alt="Earth–Mars patched-conic launch window search and heliocentric transfer geometry">
@@ -69,7 +69,7 @@ For heliocentric and planetocentric mission architecture, Halo supports Lambert 
 
 ### 4. Numerical Methods, Reference Frames, and Reproducible Literature
 
-To support coursework and method verification, Halo includes dedicated interactive laboratories covering ephemeris-based synodic/inertial reference-frame transformations (J2000 and ECLIPJ2000 to time-varying Earth–Moon, Sun–Earth, Sun–Mars, and Sun–Jupiter synodic frames), step-by-step Newton–Raphson differential correction and continuation, monodromy-matrix manifold construction, impulsive manoeuvre optimisation, dynamical model-fidelity comparisons (two-body through full DE440 with spherical harmonics and solar radiation pressure), and **nine numerical integrators** (Euler, RK4, DOP853, and symplectic schemes up to Wisdom–Holman). Five benchmark papers are built directly into the application with their governing equations and live quantitative comparisons: Koon, Lo, Marsden & Ross (2000), Ross & Roberts-Tsoukkas (2025), Campagnola & Russell (2010), Zimovan-Spreen, Howell & Davis (2020), and Broucke (1968). Full page descriptions are documented in [docs/pages.md](docs/pages.md).
+Work through frame changes, differential correction, manifold construction, optimisation and integration methods. **Reproduce a paper** includes five worked examples. Four compare selected numerical results with reference data. For Ross and Roberts-Tsoukkas (AAS 25-621), Halo propagates three representative Earth–Moon cyclers from stored initial states to illustrate Figure 1. See the [page guide](docs/pages.md).
 
 <p align="center">
   <img src="docs/figures/page_correction.jpg" width="49%" alt="Step-by-step Newton–Raphson differential correction of an L2 halo orbit with STM derivation and convergence trace">
@@ -84,13 +84,13 @@ To support coursework and method verification, Halo includes dedicated interacti
 
 ## Verification and Validation
 
-Halo's numerical routines are tested against **185 published benchmark values** spanning astrodynamics textbooks, peer-reviewed papers, the JPL Three-Body Periodic Orbit Catalog, **NASA GMAT R2026a**, **ESA GODOT 1.20.1**, and **REBOUND 5.2.5** (leapfrog, WHFast, IAS15). The complete set of comparisons is documented in [docs/validation.md](docs/validation.md) and can be recomputed locally via `halo validate`. Of the 185 benchmarks, **182 agree within the stated tolerances**; three station-keeping cost estimates from a single thesis differ by 9–28% for reasons noted transparently in `docs/validation.md`. Selected comparisons:
+Run `halo validate` to repeat [185 checks](docs/validation.md) against the literature, JPL catalogue entries and calculations with GMAT, GODOT and REBOUND. **182 agree within the stated tolerances.** Three station-keeping estimates differ by 9–28% from the thesis values. The cause is unresolved.
 
 | Benchmark quantity | Reference source | Published | Halo |
 | --- | --- | ---: | ---: |
-| Sun–Jupiter heteroclinic connection: $y$ on section $x = 1-\mu$ | Koon, Lo, Marsden & Ross (2000), Fig. 3.13(b) | `0.0422` | `0.0422` |
+| Sun–Jupiter heteroclinic connection: $y$ on section $x = 1-\mu$ | Koon, Lo, Marsden & Ross (2000), Fig. 3.13(b), read from plot | ≈ 0.0422 | `0.0422` |
 | Ganymede to Europa minimum-$\Delta v$ transfer [km/s] | Campagnola & Russell (2010), Table 1 | `1.71` | `1.71` |
-| Earth–Moon 9:2 NRHO perilune radius [km] | Zimovan-Spreen, Howell & Davis (2020) | `3,150` | `3,153` |
+| Earth–Moon 9:2 NRHO perilune radius [km], assumed unit scales | Zimovan-Spreen, Howell & Davis (2020) | ≈ 3,150 | `3,153` |
 | Earth–Moon $L_1$ planar orbit no. 17: half period [TU] | Broucke (1968), Table 1 | `2.3039445` | `2.3039446` |
 | Earth–Moon $L_2$ halo station-keeping (2nd crossing) [m/s/yr] | Parker & Anderson (2013), Table 6-5 | `3.11` | `3.09` |
 | 64-day Earth–Moon $(3,1)$ cycler in DE421: final distance [km] | NASA GMAT R2026a | `394,260.4604` | `394,260.4603` |
@@ -138,7 +138,7 @@ Keep the cloned directory in place after installation (the app uses an editable 
 
 ## Python Library
 
-Everything outside `halo.gui` operates headlessly without Qt or a display, exposing the compiled Fortran propagators and dynamical systems solvers directly to Python scripts and Jupyter notebooks:
+Use the core library without a display from Python or a Jupyter notebook.
 
 ```bash
 conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py requests requests-cache meson meson-python ninja pkg-config gfortran pip git

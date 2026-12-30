@@ -1544,13 +1544,13 @@ def cyclers_job(system="earth-moon", kind="resonant", resonances=((3, 1), (2, 1)
 
 
 def ross_benchmarks_job(classes=None, progress=print):
-    """Load verified Ross & Roberts-Tsoukkas (AAS 25-621) Table 3 stable Earth–Moon
+    """Load representative planar-stable Earth–Moon
     (k1, k2)-cyclers instantaneously for interactive exploration and animation."""
     from . import discovery as D
     cls_list = list(classes) if classes else [(3, 1), (3, 3), (3, 2), (2, 1), (1, 1)]
     hits = []
     for kl in cls_list:
-        progress(f"AAS 25-621 Table 3: verifying Earth–Moon ({kl[0]},{kl[1]}) stable cycler")
+        progress(f"AAS 25-621: measuring an Earth–Moon ({kl[0]},{kl[1]}) cycler")
         hits.append(D.ross_benchmark(tuple(kl)))
     return dict(system="earth-moon", model=hits[0].model, kind="k1k2", hits=hits, found=len(hits), matched=len(hits))
 
