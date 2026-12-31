@@ -27,14 +27,14 @@ In the plane of the orbit, with the first axis towards the closest point,
 ```math
 r = \frac{p}{1 + e\cos\nu} \begin{pmatrix} \cos\nu \\ \sin\nu \\ 0 \end{pmatrix}, \qquad
 v = \sqrt{\frac\mu p} \begin{pmatrix} -\sin\nu \\ e + \cos\nu \\ 0 \end{pmatrix} .
-\tag{9.1}
+\qquad\text{(9.1)}
 ```
 
 The first equation is the conic. The second follows from $\lvert r \rvert^2\dot\nu = h = \sqrt{\mu p}$ by differentiation of the first. The axes of the orbit are obtained from those of the equator by turning about the third axis by $\Omega$, about the new first axis by $i$ and about the new third axis by $\omega$. Both vectors are therefore multiplied by
 
 ```math
 Q = \left[ R_3(\omega)\, R_1(i)\, R_3(\Omega) \right]^{\mathsf T} ,
-\tag{9.2}
+\qquad\text{(9.2)}
 ```
 
 where $R_1$ and $R_3$ are the matrices of [section 10.1](10-frames-and-time.md#101-rotations) ([1], equations 4.45 to 4.47).
@@ -43,14 +43,14 @@ In the other direction, with $h = r \times v$, the vector $N = k \times h$ towar
 
 ```math
 e = \frac{v \times h}{\mu} - \frac{r}{\lvert r \rvert}
-\tag{9.3}
+\qquad\text{(9.3)}
 ```
 
 towards the closest point, whose length is the eccentricity, the elements are
 
 ```math
 \cos i = \frac{h_z}{\lvert h \rvert}, \qquad a = \left( \frac{2}{\lvert r \rvert} - \frac{\lvert v \rvert^2}{\mu} \right)^{-1} ,
-\tag{9.4}
+\qquad\text{(9.4)}
 ```
 
 and $\Omega$, $\omega$ and $\nu$ are the angles from the first axis to $N$, from $N$ to $e$ and from $e$ to $r$. These are the definitions of [1], section 4.4. Halo computes the three angles with the two-argument arctangent, which has no loss of accuracy near 0 and 180°. For $i = 0$ the node is set to $\Omega = 0$, and for $e = 0$ $\omega = 0$.
@@ -61,7 +61,7 @@ The mean anomaly $M$ grows with the constant rate $n$. With the eccentric anomal
 
 ```math
 M = E - e\sin E, \qquad \tan\frac\nu2 = \sqrt{\frac{1 + e}{1 - e}}\, \tan\frac E2 .
-\tag{9.5}
+\qquad\text{(9.5)}
 ```
 
 `orbit.mean_to_ecc` solves the first equation with Newton's method. The solution for all types of conics from a position and a velocity is in [section 2.4](02-propagation.md#24-two-bodies-in-closed-form).
@@ -84,13 +84,13 @@ The set `mee` has no singularity at $e = 0$ and $i = 0$. With $\ell = 1 + f\cos 
 ```math
 r = \frac p\ell \left( \cos L\, \hat f + \sin L\, \hat g \right), \qquad
 v = \sqrt{\frac\mu p} \left[ -(g + \sin L)\, \hat f + (f + \cos L)\, \hat g \right] ,
-\tag{9.6}
+\qquad\text{(9.6)}
 ```
 
 ```math
 \hat f = \frac{1}{1 + h^2 + k^2} \begin{pmatrix} 1 + h^2 - k^2 \\ 2hk \\ -2k \end{pmatrix}, \qquad
 \hat g = \frac{1}{1 + h^2 + k^2} \begin{pmatrix} 2hk \\ 1 - h^2 + k^2 \\ 2h \end{pmatrix} .
-\tag{9.7}
+\qquad\text{(9.7)}
 ```
 
 This is (9.1) written with the angle $L$. The vectors $\hat f$ and $\hat g$ are the first two axes after a rotation of the equator by $i$ about the line of the node, and $\hat f$ lies at the angle $-\Omega$ from the node.
@@ -101,7 +101,7 @@ For two spacecraft near each other `elements.roe_from_states` uses the relative 
 \delta a = \frac{a_2 - a_1}{a_1}, \quad \delta\lambda = u_2 - u_1 + \Delta\Omega\cos i_1, \quad
 \delta e = e_2 \binom{\cos\omega_2}{\sin\omega_2} - e_1 \binom{\cos\omega_1}{\sin\omega_1}, \quad
 \delta i = \binom{i_2 - i_1}{\Delta\Omega\sin i_1} ,
-\tag{9.8}
+\qquad\text{(9.8)}
 ```
 
 with $u = \omega + M$ and $\Delta\Omega = \Omega_2 - \Omega_1$.
@@ -119,7 +119,7 @@ With the acceleration $\nabla\mathcal R$ in addition to that of a point mass, an
 \dot\omega = \frac{\sqrt{1 - e^2}}{na^2 e} \frac{\partial\mathcal R}{\partial e} - \frac{\cot i}{na^2\sqrt{1 - e^2}} \frac{\partial\mathcal R}{\partial i}, \\
 \dot M &= n - \frac{2}{na} \frac{\partial\mathcal R}{\partial a} - \frac{1 - e^2}{na^2 e} \frac{\partial\mathcal R}{\partial e} .
 \end{aligned}
-\tag{9.9}
+\qquad\text{(9.9)}
 ```
 
 They follow from [3], equations 6.145 to 6.150, by $\omega = \varpi - \Omega$ and $M = nt + \epsilon - \varpi$.
@@ -132,21 +132,21 @@ They follow from [3], equations 6.145 to 6.150, by $\omega = \varpi - \Omega$ an
 \dot\omega = \frac34 n J_2 \left(\frac Rp\right)^2 (5\cos^2 i - 1), \\
 \dot M &= n + \frac34 n J_2 \left(\frac Rp\right)^2 \sqrt{1 - e^2}\, (3\cos^2 i - 1) .
 \end{aligned}
-\tag{9.10}
+\qquad\text{(9.10)}
 ```
 
 *Proof.* The potential of [section 1.12](01-models.md#112-oblateness) beyond the point mass is $\mathcal R = -\mu J_2 R^2 (3s^2 - 1)/(2\lvert r \rvert^3)$ with $s = \sin i\sin(\omega + \nu)$, the sine of the latitude. The mean over the time uses $dM = \lvert r \rvert^2\, d\nu/(a^2\sqrt{1 - e^2})$, so
 
 ```math
 \overline{\frac{F(\nu)}{\lvert r \rvert^3}} = \frac{1}{a^3(1 - e^2)^{3/2}}\, \frac{1}{2\pi} \int_0^{2\pi} (1 + e\cos\nu)\, F(\nu)\, d\nu .
-\tag{9.11}
+\qquad\text{(9.11)}
 ```
 
 For $F = s^2$ the part with $e\cos\nu$ integrates to zero, and the mean of $\sin^2(\omega + \nu)$ is $\frac12$. Hence
 
 ```math
 \overline{\mathcal R} = \frac{\mu J_2 R^2}{4a^3(1 - e^2)^{3/2}} (2 - 3\sin^2 i) .
-\tag{9.12}
+\qquad\text{(9.12)}
 ```
 
 It does not depend on $\omega$, so $e$ and $i$ stay constant. The derivatives are $\partial_i\overline{\mathcal R} = -6\sin i\cos i\; \overline{\mathcal R}/(2 - 3\sin^2 i)$, $\partial_e\overline{\mathcal R} = 3e\overline{\mathcal R}/(1 - e^2)$ and $\partial_a\overline{\mathcal R} = -3\overline{\mathcal R}/a$. Inserting them into (9.9) gives (9.10). ∎ (The first two rates are equations 4.52 and 4.53 of [1]; all three are equation 12.3.23 of [4].)
@@ -161,7 +161,7 @@ It does not depend on $\omega$, so $e$ and $i$ stay constant. The derivatives ar
 
 ```math
 \cos i = -\frac{2\pi/Y}{\frac32 n J_2 (R/p)^2} .
-\tag{9.13}
+\qquad\text{(9.13)}
 ```
 
 For the Earth the right side is negative, so $i > 90°$. No such orbit exists if it is below $-1$.
@@ -172,7 +172,7 @@ For the Earth the right side is negative, so $i > 90°$. No such orbit exists if
 
 ```math
 \omega = 90°, \qquad e = -\frac{J_3}{2J_2} \frac Ra \sin i ,
-\tag{9.14}
+\qquad\text{(9.14)}
 ```
 
 *and a negative value stands for $\omega = 270°$.*
@@ -181,14 +181,14 @@ For the Earth the right side is negative, so $i > 90°$. No such orbit exists if
 
 ```math
 \overline{\mathcal R}_3 = \frac{3\mu J_3 R^3}{2a^4(1 - e^2)^{5/2}}\, e\sin\omega \sin i \left( 1 - \tfrac54\sin^2 i \right).
-\tag{9.15}
+\qquad\text{(9.15)}
 ```
 
 By (9.9) $\dot e$ is proportional to $\cos\omega$ and vanishes at $\omega = 90°$. For small $e$ the largest term of $\dot\omega$ is $\partial_e\overline{\mathcal R}_3/(na^2e)$. Together with (9.10), where $\frac34(5\cos^2 i - 1) = 3(1 - \frac54\sin^2 i)$,
 
 ```math
 \dot\omega = 3n \left(\frac Ra\right)^2 \left( 1 - \tfrac54\sin^2 i \right) \left[ J_2 + \frac{J_3}{2e} \frac Ra \sin i\sin\omega \right] ,
-\tag{9.16}
+\qquad\text{(9.16)}
 ```
 
 which vanishes at (9.14). ∎
@@ -197,7 +197,7 @@ which vanishes at (9.14). ∎
 
 ```math
 k\,(\omega_b - \dot\Omega) = d\,(\dot M + \dot\omega) .
-\tag{9.17}
+\qquad\text{(9.17)}
 ```
 
 `orbit.repeat_ground_track` solves this equation for $a$.
@@ -212,7 +212,7 @@ The angle $\beta$ between the direction of the Sun $\hat s$ and the orbit plane 
 
 ```math
 t = \frac P\pi \arccos\frac{\sqrt{a^2 - R^2}}{a\cos\beta} ,
-\tag{9.18}
+\qquad\text{(9.18)}
 ```
 
 *and there is none if $\sin\lvert\beta\rvert \ge R/a$.*
@@ -225,14 +225,14 @@ From a station at $r_s$ with the vertical $\hat u$ the elevation $\varepsilon$ o
 
 ```math
 \sin\varepsilon = \frac{(r - r_s) \cdot \hat u}{\lvert r - r_s \rvert} .
-\tag{9.19}
+\qquad\text{(9.19)}
 ```
 
 **Theorem 9.4.** *On a sphere of radius $R$ a spacecraft at the altitude $h$ is seen above the elevation $\varepsilon$ if the angle at the centre between station and spacecraft is at most*
 
 ```math
 \lambda = \arccos\left( \frac{R\cos\varepsilon}{R + h} \right) - \varepsilon .
-\tag{9.20}
+\qquad\text{(9.20)}
 ```
 
 *Proof.* In the triangle of centre, station and spacecraft the angle at the station is $90° + \varepsilon$, and the one at the spacecraft is $90° - \varepsilon - \lambda$. The law of sines gives $R/\cos(\varepsilon + \lambda) = (R + h)/\cos\varepsilon$. ∎
@@ -241,7 +241,7 @@ The module `coverage` describes every condition by a function $g_k(t)$ that is p
 
 ```math
 \overline w = \frac1D \sum_j \int_0^{\Delta_j} (\Delta_j - \tau)\, d\tau = \frac{1}{2D} \sum_j \Delta_j^2 .
-\tag{9.21}
+\qquad\text{(9.21)}
 ```
 
 ## 9.8 Changes of an orbit
@@ -250,7 +250,7 @@ The module `coverage` describes every condition by a function $g_k(t)$ that is p
 
 ```math
 \Delta v = \sqrt{v_a^2 + v_b^2 - 2v_a v_b\cos\Delta i} ,
-\tag{9.22}
+\qquad\text{(9.22)}
 ```
 
 and $2v\sin(\Delta i/2)$ if the speed is kept ([1], equations 6.21 and 6.23).
@@ -261,7 +261,7 @@ and $2v\sin(\Delta i/2)$ if the speed is kept ([1], equations 6.21 and 6.23).
 \Delta v_1 = \sqrt{\mu\left(\frac{2}{r_1} - \frac1a\right)} - \sqrt{\frac{\mu}{r_1}}, \qquad
 \Delta v_2 = \sqrt{\frac{\mu}{r_2}} - \sqrt{\mu\left(\frac{2}{r_2} - \frac1a\right)}, \qquad
 t = \pi\sqrt{\frac{a^3}{\mu}} .
-\tag{9.23}
+\qquad\text{(9.23)}
 ```
 
 **The bi-elliptic transfer** goes over a larger distance $r_b$ with three burns. For $r_2/r_1 > 15.58$ it costs less than Hohmann's transfer for every $r_b > r_2$, for $r_2/r_1 < 11.94$ it never does, and between these ratios $r_b$ has to be large enough ([1], section 6.4). The functions of Halo give 11.939 and 15.582 for the two limits.
@@ -272,7 +272,7 @@ t = \pi\sqrt{\frac{a^3}{\mu}} .
 
 ```math
 \sin A = \frac{\cos i}{\cos\varphi} ,
-\tag{9.24}
+\qquad\text{(9.24)}
 ```
 
 which requires $\lvert\varphi\rvert \le i \le 180° - \lvert\varphi\rvert$ for a direct launch ([1], equation 6.24). `orbit.rotation_assisted_azimuth` subtracts the velocity of the ground, and `orbit.launch_windows` finds the times at which the site lies in the plane of the orbit.
@@ -283,7 +283,7 @@ Let $n$ be the mean motion of a circular orbit and $x$, $y$, $z$ the position of
 
 ```math
 \ddot x - 2n\dot y - 3n^2x = 0, \qquad \ddot y + 2n\dot x = 0, \qquad \ddot z + n^2z = 0 .
-\tag{9.25}
+\qquad\text{(9.25)}
 ```
 
 These are the linear parts of Hill's problem without the attraction of the small body ([section 1.15](01-models.md#115-hills-problem)). The second equation gives $\dot y + 2nx = \dot y_0 + 2nx_0$. Inserted into the first one it leaves $\ddot x + n^2x = 2n(\dot y_0 + 2nx_0)$, and
@@ -294,7 +294,7 @@ x &= (4 - 3c)\,x_0 + \frac sn\, \dot x_0 + \frac{2(1 - c)}{n}\, \dot y_0, \\
 y &= 6(s - nt)\,x_0 + y_0 - \frac{2(1 - c)}{n}\, \dot x_0 + \frac{4s - 3nt}{n}\, \dot y_0, \\
 z &= c\,z_0 + \frac sn\, \dot z_0 , \qquad c = \cos nt, \quad s = \sin nt .
 \end{aligned}
-\tag{9.26}
+\qquad\text{(9.26)}
 ```
 
 ([1], equations 7.38 to 7.51; the equations are named after Clohessy and Wiltshire [8].) The distance along the orbit grows without limit unless $\dot y_0 = -2nx_0$. `orbit.cw_propagate` computes (9.26) and `orbit.relative_motion` compares it with two Kepler orbits.
@@ -312,7 +312,7 @@ Let $\sigma$ be the constant density and $G$ the gravitational constant. The fun
 ```math
 U = \frac{3\mu}{4} \int_\lambda^\infty \left( 1 - \sum_k \frac{x_k^2}{a_k^2 + s} \right) \frac{ds}{\Delta(s)}, \qquad
 \ddot x_k = -\frac{3\mu}{2}\, x_k \int_\lambda^\infty \frac{ds}{(a_k^2 + s)\,\Delta(s)} .
-\tag{9.27}
+\qquad\text{(9.27)}
 ```
 
 *Proof.* The bracket vanishes at $s = \lambda$ outside, so the derivative of the limit does not contribute to $\nabla U$, which gives the second equation. Both $U$ and $\nabla U$ are continuous at the surface. For a second derivative use
@@ -320,7 +320,7 @@ U = \frac{3\mu}{4} \int_\lambda^\infty \left( 1 - \sum_k \frac{x_k^2}{a_k^2 + s}
 ```math
 \sum_k \frac{1}{(a_k^2 + s)\Delta} = -2\,\frac{d}{ds}\frac1\Delta, \qquad
 \sum_k \frac{x_k}{a_k^2 + \lambda}\, \frac{\partial\lambda}{\partial x_k} = 2 \quad \text{(outside)} ,
-\tag{9.28}
+\qquad\text{(9.28)}
 ```
 
 where the second equation follows from differentiating the condition for $\lambda$. Outside, $\nabla^2U = -\frac{3\mu}{2}\left( \frac{2}{\Delta(\lambda)} - \frac{2}{\Delta(\lambda)} \right) = 0$. Inside, where $\lambda = 0$ is constant, $\nabla^2U = -3\mu/(a_1a_2a_3) = -4\pi G\sigma$, because $\mu = \frac43\pi a_1a_2a_3G\sigma$. Far away $s \ge \lambda \approx \lvert r \rvert^2$, and the integral tends to $\frac{3\mu}{4}\left( 2 - \frac23 \right)/\lvert r \rvert = \mu/\lvert r \rvert$. The solution of Poisson's equation with these properties is unique. ∎
@@ -334,7 +334,7 @@ The integral is $\frac23$ of Carlson's function $R_D$ with the arguments $a_j^2 
 ```math
 U = \frac{G\sigma}{2} \sum_f (\hat n_f \cdot q_f) \left[ \sum_{e \in f} (\hat\nu_{fe} \cdot q_e) L_e - (\hat n_f \cdot q_f)\, \omega_f \right], \qquad
 \ddot r = -G\sigma \sum_f \hat n_f \left[ \sum_{e \in f} (\hat\nu_{fe} \cdot q_e) L_e - (\hat n_f \cdot q_f)\, \omega_f \right],
-\tag{9.29}
+\qquad\text{(9.29)}
 ```
 
 *where $L_e = \ln\frac{q_1 + q_2 + l}{q_1 + q_2 - l}$ for an edge of the length $l$ whose ends are at the distances $q_1$, $q_2$, and $\omega_f$ is the solid angle of the face, with the sign of $\hat n_f \cdot q_f$.*
@@ -344,7 +344,7 @@ U = \frac{G\sigma}{2} \sum_f (\hat n_f \cdot q_f) \left[ \sum_{e \in f} (\hat\nu
 ```math
 U = G\sigma \int \frac{dV}{\lvert q \rvert} = \frac{G\sigma}{2} \sum_f (\hat n_f \cdot q_f) \int_f \frac{dS}{\lvert q \rvert}, \qquad
 \ddot r = -G\sigma \int \nabla_q \frac{1}{\lvert q \rvert}\, dV = -G\sigma \sum_f \hat n_f \int_f \frac{dS}{\lvert q \rvert} ,
-\tag{9.30}
+\qquad\text{(9.30)}
 ```
 
 because $\hat n_f \cdot q$ is constant on a face. In the plane of the face let $w$ be the vector from the foot of the perpendicular, and $\eta = \hat n_f \cdot q_f$, so $\lvert q \rvert^2 = \lvert w \rvert^2 + \eta^2$. Then
@@ -353,7 +353,7 @@ because $\hat n_f \cdot q$ is constant on a face. In the plane of the face let $
 \nabla_w \cdot \frac{w}{\lvert q \rvert} = \frac{2}{\lvert q \rvert} - \frac{\lvert w \rvert^2}{\lvert q \rvert^3} = \frac{1}{\lvert q \rvert} + \frac{\eta^2}{\lvert q \rvert^3}
 \quad\Rightarrow\quad
 \int_f \frac{dS}{\lvert q \rvert} = \sum_{e \in f} (\hat\nu_{fe} \cdot q_e) \int_e \frac{dl}{\lvert q \rvert} - \eta \int_f \frac{\eta\, dS}{\lvert q \rvert^3} .
-\tag{9.31}
+\qquad\text{(9.31)}
 ```
 
 The first integral on the right is $L_e$, and the second one is the solid angle. ∎
@@ -362,7 +362,7 @@ The solid angle of a triangle with the corners $q_1, q_2, q_3$ is
 
 ```math
 \tan\frac{\omega_f}{2} = \frac{q_1 \cdot (q_2 \times q_3)}{\lvert q_1 \rvert\lvert q_2 \rvert\lvert q_3 \rvert + \lvert q_1 \rvert\, q_2 \cdot q_3 + \lvert q_2 \rvert\, q_3 \cdot q_1 + \lvert q_3 \rvert\, q_1 \cdot q_2} ,
-\tag{9.32}
+\qquad\text{(9.32)}
 ```
 
 the formula of Van Oosterom and Strackee [11]. The sum of all $\omega_f$ is $4\pi$ inside the body and 0 outside, which `polyhedron_gravity` returns as a check. `proximity.load_shape_model(name)` loads one of the bundled shapes; `proximity.surface_slope_and_geopotential` adds the rotation and gives the slope of every face, the angle between the total acceleration and the inward normal. It is zero where the acceleration is perpendicular to the surface.
@@ -372,7 +372,7 @@ the formula of Van Oosterom and Strackee [11]. The sum of all $\omega_f$ is $4\p
 ```math
 \ddot r_{ng} = g(\lvert r \rvert) \left( A_1\hat r + A_2\hat t + A_3\hat n \right), \qquad
 g = \alpha \left( \frac{\lvert r \rvert}{r_0} \right)^{-m} \left[ 1 + \left( \frac{\lvert r \rvert}{r_0} \right)^{n'} \right]^{-k} ,
-\tag{9.33}
+\qquad\text{(9.33)}
 ```
 
 with $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.1112620426$, for which $g = 1$ at 1 au. The default of the function is $\alpha = 0.111262$, for which $g$ is smaller by $4 \cdot 10^{-7}$. The form is that of Marsden, Sekanina and Yeomans [12]; the constants are the default values of JPL Horizons [13].
@@ -385,7 +385,7 @@ with $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.11
 
 ```math
 \dot a = -\varrho(a)\, B\, \sqrt{\mu a} , \qquad t = \int \frac{da}{\varrho B\sqrt{\mu a}} .
-\tag{9.34}
+\qquad\text{(9.34)}
 ```
 
 `orbit.decay` computes the second integral with a table of densities that does not depend on the activity of the Sun. The real density at a few hundred kilometres varies by a large factor over the solar cycle, so the lifetime is an estimate.
@@ -394,14 +394,14 @@ with $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.11
 
 ```math
 f_t = -\frac{6\mu R^2J_{22}}{a^4} \sin 2(\lambda - \lambda_{22}) .
-\tag{9.35}
+\qquad\text{(9.35)}
 ```
 
 A force along the motion changes $a$ at the rate $2f_t/n$ and hence $n$ at the rate $-3f_t/a$, so the longitude obeys
 
 ```math
 \ddot\lambda = 18n^2J_{22} \left( \frac Ra \right)^2 \sin 2(\lambda - \lambda_{22}) .
-\tag{9.36}
+\qquad\text{(9.36)}
 ```
 
 The longitudes $\lambda_{22} \pm 90°$ are stable. `orbit.geo_east_west` gives (9.36) and the cost $a\lvert\ddot\lambda\rvert/3$ per unit of time of keeping the longitude. `orbit.geo_inclination_drift` integrates the full model to find the yearly change of the inclination by the Sun, the Moon and the oblateness.

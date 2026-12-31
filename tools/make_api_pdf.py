@@ -122,6 +122,7 @@ def table(rows: list[str], page: str) -> str:
 
 def formula(lines: list[str]) -> str:
     body = "\n".join(lines).strip()
+    body = re.sub(r"\\qquad\\text\{\(([\d.]+)\)\}$", r"\\tag{\1}", body)        # the chapters do without \tag, which GitHub shows wrongly in Chrome
     tag = re.search(r"\\tag\{([\d.]+)\}", body)
     mark = rf"\raisebox{{12pt}}[0pt][0pt]{{\hypertarget{{eq{tag[1]}}}{{}}}}" if tag else ""
     return mark + "\\begin{equation*}\n" + body + "\n\\end{equation*}"

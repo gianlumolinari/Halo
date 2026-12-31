@@ -18,14 +18,14 @@ An engine with the thrust $F$ and the specific impulse $I_{sp}$ throws out prope
 
 ```math
 F = c\, \lvert \dot m \rvert, \qquad m_1 = m_0\, e^{-\Delta v/c} .
-\tag{8.1}
+\qquad\text{(8.1)}
 ```
 
 In space the motion under gravity and thrust is
 
 ```math
 \ddot r = g(r) + \frac{F}{m}\, u, \qquad \dot m = -\frac Fc \lvert u \rvert, \qquad \lvert u \rvert \le 1 ,
-\tag{8.2}
+\qquad\text{(8.2)}
 ```
 
 with the control $u$, whose direction is the direction of the thrust and whose length is the part of the full thrust that is used.
@@ -38,7 +38,7 @@ Let the acceleration $f$ be constant and small, so that the orbit stays nearly c
 
 ```math
 \Delta v = \sqrt{v_1^2 + v_2^2 - 2 v_1 v_2 \cos\left( \tfrac{\pi}{2} \Delta i \right)} \quad \text{for } \Delta i \le 2 \text{ rad}, \qquad \Delta v = v_1 + v_2 \quad \text{otherwise.}
-\tag{8.3}
+\qquad\text{(8.3)}
 ```
 
 *Proof.* The energy of a circular orbit is $-v^2/2$ with $v^2 = \mu/a$, and the thrust along the velocity changes it at the rate $v f \cos\beta$. Hence $\dot v = -f\cos\beta$: the orbit becomes slower as it is raised. The thrust perpendicular to the plane turns it at the rate $f\sin\beta \cos\lambda/v$, where $\lambda$ is the angle from the line about which the plane is turned. The mean of $\lvert\cos\lambda\rvert$ over a revolution is $2/\pi$, so $\dot i = (2/\pi) f\sin\beta/v$. With $\vartheta = \frac\pi2 i$ both equations are
@@ -46,7 +46,7 @@ Let the acceleration $f$ be constant and small, so that the orbit stays nearly c
 ```math
 dv = -\cos\beta\; f\,dt, \qquad v\, d\vartheta = \sin\beta\; f\,dt, \qquad
 \text{so} \qquad (f\,dt)^2 = dv^2 + v^2\, d\vartheta^2 .
-\tag{8.4}
+\qquad\text{(8.4)}
 ```
 
 The right side is the square of the length element of a plane in the polar coordinates $(v, \vartheta)$. The cost $\int f\,dt$ is therefore the length of a curve in this plane from $(v_1, 0)$ to $(v_2, \frac\pi2\Delta i)$. The shortest one is the straight line, and the cosine rule gives (8.3). If the angle reaches $\pi$, the shortest way leads through the origin, which corresponds to an orbit of infinite size. ∎
@@ -56,7 +56,7 @@ The right side is the square of the length element of a plane in the polar coord
 ```math
 \tan\beta(t) = \frac{v_1\sin\beta_0}{v_1\cos\beta_0 - ft}, \qquad
 \tan\beta_0 = \frac{v_2\sin(\frac\pi2\Delta i)}{v_1 - v_2\cos(\frac\pi2\Delta i)} .
-\tag{8.5}
+\qquad\text{(8.5)}
 ```
 
 The formula is due to Edelbaum [1]; the proof above is written for this guide. `orbit.edelbaum(r1, r2, di, mu)` computes (8.3).
@@ -68,7 +68,7 @@ The formula is due to Edelbaum [1]; the proof above is written for this guide. `
 ```math
 \Delta v_i = \frac{F\tau}{\hat m_i}\, u_i, \qquad \lvert u_i \rvert \le 1, \qquad
 m_i^+ = m_i^- \exp\left( -\frac{\lvert \Delta v_i \rvert}{c} \right),
-\tag{8.6}
+\qquad\text{(8.6)}
 ```
 
 with the masses $m_i^-$ before and $m_i^+$ after the burn. In the first half of the parts $\hat m_i = m_i^-$, and in the second half, which is computed from its end, $\hat m_i = m_i^+$.
@@ -77,7 +77,7 @@ The leg starts at the first state and is computed forwards over the first half o
 
 ```math
 \Psi = \begin{pmatrix} r^+ - r^- \\ v^+ - v^- \\ m^+ - m^- \end{pmatrix} = 0 .
-\tag{8.7}
+\qquad\text{(8.7)}
 ```
 
 These are seven equations for the $3N$ components of the $u_i$ and the final mass. `solve()` maximises the final mass under (8.7) and $\lvert u_i \rvert \le 1$. Computing from both ends keeps the influence of every burn on the equations smaller than computing from one end would. As $N$ grows the leg approaches the solution of (8.2); a test of Halo compares the two for 10 and 20 parts.
@@ -90,21 +90,21 @@ A Kepler orbit over the time $\pm\tau/2$ with the state transition matrix $\Phi$
 
 ```math
 J_x \leftarrow \Phi J_x \pm \tfrac12 F_x\, \frac{\partial \tau}{\partial(\cdot)}, \qquad F_x = \left( v, -\frac{\mu r}{\lvert r \rvert^3} \right) .
-\tag{8.8}
+\qquad\text{(8.8)}
 ```
 
 A burn changes $v$ by $\Delta v_i = F\tau u_i/m$ in the first half and by $-\Delta v_i$ in the second, with
 
 ```math
 d(\Delta v_i) = \frac{F\tau}{m}\, du_i + \frac{\Delta v_i}{\tau}\, d\tau - \frac{\Delta v_i}{m}\, dm ,
-\tag{8.9}
+\qquad\text{(8.9)}
 ```
 
 and the mass on the other side of the burn, $m' = m e^{\mp\sigma/c}$ with $\sigma = \lvert\Delta v_i\rvert$ and the upper sign in the first half, changes by
 
 ```math
 dm' = e^{\mp\sigma/c} \left( dm \mp \frac mc\, d\sigma \right), \qquad d\sigma = \frac{\Delta v_i \cdot d(\Delta v_i)}{\sigma} .
-\tag{8.10}
+\qquad\text{(8.10)}
 ```
 
 At $u_i = 0$ the length $\sigma$ has no derivative. This matters, because the best solution often has parts without thrust. The class `MGALowThrust(smooth_mass=True)` therefore writes $u_i = w_i d_i$ with $\lvert d_i \rvert = 1$ and $0 \le w_i \le 1$. Then $\sigma = w_i F\tau/m$ is smooth in all variables.
@@ -117,7 +117,7 @@ At $u_i = 0$ the length $\sigma$ has no derivative. This matters, because the be
 \Psi_k = 0, \qquad \lvert v_{\infty,k}^+ \rvert = \lvert v_{\infty,k}^- \rvert, \qquad
 \frac{v_{\infty,k}^- \cdot v_{\infty,k}^+}{\lvert v_{\infty,k}^- \rvert \lvert v_{\infty,k}^+ \rvert} \ge \cos\delta_{\max,k}, \qquad
 \lvert v_{\infty,0} \rvert \le v_{\infty,\max}, \qquad \lvert u_i \rvert \le 1 ,
-\tag{8.11}
+\qquad\text{(8.11)}
 ```
 
 with $\delta_{\max}$ from (6.17) at the lowest distance allowed. The final mass is maximised with the interior-point program IPOPT, which has to be installed separately; the [installation guide](../INSTALL_GUIDE.md) describes this. `solve_certified` solves the problem twice, first with the $u_i$ and then, from that solution, with the smooth form of section 8.4. If IPOPT reports convergence in the second step, the result satisfies the first-order conditions for a local maximum. Other local maxima may exist.

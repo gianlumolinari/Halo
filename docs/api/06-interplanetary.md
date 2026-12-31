@@ -31,21 +31,21 @@ Near the planet the energy is conserved. Its value far away is $\frac12 v_\infty
 
 ```math
 v^2 = v_\infty^2 + \frac{2\mu}{r} .
-\tag{6.1}
+\qquad\text{(6.1)}
 ```
 
 The number $C_3 = v_\infty^2$ states the energy at a departure. From a circular orbit of radius $r_0$, where the speed is $\sqrt{\mu/r_0}$, a burn along the velocity to a given $v_\infty$ costs
 
 ```math
 \Delta v = \sqrt{v_\infty^2 + \frac{2\mu}{r_0}} - \sqrt{\frac{\mu}{r_0}} ,
-\tag{6.2}
+\qquad\text{(6.2)}
 ```
 
 and a burn at the closest point $r_p$ of an arrival into an orbit with the eccentricity $e$, whose speed there is $\sqrt{\mu(1 + e)/r_p}$, costs
 
 ```math
 \Delta v = \sqrt{v_\infty^2 + \frac{2\mu}{r_p}} - \sqrt{\frac{\mu(1 + e)}{r_p}} .
-\tag{6.3}
+\qquad\text{(6.3)}
 ```
 
 ([1], equations 8.42 and 8.60.)
@@ -58,7 +58,7 @@ Given are two positions $r_1$, $r_2$ and the time $\Delta t$ between them. Wante
 s = \frac{\lvert r_1 \rvert + \lvert r_2 \rvert + c}{2}, \qquad
 \lambda = \frac{\sqrt{\lvert r_1 \rvert \lvert r_2 \rvert}}{s} \cos\frac{\theta}{2}, \qquad
 T = \sqrt{\frac{2\mu}{s^3}}\, \Delta t .
-\tag{6.4}
+\qquad\text{(6.4)}
 ```
 
 By the cosine rule, $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert r_1 \rvert\lvert r_2 \rvert \cos^2(\theta/2)$, so $\lambda^2 = (s - c)/s$, and $\lambda$ is negative for $\theta > \pi$.
@@ -69,21 +69,21 @@ By the cosine rule, $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert 
 
 ```math
 \lvert r_1 \rvert + \lvert r_2 \rvert = 2a \left( 1 - \cos\varphi \cos\psi \right).
-\tag{6.5}
+\qquad\text{(6.5)}
 ```
 
 In the axes of the ellipse a point is $(a(\cos E - e),\, b \sin E)$ with $b^2 = a^2(1 - e^2)$. The difference of the two points is $2\sin\psi\, (-a \sin E_m,\, b\cos E_m)$, and
 
 ```math
 c^2 = 4a^2 \sin^2\psi \left( \sin^2 E_m + (1 - e^2)\cos^2 E_m \right) = 4a^2 \sin^2\psi \sin^2\varphi .
-\tag{6.6}
+\qquad\text{(6.6)}
 ```
 
 Kepler's equation at both points, with $M$ whole turns between them, gives
 
 ```math
 \sqrt\mu\, \Delta t = 2a^{3/2} \left( \psi - \cos\varphi \sin\psi + M\pi \right).
-\tag{6.7}
+\qquad\text{(6.7)}
 ```
 
 By (6.5) and (6.6) $\varphi$ and $\psi$ are functions of $a$, $\lvert r_1 \rvert + \lvert r_2 \rvert$ and $c$. ∎ ([2], equations 5 to 7. For hyperbolas the same steps hold with hyperbolic functions.)
@@ -92,7 +92,7 @@ By (6.5) and (6.6) $\varphi$ and $\psi$ are functions of $a$, $\lvert r_1 \rvert
 
 ```math
 s = 2a \sin^2\frac\alpha2, \qquad s - c = 2a \sin^2\frac\beta2, \qquad \sin\frac\beta2 = \lambda \sin\frac\alpha2 .
-\tag{6.8}
+\qquad\text{(6.8)}
 ```
 
 The unknown is $x = \cos(\alpha/2)$, and $y = \cos(\beta/2) = \sqrt{1 - \lambda^2(1 - x^2)}$. The first equation of (6.8) gives $a = s/(2(1 - x^2))$. With the addition theorems
@@ -100,14 +100,14 @@ The unknown is $x = \cos(\alpha/2)$, and $y = \cos(\beta/2) = \sqrt{1 - \lambda^
 ```math
 \cos\psi = xy + \lambda(1 - x^2), \qquad
 \cos\varphi \sin\psi = \tfrac12 (\sin\alpha - \sin\beta) = \sqrt{1 - x^2}\, (x - \lambda y) ,
-\tag{6.9}
+\qquad\text{(6.9)}
 ```
 
 and inserting both into (6.7) leaves one equation for $x$:
 
 ```math
 T(x) = \frac{1}{1 - x^2} \left( \frac{\psi + M\pi}{\sqrt{\lvert 1 - x^2 \rvert}} - x + \lambda y \right).
-\tag{6.10}
+\qquad\text{(6.10)}
 ```
 
 For $-1 < x < 1$ the orbit is an ellipse, for $x = 1$ a parabola and for $x > 1$ a hyperbola, where $M = 0$ and $\cosh\psi = xy - \lambda(x^2 - 1)$. ([2], equations 13 to 18.)
@@ -116,7 +116,7 @@ For $-1 < x < 1$ the orbit is an ellipse, for $x = 1$ a parabola and for $x > 1$
 
 ```math
 T(0) = \arccos\lambda + \lambda\sqrt{1 - \lambda^2} + M\pi, \qquad T(1) = \tfrac23 (1 - \lambda^3) \quad (M = 0) .
-\tag{6.11}
+\qquad\text{(6.11)}
 ```
 
 Without whole turns $T(x)$ falls from infinity to zero, and there is one solution. For $M \ge 1$ it is infinite at both ends of $-1 < x < 1$ and has one minimum $T_{\min}(M)$: there are two solutions if $T > T_{\min}(M)$ and none if $T < T_{\min}(M)$. In total there are $2M_{\max} + 1$ orbits in each direction of flight. ([2], equations 19 and 21, and figure 2.)
@@ -129,14 +129,14 @@ Without whole turns $T(x)$ falls from infinity to zero, and there is one solutio
 (1 - x^2)\, T'' &= 3T + 5xT' + 2(1 - \lambda^2) \frac{\lambda^3}{y^3}, \\
 (1 - x^2)\, T''' &= 7xT'' + 8T' - 6(1 - \lambda^2)\lambda^5 \frac{x}{y^5} ,
 \end{aligned}
-\tag{6.12}
+\qquad\text{(6.12)}
 ```
 
 and with $g = T(x) - T$ the iteration is that of Householder,
 
 ```math
 x_{n+1} = x_n - g\, \frac{g'^2 - g g''/2}{g'\,(g'^2 - g g'') + g''' g^2/6} .
-\tag{6.13}
+\qquad\text{(6.13)}
 ```
 
 The first guess is taken from the behaviour of $T(x)$ at the ends of its range, and near $x = 1$, where numerator and denominator of (6.10) vanish together, $T$ is computed from a series ([2], equations 20, 22 and section 4).
@@ -150,7 +150,7 @@ v_{t1} &= \frac{\gamma\sigma}{\lvert r_1 \rvert} (y + \lambda x), \\
 v_{r2} &= -\frac{\gamma}{\lvert r_2 \rvert} \left[ (\lambda y - x) + \rho(\lambda y + x) \right], &
 v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 \end{aligned}
-\tag{6.14}
+\qquad\text{(6.14)}
 ```
 
 *Proof* for ellipses. *Radial.* On an ellipse $\lvert r \rvert v_r = \sqrt{\mu a}\, e \sin E$. With $k = e \sin E_m$, $e \sin E_1 = k\cos\psi - \cos\varphi\sin\psi$ and $e\sin E_2 = k\cos\psi + \cos\varphi\sin\psi$. Because $\lvert r_1 \rvert - \lvert r_2 \rvert = ae(\cos E_2 - \cos E_1) = -2ak\sin\psi$ and $c = 2a \sin\psi\sin\varphi$, $k = -\rho \sin\varphi$. Insert $\sin\varphi\cos\psi = \frac12(\sin\alpha + \sin\beta) = \sqrt{1 - x^2}\,(x + \lambda y)$, the second equation of (6.9), and $\sqrt{a(1 - x^2)} = \sqrt{s/2}$.
@@ -159,7 +159,7 @@ v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 
 ```math
 \lvert r_1 \rvert \lvert r_2 \rvert \sin\theta = 2ab \sin\psi \left( \cos\psi - \cos\varphi \right) = 4ab\,\lambda(1 - x^2)\sin\psi .
-\tag{6.15}
+\qquad\text{(6.15)}
 ```
 
 On the other hand $c\sigma = \sqrt{c^2 - (\lvert r_1 \rvert - \lvert r_2 \rvert)^2} = 2\sqrt{\lvert r_1 \rvert\lvert r_2 \rvert}\sin(\theta/2)$, so the left side is $s\lambda c\sigma$ by (6.4). The angular momentum is $h = \lvert r \rvert v_t = b\sqrt{\mu/a}$. Solving (6.15) for $b$ and using $c = 2a\sin\psi\sin\varphi$, $\sin\varphi = \sqrt{1 - x^2}\,(y + \lambda x)$ and $a = s/(2(1 - x^2))$ gives $h = \gamma\sigma(y + \lambda x)$. ∎ (Algorithm 1 of [2], after Gooding.)
@@ -176,14 +176,14 @@ With respect to the planet the path is a hyperbola. From the energy, $\frac12 v_
 
 ```math
 a = -\frac{\mu}{v_\infty^2}, \qquad e = 1 + \frac{r_p v_\infty^2}{\mu} .
-\tag{6.16}
+\qquad\text{(6.16)}
 ```
 
 The conic $r = a(1 - e^2)/(1 + e\cos\nu)$ goes to infinity at $\cos\nu_\infty = -1/e$. The velocity turns by $\delta = 2\nu_\infty - \pi$ between the two asymptotes, so
 
 ```math
 \sin\frac\delta2 = \frac1e .
-\tag{6.17}
+\qquad\text{(6.17)}
 ```
 
 The speed far away is the same before and after. ([1], equations 8.53 and 8.54.) The distance $b$ between the incoming asymptote and the centre follows from the angular momentum, $b v_\infty = r_p v_p$, with $v_p$ from (6.1):
@@ -191,14 +191,14 @@ The speed far away is the same before and after. ([1], equations 8.53 and 8.54.)
 ```math
 b^2 = r_p^2 + \frac{2\mu r_p}{v_\infty^2}, \qquad
 r_p = \sqrt{\left(\frac{\mu}{v_\infty^2}\right)^2 + b^2} - \frac{\mu}{v_\infty^2} .
-\tag{6.18}
+\qquad\text{(6.18)}
 ```
 
 ([1], equation 8.57 for the first.) The velocity with respect to the Sun changes from $V_P + v_\infty^-$ to $V_P + v_\infty^+$, by
 
 ```math
 \lvert \Delta V \rvert = 2 v_\infty \sin\frac\delta2 = \frac{2v_\infty}{1 + r_p v_\infty^2/\mu} .
-\tag{6.19}
+\qquad\text{(6.19)}
 ```
 
 **Theorem 6.3.** *For a given $r_p$, (6.19) is largest at $v_\infty = \sqrt{\mu/r_p}$, the speed of a circular orbit at $r_p$, and its value there is the same number. The turn is then $60°$.*
@@ -209,7 +209,7 @@ The energy with respect to the Sun changes by
 
 ```math
 \Delta\mathcal E = \tfrac12 \lvert V_P + v_\infty^+ \rvert^2 - \tfrac12 \lvert V_P + v_\infty^- \rvert^2 = V_P \cdot \left( v_\infty^+ - v_\infty^- \right) .
-\tag{6.20}
+\qquad\text{(6.20)}
 ```
 
 ## 6.5 The B-plane
@@ -218,7 +218,7 @@ The B-plane contains the centre of the planet and is perpendicular to the incomi
 
 ```math
 S = \frac{v_\infty^-}{v_\infty}, \qquad T = \frac{S \times k}{\lvert S \times k \rvert}, \qquad R = S \times T ,
-\tag{6.21}
+\qquad\text{(6.21)}
 ```
 
 where $k$ is the pole of the ecliptic. The vector $B$ leads from the centre to the point where the asymptote crosses the plane. Its length is $b$ and its angle is $\vartheta$, measured from $T$ towards $R$. The concept is due to Kizner [3].
@@ -227,14 +227,14 @@ The gravity of the planet pulls the path towards the centre, that is against $B$
 
 ```math
 v_\infty^+ = v_\infty \left( \cos\delta\, S - \sin\delta\, \hat B \right), \qquad \hat B = \cos\vartheta\, T + \sin\vartheta\, R ,
-\tag{6.22}
+\qquad\text{(6.22)}
 ```
 
 and with (6.20)
 
 ```math
 \Delta\mathcal E = v_\infty \left[ (\cos\delta - 1)\, S \cdot V_P - \sin\delta\, \hat B \cdot V_P \right] .
-\tag{6.23}
+\qquad\text{(6.23)}
 ```
 
 At a given height the largest gain is reached when $\hat B$ points against the part of $V_P$ that lies in the B-plane. This is a passage behind the planet, seen in the direction of its motion. An error of the aim $db$ changes the closest distance by $dr_p = b\,db/(r_p + \mu/v_\infty^2)$, the derivative of (6.18). `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` finds $B$ from the two velocities.
@@ -246,7 +246,7 @@ At a given height the largest gain is reached when $\hat B$ points against the p
 ```math
 v_\infty^2 = v_P^2 \left( 3 - \mathcal T \right), \qquad
 \mathcal T = \frac{a_P}{a} + 2\sqrt{\frac{a}{a_P}(1 - e^2)}\, \cos i .
-\tag{6.24}
+\qquad\text{(6.24)}
 ```
 
 *Proof.* $v_\infty^2 = V^2 + v_P^2 - 2\, V \cdot V_P$. At the distance $a_P$, $V^2 = \mu(2/a_P - 1/a)$. $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with $h = \sqrt{\mu a(1 - e^2)}$. Collect the terms with the factor $\mu/a_P = v_P^2$. ∎ ([4], equation 1, for the parameter.)
@@ -256,7 +256,7 @@ A flyby keeps $v_\infty$ and so it keeps $\mathcal T$. All orbits that can be re
 ```math
 V_t = v_P + v_\infty \cos\alpha, \qquad V_r = v_\infty \sin\alpha, \qquad
 a = \left( \frac{2}{a_P} - \frac{V^2}{\mu} \right)^{-1}, \qquad e^2 = 1 - \frac{a_P^2 V_t^2}{\mu a} .
-\tag{6.25}
+\qquad\text{(6.25)}
 ```
 
 `mga.tisserand_curves(planets, levels)` computes the curves. Where a curve of one planet crosses a curve of another one, one orbit has the given $v_\infty$ at both, so a flight between the two planets exists as far as the energy is concerned. Whether the planets are at the right places is a separate question. ([4]; [`tisserand_intersections`](../../src/halo/mga.py) finds the crossings.)
@@ -265,7 +265,7 @@ a = \left( \frac{2}{a_P} - \frac{V^2}{\mu} \right)^{-1}, \qquad e^2 = 1 - \frac{
 
 ```math
 \cos\alpha = \frac{V^2 - v_P^2 - v_\infty^2}{2 v_P v_\infty}, \qquad V^2 = \mu \left( \frac{2}{a_P} - \frac1a \right).
-\tag{6.26}
+\qquad\text{(6.26)}
 ```
 
 The rotation of $v_\infty$ about $V_P$, the crank angle, stays free. `mga.resonant_vinf_out(vinf_in, v_planet, mu_sun, ratio, crank)` gives the velocity after the flyby.
@@ -280,14 +280,14 @@ The rotation of $v_\infty$ about $V_P$, the crank angle, stays free. `mga.resona
 
 ```math
 \arcsin\frac{1}{1 + r_p \lvert v^- \rvert^2/\mu} + \arcsin\frac{1}{1 + r_p \lvert v^+ \rvert^2/\mu} = \alpha ,
-\tag{6.27}
+\qquad\text{(6.27)}
 ```
 
 which has one solution because the left side falls from $\pi$ to 0. With (6.1),
 
 ```math
 \Delta v = \left\lvert \sqrt{\lvert v^+ \rvert^2 + \frac{2\mu}{r_p}} - \sqrt{\lvert v^- \rvert^2 + \frac{2\mu}{r_p}} \right\rvert .
-\tag{6.28}
+\qquad\text{(6.28)}
 ```
 
 ([5], equation 4 and the equation after it.) If this $r_p$ is below the lowest one allowed, the second estimate is used.
@@ -300,7 +300,7 @@ which has one solution because the left side falls from $\pi$ to 0. With (6.1),
 \bigl\lvert \lvert v^+ \rvert - \lvert v^- \rvert \bigr\rvert & \alpha \le \delta_{\max}, \\
 \sqrt{\lvert v^- \rvert^2 + \lvert v^+ \rvert^2 - 2\lvert v^- \rvert\lvert v^+ \rvert\cos(\alpha - \delta_{\max})} & \alpha > \delta_{\max} .
 \end{cases}
-\tag{6.29}
+\qquad\text{(6.29)}
 ```
 
 **With burns between the planets** (`encoding="mga-1dsm"`). The flybys are without a burn, and every leg has one burn at the fraction $\eta$ of its duration. The unknowns are
@@ -315,7 +315,7 @@ The direction at launch is $(\cos\phi\cos\vartheta, \cos\phi\sin\vartheta, \sin\
 ```math
 v^+ = \lvert v^- \rvert \left( \cos\delta\, i + \cos\beta\sin\delta\, j + \sin\beta\sin\delta\, k \right), \qquad
 i = \frac{v^-}{\lvert v^- \rvert}, \quad j = \frac{i \times V_P}{\lvert i \times V_P \rvert}, \quad k = i \times j .
-\tag{6.30}
+\qquad\text{(6.30)}
 ```
 
 The cost is the sum of the burns and of the arrival, which is (6.3) for `arrival="orbit"` and $v_\infty$ for `arrival="rendezvous"`; `add_vinf_arr=False` leaves it out. The launch velocity is added with `add_vinf_dep=True`. In the encoding `"mga"` the launch velocity above `vinf_free` and the arrival are always part of the cost.
@@ -328,7 +328,7 @@ The cost has many local minima. `optimise.search(fun, lb, ub)` uses the followin
 
 ```math
 u_i = \begin{cases} x_{a,i} + F (x_{b,i} - x_{c,i}) & \text{with the probability } C_R, \\ x_i & \text{otherwise,} \end{cases}
-\tag{6.31}
+\qquad\text{(6.31)}
 ```
 
 for each variable $i$, where at least one variable is changed. The rival replaces the member if its cost is not higher. In `optimise.jde`, after Brest et al. [7], every member has its own $F$ and $C_R$. Before each trial each of them is drawn again with the probability 0.1, $F$ from $(0.1, 1)$ and $C_R$ from $(0, 1)$, and the new values stay if the trial succeeds.
@@ -347,7 +347,7 @@ Let $c_n(p, k)$ be the lowest cost of reaching the point $p$ by the orbit $k$ wi
 
 ```math
 c_{n+1}(q, l) = \min_k \left[ c_n(p, k) + \Delta v(v_k^-, v_l^+) \right],
-\tag{6.32}
+\qquad\text{(6.32)}
 ```
 
 with (6.29) for $\Delta v$. The launch costs $c_0 = p\, v_\infty^2$, where $p$ is the argument `c3_price`. Each step only needs the results of the one before, so the work grows with the number of flybys and not with the number of routes. This would be exact on the grid if all arrivals were kept. Halo keeps the cheapest arrival in each cell of 0.4 km/s of $v_\infty$, and of these the `keep` cheapest at each point. Returns to the same planet start from at most 60 arrivals. The grid only allows certain dates, so the best routes are used as starting points of section 6.8, for which `star.decision_vector` writes them in the variables of the table above.

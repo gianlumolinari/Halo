@@ -24,12 +24,12 @@ Let $f$ be the vector field of the circular problem and $\varphi_t(x)$ the state
 ```math
 \varphi_t\left( u(\theta_0, \theta_1) \right) = u(\theta_0 + \omega_0 t,\; \theta_1 + \omega_1 t)
 \quad\text{for all angles and all } t,
-\tag{5.1}
+\qquad\text{(5.1)}
 ```
 
 ```math
 k_0 \omega_0 + k_1 \omega_1 \ne 0 \quad\text{for all integers } k_0, k_1 \text{ that are not both zero.}
-\tag{5.2}
+\qquad\text{(5.2)}
 ```
 
 Equation (5.1) says that a trajectory that starts on the surface stays on it and that both angles grow evenly. By (5.2) it never closes. In Halo $\theta_0$ runs along the periodic orbit and $\theta_1$ around the tube. ([1], equation 6; [5], equation 5.)
@@ -38,7 +38,7 @@ Equation (5.1) says that a trajectory that starts on the surface stays on it and
 
 ```math
 \omega_0 \frac{\partial u}{\partial\theta_0} + \omega_1 \frac{\partial u}{\partial\theta_1} = f(u) .
-\tag{5.3}
+\qquad\text{(5.3)}
 ```
 
 *Proof.* Differentiate (5.1) with respect to $t$ at $t = 0$. The left side gives $f(u)$ and the right side, by the chain rule, the left side of (5.3). Conversely, let (5.3) hold and put $y(t) = u(\theta_0 + \omega_0 t, \theta_1 + \omega_1 t)$. Then $\dot y = f(y)$ and $y(0) = u(\theta_0, \theta_1)$. The solution of a differential equation from a given start is unique, so $y(t) = \varphi_t(u(\theta_0, \theta_1))$. ∎
@@ -51,14 +51,14 @@ Let a periodic orbit $x(t)$ have the period $T_0$ and the monodromy matrix $M$, 
 
 ```math
 \delta(\theta) = A\, \mathrm{Re}\left( w\, e^{i\theta} \right) = A \left( w_r \cos\theta - w_i \sin\theta \right)
-\tag{5.4}
+\qquad\text{(5.4)}
 ```
 
 form an ellipse. Because $M$ is real,
 
 ```math
 M \delta(\theta) = A\, \mathrm{Re}\left( M w\, e^{i\theta} \right) = A\, \mathrm{Re}\left( w\, e^{i(\theta + \alpha)} \right) = \delta(\theta + \alpha) .
-\tag{5.5}
+\qquad\text{(5.5)}
 ```
 
 Every point of the ellipse advances by the same angle $\alpha$ in one revolution, so the ellipse as a whole returns to itself. Along the orbit it sweeps the surface $x(t) + A\, \mathrm{Re}(\Phi(t, 0)\, w\, e^{i(\theta - \alpha t/T_0)})$, which closes: the torus of the linear motion. It is the first guess for all three methods. An orbit with two pairs on the unit circle has two kinds of tori, which `mode` distinguishes. ([1], section 1.2; [3], equation 4.)
@@ -69,21 +69,21 @@ The linear motion has a torus of every size. In the full equations the tori chan
 
 ```math
 \omega_0 \frac{\partial h}{\partial\theta_0} + \omega_1 \frac{\partial h}{\partial\theta_1} = g(\theta_0, \theta_1)
-\tag{5.6}
+\qquad\text{(5.6)}
 ```
 
 with a known right side of mean zero. With Fourier series in $e^{i(k_0\theta_0 + k_1\theta_1)}$ on both sides, a derivative multiplies a term by $ik_0$ or $ik_1$, and
 
 ```math
 h_{k_0 k_1} = \frac{g_{k_0 k_1}}{i\, (k_0\omega_0 + k_1\omega_1)} .
-\tag{5.7}
+\qquad\text{(5.7)}
 ```
 
 By (5.2) no divisor is zero, but some are very small. The coefficients of a smooth $g$ fall faster than every power of $k$, so the series of $h$ converges if the divisors do not shrink faster than some power,
 
 ```math
 \frac{1}{\lvert k_0\omega_0 + k_1\omega_1 \rvert} \le c\, \lVert k \rVert^{\nu}, \qquad c > 0, \; \nu \ge 1 .
-\tag{5.8}
+\qquad\text{(5.8)}
 ```
 
 This is the Diophantine condition ([5], section 2.2.1). The theory of Kolmogorov, Arnold and Moser shows that, under general conditions, tori with such frequencies remain. The frequencies that are left out lie near ratios of small whole numbers, so a family of tori has gaps. They do not disturb the computation as long as they are small ([1], section 2.2.5).
@@ -94,14 +94,14 @@ Two of the three methods look for a curve instead of a surface. Fix $\theta_0$ a
 
 ```math
 T = \frac{2\pi}{\omega_0}, \qquad \rho = \omega_1 T
-\tag{5.9}
+\qquad\text{(5.9)}
 ```
 
 the first angle has its old value and the second has grown by $\rho$, the rotation number. Then (5.1) becomes
 
 ```math
 \varphi_T\left( v(\theta) \right) = v(\theta + \rho) \qquad\text{for every } \theta .
-\tag{5.10}
+\qquad\text{(5.10)}
 ```
 
 The curve as a whole is mapped to itself ([1], equations 7 and 8; [3], equation 19; [5], equation 7). Nothing is lost by this step.
@@ -110,7 +110,7 @@ The curve as a whole is mapped to itself ([1], equations 7 and 8; [3], equation 
 
 ```math
 u(\theta_0, \theta_1) = \varphi_\tau\left( v\left( \theta_1 - \frac{\rho}{2\pi}\theta_0 \right) \right), \qquad \tau = \frac{\theta_0}{2\pi} T ,
-\tag{5.11}
+\qquad\text{(5.11)}
 ```
 
 *is an invariant torus with the frequencies of (5.9).*
@@ -126,7 +126,7 @@ The curve is stored as $N$ states $v_j = v(\theta_j)$ with $\theta_j = 2\pi j/N$
 ```math
 c_k = \frac1N \sum_{j=0}^{N-1} v_j\, e^{-ik\theta_j}, \qquad
 v(\theta) = \sum_{k=-(N-1)/2}^{(N-1)/2} c_k\, e^{ik\theta} .
-\tag{5.12}
+\qquad\text{(5.12)}
 ```
 
 As $N$ is odd, each $k$ has its partner $-k$ and the series is real for real states. A turn multiplies $c_k$ by $e^{ik\rho}$ and a derivative by $ik$. Inserting the first sum into the second turns both into real matrices,
@@ -134,14 +134,14 @@ As $N$ is odd, each $k$ has its partner $-k$ and the series is real for real sta
 ```math
 Q_{jm}(\rho) = \frac1N \sum_k \cos\left( k(\theta_j - \theta_m + \rho) \right), \qquad
 D_{jm} = -\frac1N \sum_k k \sin\left( k(\theta_j - \theta_m) \right),
-\tag{5.13}
+\qquad\text{(5.13)}
 ```
 
 so that $v(\theta_j + \rho) = \sum_m Q_{jm} v_m$ and $v'(\theta_j) = \sum_m D_{jm} v_m$. `tori.fourier_ops(N, rho)` returns $Q$, $dQ/d\rho$ and $D$. The equations to be solved are
 
 ```math
 F_j = \varphi_T(v_j) - \sum_m Q_{jm}(\rho)\, v_m = 0, \qquad j = 0, \dots, N - 1,
-\tag{5.14}
+\qquad\text{(5.14)}
 ```
 
 $6N$ equations for the $6N + 2$ unknowns $v_j$, $T$ and $\rho$. ([1], equations 12 to 16, for the coefficients $c_k$; [3], equation 21, and [5], equations 13 to 17, for the states. In [3] and [5] $\varphi_T$ is turned back by $\rho$ instead, which has the same solutions.)
@@ -156,14 +156,14 @@ If $v(\theta)$ solves (5.10), so does $v(\theta + \beta)$, the same curve counte
 \int_0^{2\pi} \nabla C(v(\theta + \rho)) \cdot \delta F(\theta)\, d\theta = 0,
 \qquad
 \int_0^{2\pi} v'(\theta + \rho) \cdot \Lambda\, \delta F(\theta)\, d\theta = 0 .
-\tag{5.15}
+\qquad\text{(5.15)}
 ```
 
 *Proof.* The change is
 
 ```math
 \delta F(\theta) = \Phi(\theta)\, \delta v(\theta) - \delta v(\theta + \rho) + f(v(\theta + \rho))\, \delta T - v'(\theta + \rho)\, \delta\rho ,
-\tag{5.16}
+\qquad\text{(5.16)}
 ```
 
 where $\Phi(\theta)$ is the derivative of $\varphi_T$ at $v(\theta)$.
@@ -185,7 +185,7 @@ The matrix of the derivatives of (5.14) therefore has at most the rank $6N - 2$,
 \frac1N \sum_j (v_j - \breve v_j) \cdot \breve v_j' &= 0, &
 \frac1N \sum_j (v_j - \breve v_j) \cdot f(\breve v_j) &= 0 .
 \end{aligned}
-\tag{5.17}
+\qquad\text{(5.17)}
 ```
 
 Here $r_j$ is the position in $v_j$, $\bar r$ the mean of the positions, and $\breve v$ the curve before the correction. ([7], equations 2.1c and 2.1d, with the distance along the family in place of the size.)
@@ -194,7 +194,7 @@ Here $r_j$ is the position in $v_j$, $\bar r$ the mean of the positions, and $\b
 
 ```math
 \frac{1}{2\pi} \int_0^{2\pi} (v - \breve v) \cdot v'\, d\theta = \frac{1}{2\pi} \int_0^{2\pi} (v - \breve v) \cdot \breve v'\, d\theta .
-\tag{5.18}
+\qquad\text{(5.18)}
 ```
 
 The two sides differ by the integral of $(v - \breve v) \cdot (v - \breve v)' = \frac12 \left( \lvert v - \breve v \rvert^2 \right)'$ over a full turn, which is zero. The right side is linear in the unknown $v$. The sum over the points replaces the integral, with an error that falls faster than every power of $1/N$ for smooth curves. The fourth condition does the same for a shift along the flight, whose direction is $f$.
@@ -206,14 +206,14 @@ The two sides differ by the integral of $(v - \breve v) \cdot (v - \breve v)' = 
 ```math
 \varphi_{T/S}\left( v^{(q)}(\theta) \right) = v^{(q+1)}(\theta) \quad (q < S - 1), \qquad
 \varphi_{T/S}\left( v^{(S-1)}(\theta) \right) = v^{(0)}(\theta + \rho) .
-\tag{5.19}
+\qquad\text{(5.19)}
 ```
 
 ([1], equation 14.) Let $e_j^{(q)}$ be the gap at the end of the piece $q$ in the point $j$. The linearised equations of the inner joints give
 
 ```math
 \delta v_j^{(q+1)} = \Phi_j^{(q)}\, \delta v_j^{(q)} + \frac{1}{S} f\, \delta T + e_j^{(q)} ,
-\tag{5.20}
+\qquad\text{(5.20)}
 ```
 
 with $f$ at the end of the piece. Applied $S - 1$ times this expresses the change of the last curve by that of the first, and only the first curve, $T$ and $\rho$ remain as unknowns. The size of the system does not depend on $S$, while an error grows only by the $S$-th root of the factor for a full revolution.
@@ -226,7 +226,7 @@ The first guess is the ellipse (5.4). The size is raised in steps, a step that f
 
 ```math
 \frac1N \sum_j C(v_j) - C_0 = 0, \qquad \frac{\rho}{T} - \omega_1^\ast = 0
-\tag{5.21}
+\qquad\text{(5.21)}
 ```
 
 ([5], equation 18, which uses the energy $H = -C/2$).
@@ -235,7 +235,7 @@ The first guess is the ellipse (5.4). The size is raised in steps, a step that f
 
 ```math
 (\mathcal Q \breve v)(\theta) = \varphi_{\Delta\theta_0/\breve\omega_0}\left( \breve v\left( \theta + \Delta\theta_1 - \frac{\breve\omega_1}{\breve\omega_0}\Delta\theta_0 \right) \right) .
-\tag{5.22}
+\qquad\text{(5.22)}
 ```
 
 This is equation 22 of [5], and `at_phase(circle, U, theta0, theta1)`. From here on $\breve v$ is the curve after this map.
@@ -246,7 +246,7 @@ This is equation 22 of [5], and `at_phase(circle, U, theta0, theta1)`. From here
 \frac{1}{2\pi} \int (v - \breve v) \cdot \frac{\partial u}{\partial\theta_0}\, d\theta
 = \frac{1}{2\pi} \int (v - \breve v) \cdot \frac{\partial\breve u}{\partial\theta_0}\, d\theta
 + \frac{1}{4\pi} \frac{\partial}{\partial\theta_0} \int \lvert v - \breve v \rvert^2\, d\theta .
-\tag{5.23}
+\qquad\text{(5.23)}
 ```
 
 The last term is quadratic in the distance of the two tori. It is left out, which changes the zero of the angle slightly but not the torus. The conditions are
@@ -255,7 +255,7 @@ The last term is quadratic in the distance of the two tori. It is left out, whic
 \frac1N \sum_j (v_j - \breve v_j) \cdot \frac{\partial\breve u_j}{\partial\theta_q} = 0, \quad q = 0, 1,
 \qquad
 \frac{\partial\breve u}{\partial\theta_0} = \frac{1}{\breve\omega_0} \left( f(\breve v) - \breve\omega_1 \breve v' \right),
-\tag{5.24}
+\qquad\text{(5.24)}
 ```
 
 where the second equation is (5.3) solved for the derivative ([5], equations 19 to 25).
@@ -264,14 +264,14 @@ where the second equation is (5.3) solved for the derivative ([5], equations 19 
 
 ```math
 \frac{\partial g}{\partial y}\, \frac{dy}{d\omega_1^\ast} = -\frac{\partial g}{\partial\omega_1^\ast} .
-\tag{5.25}
+\qquad\text{(5.25)}
 ```
 
 The frequency appears in the second equation of (5.21) only, so the right side is 1 in that row and 0 in all others. The matrix is that of Newton's method, and the derivative costs one more solution of the linear system ([5], equations 38 to 43). It leads from one torus of the family to the next, and `phased_about(po, amplitude, theta=…)` uses it to find the frequency that belongs to a size. As $\sum_j (r_j - \bar r) = 0$, the change of $\bar r$ drops out of
 
 ```math
 \frac{d(s^2)}{d\omega_1} = \frac2N \sum_j (r_j - \bar r) \cdot \frac{dr_j}{d\omega_1} .
-\tag{5.26}
+\qquad\text{(5.26)}
 ```
 
 Where the frequency has an extremum along the family it does not tell the tori apart, and the size must be used.
@@ -282,7 +282,7 @@ Where the frequency has an extremum along the family it does not tell the tori a
 
 ```math
 \sum_{ij} (u_{ij} - \breve u_{ij}) \cdot \frac{\partial\breve u_{ij}}{\partial\theta_q} = 0, \qquad q = 0, 1,
-\tag{5.27}
+\qquad\text{(5.27)}
 ```
 
 which follows as (5.18) from the smallest mean squared distance, now over both angles, without a rest ([4], equation 7; [3], equation 8).
@@ -292,7 +292,7 @@ With these four conditions there are two equations more than unknowns. To obtain
 ```math
 \omega_0 \frac{\partial u}{\partial\theta_0} + \omega_1 \frac{\partial u}{\partial\theta_1} - f(u)
 + \kappa_0 \Lambda \frac{\partial u}{\partial\theta_0} + \kappa_1 \Lambda \frac{\partial u}{\partial\theta_1} = 0 .
-\tag{5.28}
+\qquad\text{(5.28)}
 ```
 
 **Theorem 5.4.** *If a surface with linearly independent derivatives $u_0 = \partial u/\partial\theta_0$ and $u_1 = \partial u/\partial\theta_1$ satisfies (5.28), then $\kappa_0 = \kappa_1 = 0$, and the surface is an invariant torus.*
@@ -313,7 +313,7 @@ A small deviation from the curve $v$ is carried by one map to $\Phi(\theta)\, \d
 
 ```math
 \Phi(\theta)\, \delta v(\theta) = \lambda\, \delta v(\theta + \rho)
-\tag{5.29}
+\qquad\text{(5.29)}
 ```
 
 for one number $\lambda$ is called an invariant bundle. In the $N$ points this is the eigenvalue problem of the matrix $(Q(-\rho) \otimes I)\, \mathrm{diag}(\Phi_0, \dots, \Phi_{N-1})$ of size $6N$. ([6]; [5], equations 10 and 27.)
@@ -326,7 +326,7 @@ The eigenvalues lie on circles, and all of one circle describe the same directio
 
 ```math
 v(\theta) \pm \varepsilon\, \delta v(\theta)
-\tag{5.30}
+\qquad\text{(5.30)}
 ```
 
 with a small $\varepsilon$ start the unstable and the stable manifold of the torus ([5], equation 9). `torus_manifold` flies them from all points of the torus: from the curve the direction is carried along the flight by $\Phi(\tau)$, as for periodic orbits in Theorem 4.1. The starting states depend on the two angles, and with the time of flight each manifold has the dimension 3. By the count of [section 4.4](04-manifolds.md#44-how-often-manifolds-meet) two of them meet in single trajectories on one energy level. `patched_connection` finds such a meeting, or the smallest burn at a common position, with the four unknowns $(\theta_a, s_a, \theta_b, s_b)$, the two angles on each torus.

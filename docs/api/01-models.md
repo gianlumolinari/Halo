@@ -32,7 +32,7 @@ A model is the right-hand side of a first-order system for the state $x = (r, v)
 A(t, x) = \frac{\partial f}{\partial x} = \begin{pmatrix} 0 & I \\ G & H \end{pmatrix},
 \qquad
 G = \frac{\partial a}{\partial r}, \quad H = \frac{\partial a}{\partial v}.
-\tag{1.1}
+\qquad\text{(1.1)}
 ```
 
 The $3 \times 3$ matrix $G$ holds the derivatives of the acceleration with respect to the position, and $H$ those with respect to the velocity. $H$ is zero in axes that do not turn. Every model writes $a$, $G$ and $H$ in the same Fortran routine (`accel` in [`fortran/md_models.f90`](../../fortran/md_models.f90)), so the state and its derivatives with respect to the initial state always belong to the same equations.
@@ -68,14 +68,14 @@ print("largest difference between A and finite differences", abs(A - m.A(0, x)).
 \ddot r = -\mu_0 \frac{r}{\lvert r \rvert^3},
 \qquad
 G = \mu_0 \left( \frac{3\, r r^{\mathsf T}}{\lvert r \rvert^5} - \frac{I}{\lvert r \rvert^3} \right).
-\tag{1.2}
+\qquad\text{(1.2)}
 ```
 
 The gradient $G$ follows from $\partial \lvert r \rvert^{-3} / \partial r = -3 r^{\mathsf T} \lvert r \rvert^{-5}$. The energy per unit of mass
 
 ```math
 E = \tfrac12 \lvert v \rvert^2 - \frac{\mu_0}{\lvert r \rvert}
-\tag{1.3}
+\qquad\text{(1.3)}
 ```
 
 is constant, because $\dot E = v \cdot \dot v + \mu_0\, r \cdot v / \lvert r \rvert^3 = 0$. The solution in closed form and its derivatives are in [chapter 2](02-propagation.md#24-two-bodies-in-closed-form), the orbital elements in [chapter 9](09-orbits-about-a-body.md).
@@ -90,7 +90,7 @@ Let the axes turn about the $z$ axis by the angle $\theta(t)$, let their origin 
 X = B(t) + l(t)\, R(\theta(t))\, \xi,
 \qquad
 R(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{pmatrix}
-\tag{1.4}
+\qquad\text{(1.4)}
 ```
 
 in axes that do not turn. The derivative of the rotation is $\dot R = \dot\theta R K$ with the constant matrix
@@ -99,7 +99,7 @@ in axes that do not turn. The derivative of the rotation is $\dot R = \dot\theta
 K = \begin{pmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 0 \end{pmatrix},
 \qquad
 K^2 = -\begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{pmatrix}.
-\tag{1.5}
+\qquad\text{(1.5)}
 ```
 
 **Lemma 1.1.** *The velocity and the acceleration of the point are*
@@ -110,7 +110,7 @@ K^2 = -\begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{pmatrix}.
 \ddot X &= \ddot B + R \left[\, l \ddot\xi + 2 (\dot l + l \dot\theta K)\, \dot\xi
           + \left( \ddot l + (2 \dot l \dot\theta + l \ddot\theta) K + l \dot\theta^2 K^2 \right) \xi \,\right].
 \end{aligned}
-\tag{1.6}
+\qquad\text{(1.6)}
 ```
 
 *Proof.* The first line is the product rule with $\dot R = \dot\theta R K$. Differentiating it once more, the bracket contributes $l\ddot\xi + \dot l \dot\xi + \dot l \dot\xi + \ddot l \xi + (\dot l \dot\theta + l \ddot\theta) K \xi + l \dot\theta K \dot\xi$, and the derivative of $R$ in front contributes $\dot\theta K (l \dot\xi + \dot l \xi + l \dot\theta K \xi)$. Collecting the factors of $\dot\xi$ and $\xi$ gives the second line. ∎
@@ -121,7 +121,7 @@ If the two main bodies move on a Kepler orbit about each other with distance $l$
 l^2 \dot\theta = h \;\Rightarrow\; 2 \dot l \dot\theta + l \ddot\theta = 0,
 \qquad
 \ddot l = l \dot\theta^2 - \frac{\mu_0}{l^2}.
-\tag{1.7}
+\qquad\text{(1.7)}
 ```
 
 ## 1.4 The circular restricted three-body problem
@@ -130,7 +130,7 @@ Two bodies of masses $m_1 \ge m_2$ move on circles about their barycentre, at th
 
 ```math
 l^\ast = L, \qquad t^\ast = \sqrt{\frac{L^3}{G(m_1 + m_2)}}, \qquad \mu = \frac{m_2}{m_1 + m_2}.
-\tag{1.8}
+\qquad\text{(1.8)}
 ```
 
 In these units the distance between the bodies, the sum of their gravitational parameters and their angular velocity are all 1, and one revolution lasts $2\pi$. In the frame that turns with them, with the origin at the barycentre, the larger body rests at $(-\mu, 0, 0)$ and the smaller at $(1 - \mu, 0, 0)$.
@@ -139,14 +139,14 @@ In these units the distance between the bodies, the sum of their gravitational p
 
 ```math
 r_1^2 = (x + \mu)^2 + y^2 + z^2, \qquad r_2^2 = (x - 1 + \mu)^2 + y^2 + z^2
-\tag{1.9}
+\qquad\text{(1.9)}
 ```
 
 and the function
 
 ```math
 \Omega(x, y, z) = \tfrac12 (x^2 + y^2) + \frac{1 - \mu}{r_1} + \frac{\mu}{r_2},
-\tag{1.10}
+\qquad\text{(1.10)}
 ```
 
 the three components are
@@ -155,7 +155,7 @@ the three components are
 \ddot x - 2 \dot y = \frac{\partial \Omega}{\partial x}, \qquad
 \ddot y + 2 \dot x = \frac{\partial \Omega}{\partial y}, \qquad
 \ddot z = \frac{\partial \Omega}{\partial z},
-\tag{1.11}
+\qquad\text{(1.11)}
 ```
 
 with the partial derivatives
@@ -165,7 +165,7 @@ with the partial derivatives
 \Omega_x &= x - \frac{(1 - \mu)(x + \mu)}{r_1^3} - \frac{\mu (x - 1 + \mu)}{r_2^3}, \\
 \Omega_y &= y \,(1 - S), \qquad \Omega_z = -z\, S, \qquad S = \frac{1 - \mu}{r_1^3} + \frac{\mu}{r_2^3}.
 \end{aligned}
-\tag{1.12}
+\qquad\text{(1.12)}
 ```
 
 The term $\frac12 (x^2 + y^2)$ comes from $-K^2 r$ and the terms $2\dot y$ and $-2\dot x$ from $-2K\dot r$. The planar equations are (52) with (58) in chapter 1 of Szebehely, *Theory of Orbits* (1967). There the larger body is at $+\mu$, and $r_1$ and $r_2$ are exchanged. His $\Omega$ contains the constant $\frac12\mu(1 - \mu)$ in addition, which has no effect on the motion.
@@ -181,7 +181,7 @@ The term $\frac12 (x^2 + y^2)$ comes from $-K^2 r$ and the terms $2\dot y$ and $
 \Omega_{zz} &= -S + S_5\, z^2, \qquad S_5 = \frac{3(1 - \mu)}{r_1^5} + \frac{3\mu}{r_2^5}, &
 \Omega_{yz} &= S_5\, y z.
 \end{aligned}
-\tag{1.13}
+\qquad\text{(1.13)}
 ```
 
 **Functions**
@@ -204,7 +204,7 @@ For the Earth–Moon pair the constants are those of the JPL catalogue of period
 
 ```math
 C = 2\,\Omega(x, y, z) - (\dot x^2 + \dot y^2 + \dot z^2)
-\tag{1.14}
+\qquad\text{(1.14)}
 ```
 
 *is constant.*
@@ -213,7 +213,7 @@ C = 2\,\Omega(x, y, z) - (\dot x^2 + \dot y^2 + \dot z^2)
 
 ```math
 \dot C = 2\, \nabla\Omega \cdot v - 2\, v \cdot \dot v = 4\, v \cdot K v = 4\,(-\dot x \dot y + \dot y \dot x) = 0.
-\tag{1.15}
+\qquad\text{(1.15)}
 ```
 
 ∎
@@ -227,14 +227,14 @@ Some authors add $\mu(1 - \mu)$ to $2\Omega$, which makes $C = 3$ exactly at L4 
 ```math
 E - h_z = \tfrac12 \lvert v \rvert^2 + v \cdot K r + \tfrac12 \lvert K r \rvert^2 - v \cdot K r - \lvert K r \rvert^2 - \frac{1 - \mu}{r_1} - \frac{\mu}{r_2}
         = -\tfrac12 C .
-\tag{1.16}
+\qquad\text{(1.16)}
 ```
 
 Neither $E$ nor $h_z$ is constant, but $C = 2 h_z - 2E$ is. Far from the smaller body the orbit about the larger one is nearly a Kepler orbit with elements $a$, $e$, $i$. Then $-2E \approx 1/a$ and $h_z \approx \sqrt{a(1 - e^2)} \cos i$ up to terms of the size of $\mu$, which gives **Tisserand's parameter**
 
 ```math
 C \approx T = \frac1a + 2 \sqrt{a (1 - e^2)} \cos i .
-\tag{1.17}
+\qquad\text{(1.17)}
 ```
 
 It is used in chapters [6](06-interplanetary.md) and [7](07-moon-tours.md) to compare the orbits before and after a flyby.
@@ -261,7 +261,7 @@ print("largest change over", round(20 * m.tstar / 86400, 1), "days:", abs(m.jaco
 
 ```math
 \Omega_x = x\,(1 - S) - \mu(1 - \mu)\left( \frac{1}{r_1^3} - \frac{1}{r_2^3} \right),
-\tag{1.18}
+\qquad\text{(1.18)}
 ```
 
 so $r_1 = r_2$, and $S = 1$ then gives $r_1 = r_2 = 1$. These are the two triangular points.
@@ -274,7 +274,7 @@ so $r_1 = r_2$, and $S = 1$ then gives $r_1 = r_2 = 1$. These are the two triang
 
 ```math
 r_H = \left( \frac{\mu}{3} \right)^{1/3},
-\tag{1.19}
+\qquad\text{(1.19)}
 ```
 
 the **Hill radius**, on both sides. `cr3bp_advanced.hill_radius(m)` returns it. Step sizes in several searches are measured in $r_H$, so that the same numbers suit every pair of bodies.
@@ -285,7 +285,7 @@ At a point on the axis $r_1$ and $r_2$ are measured along $x$, and all second de
 
 ```math
 \Omega_{xx} = 1 + 2c, \qquad \Omega_{yy} = 1 - c, \qquad \Omega_{zz} = -c, \qquad \Omega_{xy} = \Omega_{xz} = \Omega_{yz} = 0 .
-\tag{1.20}
+\qquad\text{(1.20)}
 ```
 
 **Theorem 1.4.** *At L1, L2 and L3 the linear motion is the product of a hyperbolic direction, an oscillation in the plane and an oscillation perpendicular to it, for every $\mu$ in $(0, \frac12]$.*
@@ -294,7 +294,7 @@ At a point on the axis $r_1$ and $r_2$ are measured along $x$, and all second de
 
 ```math
 x\,(1 - c) = \mu(1 - \mu)\left( \frac{1}{r_1^3} - \frac{1}{r_2^3} \right).
-\tag{1.21}
+\qquad\text{(1.21)}
 ```
 
 At L2, $x > 0$ and $r_1 > r_2$, so $1 - c < 0$. At L3, $x < 0$ and $r_1 < r_2$, so again $1 - c < 0$.
@@ -305,7 +305,7 @@ The equation in $z$ is $\ddot z = -c z$, an oscillation with the frequency $\sqr
 \lambda^4 + (2 - c)\, \lambda^2 + (1 + 2c)(1 - c) = 0,
 \qquad
 \lambda^2 = \tfrac12 \left[\, c - 2 \pm \sqrt{9c^2 - 8c}\, \right].
-\tag{1.22}
+\qquad\text{(1.22)}
 ```
 
 The product of the two values of $\lambda^2$ is $(1 + 2c)(1 - c) < 0$. One of them is positive and gives the exponents $\pm\lambda$ of a hyperbolic direction; the other is negative and gives an oscillation with the frequency $\omega = \sqrt{-\lambda^2}$. ∎
@@ -314,7 +314,7 @@ The periodic part in the plane is an ellipse about the point,
 
 ```math
 x - x_L = -A_x \cos\omega t, \qquad y = \kappa A_x \sin\omega t, \qquad \kappa = \frac{\omega^2 + 1 + 2c}{2\omega},
-\tag{1.23}
+\qquad\text{(1.23)}
 ```
 
 where $\kappa$ follows from inserting the first two expressions into $\ddot x - 2\dot y = (1 + 2c)(x - x_L)$. This ellipse is the first guess for a Lyapunov orbit in [chapter 3](03-periodic-orbits.md).
@@ -326,7 +326,7 @@ where $\kappa$ follows from inserting the first two expressions into $\ddot x - 
 ```math
 \lambda^4 + (4 - \Omega_{xx} - \Omega_{yy})\lambda^2 + \Omega_{xx}\Omega_{yy} - \Omega_{xy}^2
 = \lambda^4 + \lambda^2 + \tfrac{27}{4}\mu(1 - \mu) = 0 .
-\tag{1.24}
+\qquad\text{(1.24)}
 ```
 
 Both values of $\lambda^2$ are real, different and negative exactly when the discriminant $1 - 27\mu(1 - \mu)$ is positive. The motion in $z$, $\ddot z = -z$, is always an oscillation. ∎
@@ -353,7 +353,7 @@ The Moon's orbit has an eccentricity of 0.055 and Mercury's 0.206. `ER3BP` lets 
 \eta'' + 2\xi' &= \frac{1}{1 + e\cos\nu}\, \frac{\partial\Omega}{\partial\eta}, \\
 \zeta'' &= \frac{1}{1 + e\cos\nu} \left( \frac{\partial\Omega}{\partial\zeta} - e\cos\nu\; \zeta \right).
 \end{aligned}
-\tag{1.25}
+\qquad\text{(1.25)}
 ```
 
 *Proof.* Use Lemma 1.1 with $\theta = \nu$, $\ddot B = 0$, and the distance $l = p/(1 + e\cos\nu)$ with $p = 1 - e^2$. By (1.7) the term with $2\dot l\dot\nu + l\ddot\nu$ vanishes. Derivatives change as $\dot\xi = \dot\nu\, \xi'$ and $\ddot\xi = \dot\nu^2 \xi'' + \ddot\nu\, \xi'$, so the factor of $\xi'$ is $l\ddot\nu + 2\dot l\dot\nu + 2 l\dot\nu^2 K = 2 l \dot\nu^2 K$. What remains is
@@ -361,7 +361,7 @@ The Moon's orbit has an eccentricity of 0.055 and Mercury's 0.206. `ER3BP` lets 
 ```math
 l \dot\nu^2 \left( \xi'' + 2K\xi' + K^2 \xi \right) + \ddot l\, \xi
 = -\frac{1}{l^2} \left[ \frac{(1 - \mu)(\xi - \xi_1)}{r_1^3} + \frac{\mu(\xi - \xi_2)}{r_2^3} \right],
-\tag{1.26}
+\qquad\text{(1.26)}
 ```
 
 where $\xi_1$ and $\xi_2$ are the places of the two bodies. Divide by $l\dot\nu^2$. With $h^2 = p$ and $l^2\dot\nu = h$,
@@ -370,7 +370,7 @@ where $\xi_1$ and $\xi_2$ are the places of the two bodies. Divide by $l\dot\nu^
 \frac{1}{l^3\dot\nu^2} = \frac{l}{h^2} = \frac{1}{1 + e\cos\nu},
 \qquad
 \frac{\ddot l}{l\dot\nu^2} = 1 - \frac{1}{l^3\dot\nu^2} = \frac{e\cos\nu}{1 + e\cos\nu}.
-\tag{1.27}
+\qquad\text{(1.27)}
 ```
 
 In the plane $K^2\xi = -\xi$, and $-\xi + \xi\, e\cos\nu/(1 + e\cos\nu) = -\xi/(1 + e\cos\nu)$. Moved to the right this completes $\partial\Omega/\partial\xi$ and $\partial\Omega/\partial\eta$. Perpendicular to the plane $K^2$ contributes nothing and the term $\ddot l\, \zeta$ stays, which gives the third line. ∎
@@ -383,7 +383,7 @@ The equations are equations (50′) and (50″) of Szebehely (1967), section 10.
 C_e = \frac{2\Omega - e\cos\nu\; \zeta^2}{1 + e\cos\nu} - \lvert\xi'\rvert^2
 \qquad\text{changes as}\qquad
 \frac{dC_e}{d\nu} = \frac{e\sin\nu}{(1 + e\cos\nu)^2} \left( 2\Omega + \zeta^2 \right).
-\tag{1.28}
+\qquad\text{(1.28)}
 ```
 
 The right-hand side of (1.25) is the gradient of half the first term, so only the explicit dependence on $\nu$ remains, by the same calculation as in Theorem 1.2. `ER3BP.jacobi(x, nu)` returns the constant that the circular problem would have at that moment, not $C_e$.
@@ -395,7 +395,7 @@ The right-hand side of (1.25) is the gradient of half the first term, so only th
 \frac{d\nu}{d\tau} = \frac{(1 + e\cos\nu)^2}{(1 - e^2)^{3/2}}, \qquad
 r = \rho\, \xi, \qquad
 \dot r = \frac{d\nu}{d\tau} \left( \frac{d\rho}{d\nu}\, \xi + \rho\, \xi' \right).
-\tag{1.29}
+\qquad\text{(1.29)}
 ```
 
 | Name | Meaning |
@@ -427,14 +427,14 @@ print("distance from the circular problem [km]", np.linalg.norm(end[:3] - circul
 
 ```math
 r_s(t) = a_s \left( \cos\theta_s,\; \sin\theta_s,\; 0 \right), \qquad \theta_s(t) = \theta_{s0} + \omega_s t .
-\tag{1.30}
+\qquad\text{(1.30)}
 ```
 
 **Derivation.** The origin is the barycentre of the first two bodies. The fourth body attracts it, so the origin is accelerated: $\ddot B = m_s r_s / a_s^3$ in the rotating axes. Moving this term of Lemma 1.1 to the right-hand side gives
 
 ```math
 \ddot r = \nabla\Omega - 2K\dot r - \varepsilon\, m_s \left( \frac{r - r_s}{\lvert r - r_s \rvert^3} + \frac{r_s}{a_s^3} \right).
-\tag{1.31}
+\qquad\text{(1.31)}
 ```
 
 The first term in the bracket is called direct, the second indirect. Near the origin they almost cancel, and the difference is the tide. The number $\varepsilon$ is 1 in nature. With values between 0 and 1 a solution can be led step by step from the circular problem to this one.
@@ -447,7 +447,7 @@ The model is not a solution of the four-body problem. The three heavy bodies are
 
 ```math
 \dot C = -2\, v \cdot a_4 .
-\tag{1.32}
+\qquad\text{(1.32)}
 ```
 
 | Name | Meaning |
@@ -467,14 +467,14 @@ r_E(t) &= B_1 - \frac{m_M}{m_E + m_M}\, a_{EM}\, u(t), \qquad
 r_M(t) = B_1 + \frac{m_E}{m_E + m_M}\, a_{EM}\, u(t), \\
 u(t) &= \left( \cos\theta, \sin\theta, 0 \right), \qquad \theta(t) = \theta_0 + \omega_{EM}\, t .
 \end{aligned}
-\tag{1.33}
+\qquad\text{(1.33)}
 ```
 
 The equation of motion is (1.11) with $\mu/r_2$ replaced by two terms,
 
 ```math
 \ddot r = -2K\dot r - K^2 r - (1 - \mu)\frac{r - r_\odot}{\lvert r - r_\odot\rvert^3} - m_E \frac{r - r_E}{\lvert r - r_E \rvert^3} - m_M \frac{r - r_M}{\lvert r - r_M \rvert^3} .
-\tag{1.34}
+\qquad\text{(1.34)}
 ```
 
 There is no indirect term, because the origin is the barycentre of the Sun, the Earth and the Moon together and is not accelerated. For $a_{EM} \to 0$ the model becomes the circular problem of the Sun and $B_1$. `m.body_positions(t)` returns $r_E$ and $r_M$.
@@ -487,7 +487,7 @@ There is no indirect term, because the origin is the barycentre of the Sun, the 
 
 ```math
 \ddot r = -\mu_0 \frac{r}{\lvert r \rvert^3} - \sum_j \mu_j \left( \frac{r - r_j(t)}{\lvert r - r_j(t) \rvert^3} + \frac{r_j(t)}{\lvert r_j(t) \rvert^3} \right) + a_{J_2} + a_{\mathrm{sun}} + a_{\mathrm{field}} .
-\tag{1.35}
+\qquad\text{(1.35)}
 ```
 
 The last three terms are optional and are explained in the next sections.
@@ -497,14 +497,14 @@ The last three terms are optional and are explained in the next sections.
 ```math
 q = \frac{r \cdot (r - 2 r_j)}{\lvert r_j \rvert^2}, \qquad
 F(q) = \frac{q\,(3 + 3q + q^2)}{1 + (1 + q)^{3/2}},
-\tag{1.36}
+\qquad\text{(1.36)}
 ```
 
 the bracket is exactly
 
 ```math
 \frac{r - r_j}{\lvert r - r_j \rvert^3} + \frac{r_j}{\lvert r_j \rvert^3} = \frac{r + F(q)\, r_j}{\lvert r - r_j \rvert^3} .
-\tag{1.37}
+\qquad\text{(1.37)}
 ```
 
 *Proof.* From the definition $\lvert r - r_j \rvert^2 = \lvert r_j \rvert^2 (1 + q)$. The left side times $\lvert r - r_j \rvert^3$ is $r - r_j + (1 + q)^{3/2} r_j$, so $F = (1 + q)^{3/2} - 1$. Multiplying and dividing by $(1 + q)^{3/2} + 1$ turns the numerator into $(1 + q)^3 - 1 = q(3 + 3q + q^2)$. ∎
@@ -550,7 +550,7 @@ A planet that is flattened by its rotation has the potential, to the first term 
 
 ```math
 U(r) = \frac{\mu_0}{\lvert r \rvert} - \frac{\mu_0 J_2 R^2}{2} \left( \frac{3 u^2}{\lvert r \rvert^5} - \frac{1}{\lvert r \rvert^3} \right), \qquad u = r \cdot k ,
-\tag{1.38}
+\qquad\text{(1.38)}
 ```
 
 with the equatorial radius $R$, the unit vector $k$ along the pole and the coefficient $J_2$. In textbooks the second term is often written with the Legendre polynomial $P_2(\sin\varphi) = \frac12(3\sin^2\varphi - 1)$ of the latitude, where $\sin\varphi = u/\lvert r \rvert$.
@@ -559,14 +559,14 @@ with the equatorial radius $R$, the unit vector $k$ along the pole and the coeff
 
 ```math
 a_{J_2}(r) = -\frac{3}{2} \frac{\mu_0 J_2 R^2}{\lvert r \rvert^5} \left[ \left( 1 - \frac{5u^2}{\lvert r \rvert^2} \right) r + 2 u\, k \right].
-\tag{1.39}
+\qquad\text{(1.39)}
 ```
 
 **The pull on the bulge.** The other bodies attract the bulge of the centre as well, which moves the origin. By Newton's third law the body $j$ exerts the force $-m_j\, a_{J_2}(r_j)$ on the centre, where $a_{J_2}(r_j)$ is (1.39) at the place of the body. Dividing by the mass of the centre and subtracting this acceleration of the origin adds
 
 ```math
 \sum_j \frac{\mu_j}{\mu_0}\, a_{J_2}(r_j)
-\tag{1.40}
+\qquad\text{(1.40)}
 ```
 
 to the right-hand side of (1.35). It is included with `figure=True`, the default, if `j2` is given.
@@ -580,7 +580,7 @@ Light that falls on a sphere pushes it away from the Sun with
 ```math
 a_{\mathrm{sun}} = \nu_s\, k_s\, \frac{r - r_\odot}{\lvert r - r_\odot \rvert^3},
 \qquad k_s = C_r \frac{A}{m}\, P_0\, d_0^2 ,
-\tag{1.41}
+\qquad\text{(1.41)}
 ```
 
 where $A/m$ is the area per mass [m²/kg], $C_r$ the coefficient of reflection (1 for a black sphere), $P_0 = 4.56 \cdot 10^{-6}$ N/m² the pressure of sunlight at the distance $d_0 = 1$ au, which is the flux 1367 W/m² divided by the speed of light, and $\nu_s$ the share of the solar disc that is visible. The product $P_0 d_0^2$ for 1 m²/kg is `constants.SRP_FLUX_1AU`, so `srp_k = Cr * area / mass * constants.SRP_FLUX_1AU`.
@@ -591,21 +591,21 @@ where $A/m$ is the area per mass [m²/kg], $C_r$ the coefficient of reflection (
 \alpha = \arcsin\frac{R_\odot}{\lvert r_\odot - r \rvert}, \qquad
 \beta = \arcsin\frac{R_0}{\lvert r \rvert}, \qquad
 \gamma = \arccos\frac{-r \cdot (r_\odot - r)}{\lvert r \rvert\, \lvert r_\odot - r \rvert},
-\tag{1.42}
+\qquad\text{(1.42)}
 ```
 
 where $\gamma$ is the angle between their centres. If $\gamma \ge \alpha + \beta$ the discs do not touch and $\nu_s = 1$. If $\gamma \le \beta - \alpha$ the Sun is covered and $\nu_s = 0$. If $\gamma \le \alpha - \beta$ the body stands in front of the Sun without covering it, and $\nu_s = 1 - \beta^2/\alpha^2$. Otherwise the discs overlap in a lens. With
 
 ```math
 x = \frac{\gamma^2 + \alpha^2 - \beta^2}{2\gamma}, \qquad y = \sqrt{\alpha^2 - x^2},
-\tag{1.43}
+\qquad\text{(1.43)}
 ```
 
 the lens consists of two segments of circles, and
 
 ```math
 \nu_s = 1 - \frac{1}{\pi\alpha^2} \left( \alpha^2 \arccos\frac{x}{\alpha} + \beta^2 \arccos\frac{\gamma - x}{\beta} - \gamma y \right).
-\tag{1.44}
+\qquad\text{(1.44)}
 ```
 
 *Derivation.* The circles cross at the distance $x$ from the centre of the first, at the height $\pm y$, which follows from $x^2 + y^2 = \alpha^2$ and $(\gamma - x)^2 + y^2 = \beta^2$. A segment of a circle is a sector minus a triangle. The two sectors have the areas $\alpha^2\arccos(x/\alpha)$ and $\beta^2\arccos((\gamma - x)/\beta)$, and the two triangles together $xy + (\gamma - x)y = \gamma y$. ∎ The discs are treated as flat, which is good for small angles. The same formulas are in Montenbruck and Gill, *Satellite Orbits* (2000), section 3.4.†
@@ -618,7 +618,7 @@ For low orbits `gravity_field` replaces the single term $J_2$ by a field up to a
 
 ```math
 U = \frac{\mu_0}{r} \left[ 1 + \sum_{n=2}^{N} \left( \frac{R}{r} \right)^n \sum_{m=0}^{n} \bar P_{nm}(\sin\varphi) \left( \bar C_{nm}\cos m\lambda + \bar S_{nm}\sin m\lambda \right) \right],
-\tag{1.45}
+\qquad\text{(1.45)}
 ```
 
 with the fully normalised coefficients that the published fields contain. The zonal coefficients are related to the usual $J_n$ by $\bar C_{n0} = -J_n / \sqrt{2n + 1}$.
@@ -628,21 +628,21 @@ Here $\bar P_{nm}(u) = (1 - u^2)^{m/2} \bar A_{nm}(u)$, where $\bar A_{nm}$ is a
 ```math
 \bar A_{nm}(u) = N_{nm} \frac{d^m P_n}{du^m}, \qquad
 N_{nm} = \sqrt{(2 - \delta_{m0})(2n + 1) \frac{(n - m)!}{(n + m)!}} .
-\tag{1.46}
+\qquad\text{(1.46)}
 ```
 
 **Without a singularity at the poles.** The longitude is not defined at the poles. S. Pines† (*Uniform representation of the gravitational potential and its derivatives*, AIAA Journal 11, 1508–1511, 1973) writes the potential with the direction cosines
 
 ```math
 s = \frac{x}{r}, \qquad t = \frac{y}{r}, \qquad u = \frac{z}{r} .
-\tag{1.47}
+\qquad\text{(1.47)}
 ```
 
 Since $\cos\varphi\, e^{i\lambda} = s + it$ and $\cos\varphi = \sqrt{1 - u^2}$,
 
 ```math
 \bar P_{nm}(\sin\varphi)\, e^{im\lambda} = \bar A_{nm}(u)\, (s + it)^m .
-\tag{1.48}
+\qquad\text{(1.48)}
 ```
 
 Let $c_m$ and $d_m$ be the real and the imaginary part of $(s + it)^m$, and
@@ -650,14 +650,14 @@ Let $c_m$ and $d_m$ be the real and the imaginary part of $(s + it)^m$, and
 ```math
 \rho_n = \frac{\mu_0}{r} \left( \frac{R}{r} \right)^n, \qquad
 D_{nm} = \bar C_{nm} c_m + \bar S_{nm} d_m .
-\tag{1.49}
+\qquad\text{(1.49)}
 ```
 
 Then $U$ is a sum of terms $\rho_n \bar A_{nm}(u) D_{nm}(s, t)$, a function of $r$, $s$, $t$ and $u$. The chain rule with $\nabla r = \hat r$ and $\nabla s = (e_x - s\hat r)/r$, and similarly for $t$ and $u$, gives
 
 ```math
 \nabla U = \frac1r \left( U_s\, e_x + U_t\, e_y + U_u\, e_z \right) + \left[ U_r - \frac{s U_s + t U_t + u U_u}{r} \right] \hat r ,
-\tag{1.50}
+\qquad\text{(1.50)}
 ```
 
 in which subscripts are partial derivatives. No term divides by $\cos\varphi$. The polynomials follow from recurrences in the degree,
@@ -670,7 +670,7 @@ in which subscripts are partial derivatives. No term divides by $\cos\varphi$. T
 \bar A_{nm} &= \sqrt{\frac{(2n+1)(2n-1)}{(n-m)(n+m)}}\; u\, \bar A_{n-1,m}
  - \sqrt{\frac{(2n+1)(n-m-1)(n+m-1)}{(2n-3)(n-m)(n+m)}}\; \bar A_{n-2,m},
 \end{aligned}
-\tag{1.51}
+\qquad\text{(1.51)}
 ```
 
 and the derivative needed for $U_u$ from the next order,
@@ -679,21 +679,21 @@ and the derivative needed for $U_u$ from the next order,
 \frac{d\bar A_{nm}}{du} = \alpha_{nm}\, \bar A_{n,m+1}, \qquad
 \alpha_{n0} = \sqrt{\frac{n(n+1)}{2}}, \qquad
 \alpha_{nm} = \sqrt{(n-m)(n+m+1)} \quad (m \ge 1).
-\tag{1.52}
+\qquad\text{(1.52)}
 ```
 
 *Proof.* Without the factors $N_{nm}$, write $A_{nm} = d^m P_n/du^m$, so that $dA_{nm}/du = A_{n,m+1}$. The ratio $N_{nm}/N_{n,m+1}$ is $\sqrt{(n - m)(n + m + 1)}$, divided by $\sqrt2$ for $m = 0$. This is (1.52). For (1.51) take the two relations
 
 ```math
 n P_n = (2n - 1) u P_{n-1} - (n - 1) P_{n-2}, \qquad P_n' - P_{n-2}' = (2n - 1) P_{n-1} ,
-\tag{1.53}
+\qquad\text{(1.53)}
 ```
 
 the first of which is (8.71) of Battin (1999), and the second the sum of his (8.73) and of his (8.72) for $n - 1$. Differentiate the first $m$ times and the second $m - 1$ times. The term $(2n - 1)m A_{n-1,m-1}$ in the first is then $m(A_{nm} - A_{n-2,m})$ by the second, and
 
 ```math
 (n - m) A_{nm} = (2n - 1)\, u\, A_{n-1,m} - (n + m - 1) A_{n-2,m} .
-\tag{1.54}
+\qquad\text{(1.54)}
 ```
 
 Multiplying by $N_{nm}/(n - m)$ gives the last line of (1.51). For $m = n - 1$ the last term is zero. The highest derivative $A_{nn}$ is a constant, $A_{nn} = (2n - 1) A_{n-1,n-1}$, which gives the first line. ∎
@@ -730,7 +730,7 @@ Models of irregular small bodies, from point masses to polyhedra, are in [chapte
 
 ```math
 x = 1 - \mu + \mu^{1/3} X, \qquad y = \mu^{1/3} Y, \qquad z = \mu^{1/3} Z .
-\tag{1.55}
+\qquad\text{(1.55)}
 ```
 
 The time does not change. With $\varrho = \sqrt{X^2 + Y^2 + Z^2}$ the attraction of the smaller body is $-\mu\,\mu^{1/3}X/(\mu\varrho^3)$, that is $\mu^{1/3}$ times $-X/\varrho^3$. The attraction of the larger body and the centrifugal term are expanded about $r_1 = 1$. At the origin they are $(1 - \mu) - (1 - \mu) = 0$. Their first derivatives are 3, 0 and $-1$ along the three axes, by (1.20) with $c = 1$ for the larger body alone, up to terms of the size of $\mu$. The second derivatives contribute terms of the size of $\mu^{2/3}$. Dividing by $\mu^{1/3}$ and letting $\mu \to 0$,
@@ -739,7 +739,7 @@ The time does not change. With $\varrho = \sqrt{X^2 + Y^2 + Z^2}$ the attraction
 \ddot X - 2\dot Y = 3X - \frac{X}{\varrho^3}, \qquad
 \ddot Y + 2\dot X = -\frac{Y}{\varrho^3}, \qquad
 \ddot Z = -Z - \frac{Z}{\varrho^3} .
-\tag{1.56}
+\qquad\text{(1.56)}
 ```
 
 The error of the accelerations is of the relative size $\mu^{1/3}$, which is 0.23 for the Earth and the Moon and 0.014 for the Sun and the Earth. No parameter is left, so one orbit of (1.56) stands for an orbit about every small body. The equations are (1) to (4) of G. Gómez, M. Marcote and J. M. Mondelo, *The invariant manifold structure of the spatial Hill's problem*, Dynamical Systems 20, 115 (2005).
@@ -748,7 +748,7 @@ The right-hand side is the gradient of $\Omega_H = \frac12(3X^2 - Z^2) + 1/\varr
 
 ```math
 C_H = 3X^2 - Z^2 + \frac{2}{\varrho} - \left( \dot X^2 + \dot Y^2 + \dot Z^2 \right) .
-\tag{1.57}
+\qquad\text{(1.57)}
 ```
 
 There are two points of rest. For $Y = Z = 0$ the first equation requires $3X = X/\lvert X\rvert^3$, so they lie at $X = \pm 3^{-1/3}$. This is the Hill radius (1.19) in units of $\mu^{1/3}$.
@@ -781,7 +781,7 @@ for name in ("earth-moon", "jupiter-europa", "sun-earth"):
 
 ```math
 R_4 = a_4 \left[ (\cos E - e_4)\, \hat P + \sqrt{1 - e_4^2}\, \sin E\; \hat Q \right],
-\tag{1.58}
+\qquad\text{(1.58)}
 ```
 
 where $\hat P$ points to the closest point of the orbit and $\hat Q$ is perpendicular to it in the plane of the orbit, in the direction of the motion. In the frame of section 1.8 the place is $\xi_4 = R_3(\nu) R_4/\rho$, with $\rho$ from (1.29) and $R_3$ as in section 1.14.
@@ -791,7 +791,7 @@ where $\hat P$ points to the closest point of the orbit and $\hat Q$ is perpendi
 ```math
 \xi'' + 2K\xi' = \frac{1}{1 + e\cos\nu} \left[ \nabla\Omega(\xi) - e\cos\nu\; \zeta\, \hat z
 - m_4 \left( \frac{\xi - \xi_4}{\lvert \xi - \xi_4 \rvert^3} + \frac{\xi_4}{\lvert \xi_4 \rvert^3} \right) \right].
-\tag{1.59}
+\qquad\text{(1.59)}
 ```
 
 *Proof.* The first two terms are Theorem 1.6. In axes that do not turn the further body adds the acceleration $-m_4 \left[ (X - R_4)/\lvert X - R_4 \rvert^3 + R_4/\lvert R_4 \rvert^3 \right]$ relative to the barycentre of the main bodies, as in (1.31). All lengths are $\rho$ times those of the frame, so in its axes this is $\rho^{-2}$ times the bracket of (1.59). In the proof of Theorem 1.6 every acceleration was divided by $l\dot\nu^2$, and $1/(l^3\dot\nu^2) = 1/(1 + e\cos\nu)$ by (1.27). ∎
@@ -802,7 +802,7 @@ For $e = e_4 = 0$ and no inclination (1.59) is the bicircular problem (1.31), an
 
 ```math
 \xi_a = \xi_2 - m_4\, \xi_4, \qquad \xi_b = \xi_2 + (1 - m_4)\, \xi_4 ,
-\tag{1.60}
+\qquad\text{(1.60)}
 ```
 
 and in $\nabla\Omega$ the attraction of the second body is replaced by those of the masses $\mu(1 - m_4)$ and $\mu m_4$ at these places. There is no further term, because the origin is the barycentre of all three.

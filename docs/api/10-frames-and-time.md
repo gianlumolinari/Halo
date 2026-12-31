@@ -21,7 +21,7 @@ A matrix $C$ in this chapter takes the components of a vector in the old axes to
 R_1 = \begin{pmatrix} 1 & 0 & 0 \\ 0 & \cos\alpha & \sin\alpha \\ 0 & -\sin\alpha & \cos\alpha \end{pmatrix}, \quad
 R_2 = \begin{pmatrix} \cos\alpha & 0 & -\sin\alpha \\ 0 & 1 & 0 \\ \sin\alpha & 0 & \cos\alpha \end{pmatrix}, \quad
 R_3 = \begin{pmatrix} \cos\alpha & \sin\alpha & 0 \\ -\sin\alpha & \cos\alpha & 0 \\ 0 & 0 & 1 \end{pmatrix}
-\tag{10.1}
+\qquad\text{(10.1)}
 ```
 
 ([1], equations 4.32 to 4.34). For turns one after the other the matrix of the last turn stands on the left. The matrix $R(\theta)$ of [section 1.3](01-models.md#13-a-frame-that-turns-and-stretches) goes from the rotating axes to the fixed ones and is $R_3(\theta)^{\mathsf T}$.
@@ -31,7 +31,7 @@ R_3 = \begin{pmatrix} \cos\alpha & \sin\alpha & 0 \\ -\sin\alpha & \cos\alpha & 
 ```math
 C = \cos\theta\, I + (1 - \cos\theta)\, \hat a\hat a^{\mathsf T} - \sin\theta\, [\hat a]_\times
   = (q_0^2 - q \cdot q)\, I + 2qq^{\mathsf T} - 2q_0[q]_\times ,
-\tag{10.2}
+\qquad\text{(10.2)}
 ```
 
 *with $q_0 = \cos\frac\theta2$, $q = \hat a\sin\frac\theta2$, and $[\hat a]_\times r = \hat a \times r$.*
@@ -42,7 +42,7 @@ The four numbers $(q_0, q)$ are the quaternion, or the Euler parameters of [2], 
 
 ```math
 1 + C_{11} + C_{22} + C_{33} = 4q_0^2, \qquad 1 + 2C_{kk} - (C_{11} + C_{22} + C_{33}) = 4q_k^2 ,
-\tag{10.3}
+\qquad\text{(10.3)}
 ```
 
 and the differences and sums of the elements beside the diagonal give the products $4q_0q_k$ and $4q_jq_k$. `rotations.quaternion` starts with the largest of the four squares, so it never divides by a small number.
@@ -54,7 +54,7 @@ and the differences and sums of the elements beside the diagonal give the produc
 ```math
 r' = Cr, \qquad v' = Cv - \omega \times r', \qquad
 \begin{pmatrix} r' \\ v' \end{pmatrix} = \begin{pmatrix} C & 0 \\ -[\omega]_\times C & C \end{pmatrix} \begin{pmatrix} r \\ v \end{pmatrix} .
-\tag{10.4}
+\qquad\text{(10.4)}
 ```
 
 `rotations.state_matrix` returns this matrix.
@@ -67,14 +67,14 @@ Let $R$, $V$ and $A$ be the position, velocity and acceleration of the second bo
 
 ```math
 \hat x = \frac RL, \qquad \hat z = \frac{R \times V}{h}, \qquad \hat y = \hat z \times \hat x .
-\tag{10.5}
+\qquad\text{(10.5)}
 ```
 
 **Theorem 10.2.** *The components of the angular velocity along these axes, and the rate of the distance, are*
 
 ```math
 \omega = \left( \frac{L\,(A \cdot \hat z)}{h},\ 0,\ \frac{h}{L^2} \right), \qquad \dot L = V \cdot \hat x .
-\tag{10.6}
+\qquad\text{(10.6)}
 ```
 
 *Proof.* The axes move with $\dot{\hat x} = \omega \times \hat x = \omega_z\hat y - \omega_y\hat z$. From $V = \dot L\hat x + L\dot{\hat x}$ one finds $\dot L = V \cdot \hat x$, $\omega_z = V \cdot \hat y/L = h/L^2$, and $\omega_y = -V \cdot \hat z/L = 0$. The derivative of $h\hat z = R \times V$ is $R \times A$, so $\dot{\hat z} \cdot \hat y = (R \times A) \cdot \hat y/h = L\,(\hat x \times A) \cdot \hat y/h = -L\,(A \cdot \hat z)/h$. On the other hand $\dot{\hat z} \cdot \hat y = (\omega \times \hat z) \cdot \hat y = -\omega_x$. ∎
@@ -86,7 +86,7 @@ Let $C$ be the matrix with the rows (10.5), $\mu$ the mass ratio, and $r$, $v$ t
 ```math
 q = C\,(r - \mu R), \qquad \dot q = C\,(v - \mu V) - \omega \times q, \qquad
 \xi = \frac qL, \qquad \xi' = \frac{1}{\omega_z} \left( \frac{\dot q}{L} - \frac{\dot L}{L^2}\, q \right) .
-\tag{10.7}
+\qquad\text{(10.7)}
 ```
 
 The last equation is the derivative of $q/L$. In these coordinates the bodies stand still at $-\mu$ and $1 - \mu$ on the first axis, although their real distance changes. The place $\xi$ and the axes are those of equations (1) to (3) of Dei Tos and Topputo [3], where the vector product for the third axis is printed in the opposite order. Their unit of time (4) belongs to the mean distance over a long interval and is constant, whereas $1/\omega_z$ is the unit of the moment. Their velocities therefore differ from $\xi'$ by the ratio of the two units. `synodic.convert(state, et, old, new)` evaluates (10.7) and its inverse; $R$ and $V$ come from the ephemeris, and $A$ is a central difference of $V$. `synodic.conversion` returns every intermediate number.
@@ -97,7 +97,7 @@ The unit of time changes during the motion. The time in these units since a firs
 
 ```math
 \tau(t) = \int_{t_0}^{t} \omega_z\, dt ,
-\tag{10.8}
+\qquad\text{(10.8)}
 ```
 
 which `synodic.Turned` returns together with its inverse. On a circular orbit it is $(t - t_0)/t^\ast$.
@@ -121,7 +121,7 @@ In the bicircular model all orbits are circles in one plane, and a direct formul
 ```math
 \rho = \kappa R(\theta)\,\xi + \begin{pmatrix} 1 - \mu_2 \\ 0 \\ 0 \end{pmatrix}, \qquad
 \rho' = \kappa \left[\, g R(\theta)\,\xi' + (g - 1)\, K R(\theta)\,\xi \,\right] .
-\tag{10.9}
+\qquad\text{(10.9)}
 ```
 
 *Proof.* The origin of frame 1 is the second body of pair 2, at rest at $1 - \mu_2$. This gives the first equation. The frames turn at the rates $1/t_1$ and $1/t_2$, so $\dot\theta = 1/t_1 - 1/t_2$ and $\dot R = \dot\theta KR$. A derivative with respect to the time of frame 2 is $t_2$ times the one with respect to $t$, and $\dot\xi = \xi'/t_1$. Then $\rho' = t_2\kappa\,(R\xi'/t_1 + \dot\theta KR\xi)$. ∎
@@ -138,14 +138,14 @@ The time is divided into pieces of the length $H$ (`seg`, in seconds). The ephem
 p(s) = \sum_{n=0}^{N-1} c_n T_n(s), \qquad
 c_n = \frac{2 - \delta_{n0}}{N} \sum_{k=0}^{N-1} f(s_k)\, T_n(s_k), \qquad
 s_k = \cos\frac{\pi(k + \frac12)}{N} .
-\tag{10.10}
+\qquad\text{(10.10)}
 ```
 
 **Theorem 10.4.** *The polynomial (10.10) agrees with $f$ at the points $s_k$, and if $f$ has $N$ continuous derivatives with respect to time,*
 
 ```math
 \lvert f - p \rvert \le \frac{2}{N!} \left( \frac H4 \right)^N \max \left\lvert \frac{d^Nf}{dt^N} \right\rvert .
-\tag{10.11}
+\qquad\text{(10.11)}
 ```
 
 *Proof.* Let $\vartheta_k = \pi(k + \frac12)/N$. For $0 < j < 2N$ the geometric sum gives $\sum_k\cos j\vartheta_k = \sin(j\pi)/(2\sin\frac{j\pi}{2N}) = 0$. From $2\cos m\vartheta\cos n\vartheta = \cos(m + n)\vartheta + \cos(m - n)\vartheta$ it follows that $\sum_k T_m(s_k)T_n(s_k)$ is zero for $m \ne n$, $N/2$ for $m = n > 0$ and $N$ for $m = n = 0$. So the coefficients of the interpolating polynomial, of degree below $N$, are those in (10.10).
@@ -160,7 +160,7 @@ The sum is evaluated with Clenshaw's recurrence. With $b_{N+1} = b_N = 0$ and $b
 
 ```math
 C = W\, R_3(\theta_G)\; \left[ R_1(-\varepsilon - \Delta\varepsilon)\, R_3(-\Delta\psi)\, R_1(\varepsilon) \right]\; \left[ R_3(-z)\, R_2(\vartheta)\, R_3(-\zeta) \right] .
-\tag{10.12}
+\qquad\text{(10.12)}
 ```
 
 The last bracket is the precession with the angles of the model IAU 2006 [4]. The first bracket is the nutation, with $\Delta\psi$ and $\Delta\varepsilon$ from the ten largest terms of the model IAU 2000B [5], and $\varepsilon$ is the mean obliquity. $\theta_G$ is the sidereal time,
@@ -168,7 +168,7 @@ The last bracket is the precession with the angles of the model IAU 2006 [4]. Th
 ```math
 \theta_G = \theta_E + p(T) + \Delta\psi\cos\varepsilon + 0.00264''\sin\Omega_M, \qquad
 \theta_E = 2\pi\,(0.7790572732640 + 1.00273781191135448\, D) ,
-\tag{10.13}
+\qquad\text{(10.13)}
 ```
 
 where $D$ is the number of days of UT1 since the noon of 1 January 2000, $T$ the time in Julian centuries, $\Omega_M$ the node of the Moon and $p(T)$ the polynomial for the precession in right ascension of [6]. $W$ is the motion of the pole.
@@ -198,7 +198,7 @@ SPICE uses the largest periodic term of the difference between TDB and TT,
 ```math
 \mathrm{TDB} - \mathrm{TT} = 0.001657\,\mathrm s\, \sin(M + 0.01671\sin M), \qquad
 M = 6.239996 + 1.99096871 \cdot 10^{-7}\, t ,
-\tag{10.14}
+\qquad\text{(10.14)}
 ```
 
 with $t$ in seconds since J2000; the constants are in its file of leap seconds [8]. Between 1990 and 2050 the result differs from the full series in ERFA by less than 0.00004 s. The other two scales run at different rates,
@@ -206,7 +206,7 @@ with $t$ in seconds since J2000; the constants are in its file of leap seconds [
 ```math
 \mathrm{TT} = \mathrm{TCG} - L_G\,(\mathrm{TCG} - T_0), \qquad
 \mathrm{TDB} = \mathrm{TCB} - L_B\,(\mathrm{TCB} - T_0) - 0.0000655\,\mathrm s ,
-\tag{10.15}
+\qquad\text{(10.15)}
 ```
 
 with $L_G = 6.969290134 \cdot 10^{-10}$, $L_B = 1.550519768 \cdot 10^{-8}$ and $T_0$ the Julian date 2443144.5003725 [6]. `Epoch.to_scale` agrees with the routines `tttcg` and `tdbtcb` of ERFA within $10^{-10}$ s.

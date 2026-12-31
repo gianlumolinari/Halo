@@ -18,7 +18,7 @@ From (1.14) the speed in the turning axes is $\lvert v \rvert^2 = 2\Omega(r) - C
 
 ```math
 2\,\Omega(x, y, z) \ge C .
-\tag{4.1}
+\qquad\text{(4.1)}
 ```
 
 The surface $2\Omega = C$ is called the surface of zero velocity. Its shape changes only at values of $C$ where the gradient of $\Omega$ is zero on it, and those are the values at the five equilibrium points. With falling $C$ the region opens
@@ -64,7 +64,7 @@ The starting states are taken at $n$ points of the orbit, a small distance $\var
 
 ```math
 x_0^{\pm}(t_i) = x(t_i) \pm \varepsilon\, \frac{w(t_i)}{\lvert w_r(t_i) \rvert},
-\tag{4.2}
+\qquad\text{(4.2)}
 ```
 
 where $w_r$ is the part of $w$ in the positions, so that $\varepsilon$ is a distance in space. The two signs are the two branches. Those of an L1 orbit lead towards the smaller and towards the larger body. The unstable manifold is flown forwards, the stable one backwards.
@@ -112,7 +112,7 @@ If the orbits have different Jacobi constants a burn is needed in any case. At a
 
 ```math
 \Delta v \ge \left\lvert \sqrt{2\Omega - C_A} - \sqrt{2\Omega - C_B} \right\rvert .
-\tag{4.3}
+\qquad\text{(4.3)}
 ```
 
 *Proof.* The difference of two vectors is at least as long as the difference of their lengths. ∎
@@ -125,7 +125,7 @@ If the orbits have different Jacobi constants a burn is needed in any case. At a
 
 ```math
 x_A = 1 - \mu, \qquad x_B = 1 - \mu, \qquad y_A = y_B, \qquad \dot y_A = \dot y_B .
-\tag{4.4}
+\qquad\text{(4.4)}
 ```
 
 These are the heteroclinic connections of W. S. Koon, M. W. Lo, J. E. Marsden and S. D. Ross, *Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics*, Chaos 10, 427 (2000).
@@ -163,14 +163,14 @@ The Sun–Earth and the Earth–Moon system share the Earth. A trajectory that l
 ```math
 v_r = \frac{X(\dot x - Y) + Y(\dot y + X)}{\varrho}, \qquad
 v_t = \frac{X(\dot y + X) - Y(\dot x - Y)}{\varrho}, \qquad \varrho = \sqrt{X^2 + Y^2} .
-\tag{4.5}
+\qquad\text{(4.5)}
 ```
 
 The angle between the two pairs of bodies depends on the date and is free. A rotation about the common body changes neither $\varrho$ nor $v_r$ nor $v_t$, so two points can be joined if they have the same $\varrho$ and the same height $z$. The burn is
 
 ```math
 \Delta v = \sqrt{(v_{r,B} - v_{r,A})^2 + (v_{t,B} - v_{t,A})^2 + (\dot z_B - \dot z_A)^2} .
-\tag{4.6}
+\qquad\text{(4.6)}
 ```
 
 The planes of the two systems are taken as one. The function compares all pairs of points, refines the best and returns the burn, the distance of the joint, the angle between the systems and both manifolds. `manifold_links.inertial_view` turns the result into one picture.

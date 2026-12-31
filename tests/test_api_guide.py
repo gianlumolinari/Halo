@@ -52,7 +52,7 @@ def test_equations_are_numbered_without_gaps_and_references_exist():
     tags = {}
     for f in CHAPTERS:
         n = int(f.name[:2])
-        found = [t for m in MATH.findall(TEXT[f.name]) for t in re.findall(r"\\tag\{(\d+\.\d+)\}", m)]
+        found = [t for m in MATH.findall(TEXT[f.name]) for t in re.findall(r"^\\qquad\\text\{\((\d+\.\d+)\)\}$", m, flags=re.M)]
         assert found == [f"{n}.{k}" for k in range(1, len(found) + 1)], f.name
         tags |= dict.fromkeys(found, f.name)
     theorems = set()
@@ -83,6 +83,7 @@ def test_math_is_shown_by_github(name):
     for m in MATH.findall(text):
         assert m.count("{") == m.count("}") and m.count(r"\left") - m.count(r"\leftarrow") == m.count(r"\right") - m.count(r"\rightarrow") - m.count(r"\rightharpoonup"), m
         assert r"\operatorname" not in m and r"\mbox" not in m
+        assert r"\tag" not in m, m                  # GitHub turns it into an element of MathML that Chrome does not know: every symbol on its own line
         assert m.count(r"\begin") == m.count(r"\end")
     prose = re.sub(r"`[^`]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
     for line in prose.splitlines():

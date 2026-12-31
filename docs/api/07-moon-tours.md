@@ -28,14 +28,14 @@ At the flyby let $\hat r$ point away from the planet, $\hat t$ along the motion 
 
 ```math
 v_\infty = V \left[ \cos\alpha\, \hat t + \sin\alpha \left( \cos\kappa\, \hat r + \sin\kappa\, \hat n \right) \right].
-\tag{7.1}
+\qquad\text{(7.1)}
 ```
 
 The two angles are standard ([1], section II and figure 2, where the crank angle is $\pi - \kappa$). The velocity with respect to the planet has the components
 
 ```math
 v_t = v_M + V\cos\alpha, \qquad v_r = V\sin\alpha\cos\kappa, \qquad v_n = V\sin\alpha\sin\kappa ,
-\tag{7.2}
+\qquad\text{(7.2)}
 ```
 
 and the orbit about the planet follows from its energy and its angular momentum:
@@ -45,7 +45,7 @@ and the orbit about the planet follows from its energy and its angular momentum:
 \mathcal E &= \tfrac12 (v_M^2 + V^2) + v_M V \cos\alpha - \frac{\mu}{a_M}, & a &= -\frac{\mu}{2\mathcal E}, \\
 h &= a_M \sqrt{v_t^2 + v_n^2}, & e &= \sqrt{1 + \frac{2\mathcal E h^2}{\mu^2}}, \qquad \tan i = \frac{\lvert v_n \rvert}{v_t} .
 \end{aligned}
-\tag{7.3}
+\qquad\text{(7.3)}
 ```
 
 The energy depends on $\alpha$ only. A change of the pump angle changes the period, and a change of the crank angle alone turns the plane and changes the shape at the same period. By Theorem 6.4 all of these orbits have the same Tisserand parameter, $\mathcal T = 3 - V^2/v_M^2$.
@@ -56,21 +56,21 @@ By (6.17) the largest turn is
 
 ```math
 \sin\frac{\delta_{\max}}{2} = \frac{1}{1 + (R_M + h_{\min}) V^2/\mu_M} ,
-\tag{7.4}
+\qquad\text{(7.4)}
 ```
 
 where $R_M$ is the radius of the moon and $h_{\min}$ the lowest altitude allowed. The turn that leads from $(\alpha_0, \kappa_0)$ to $(\alpha_1, \kappa_1)$ is the angle between two unit vectors of the form (7.1),
 
 ```math
 \cos\delta = \cos\alpha_0\cos\alpha_1 + \sin\alpha_0\sin\alpha_1\cos(\kappa_1 - \kappa_0) ,
-\tag{7.5}
+\qquad\text{(7.5)}
 ```
 
 and it needs the closest distance
 
 ```math
 r_p = \frac{\mu_M}{V^2} \left( \frac{1}{\sin(\delta/2)} - 1 \right).
-\tag{7.6}
+\qquad\text{(7.6)}
 ```
 
 ## 7.3 Resonant returns
@@ -79,7 +79,7 @@ If the spacecraft makes $m$ revolutions while the moon makes $n$, they meet agai
 
 ```math
 \cos\alpha = \frac{v^2 - v_M^2 - V^2}{2 v_M V}, \qquad v^2 = \mu\left( \frac{2}{a_M} - \frac1a \right) .
-\tag{7.7}
+\qquad\text{(7.7)}
 ```
 
 The resonance can be reached if this number is between $-1$ and 1.
@@ -92,7 +92,7 @@ If $\alpha$ and the period stay the same, (7.5) gives the largest change of the 
 
 ```math
 \cos\Delta\kappa_{\max} = \frac{\cos\delta_{\max} - \cos^2\alpha}{\sin^2\alpha} ,
-\tag{7.8}
+\qquad\text{(7.8)}
 ```
 
 and any change is possible if the right side is below $-1$. As long as $v_M + V\cos\alpha > 0$, the inclination is largest at $\kappa = \pm\pi/2$, where $\tan i = V\sin\alpha/(v_M + V\cos\alpha)$. `tours.crank_sequence` divides a rotation into equal steps not larger than (7.8).
@@ -108,14 +108,14 @@ An inclined orbit can also meet the moon at both of its nodes. Both are at the d
 ```math
 v_\perp = \frac{\sqrt{\mu p}}{a_M} = v_M, \qquad v_r = \pm e\, v_M, \qquad
 V^2 = v_M^2 \left[ e^2 + 2(1 - \cos i) \right],
-\tag{7.9}
+\qquad\text{(7.9)}
 ```
 
 where $v_\perp$ is the component perpendicular to $\hat r$, which is inclined by $i$ to $\hat t$. The moon needs $k + \frac12$ revolutions. The spacecraft needs $j$ revolutions and the arc between the nodes. At $\nu = 90°$ the eccentric anomaly satisfies $\cos E = e$, and with Kepler's equation the condition of the times is
 
 ```math
 (1 - e^2)^{-3/2} \left( j + \tfrac12 \pm \tfrac12 \mp \frac{M_1}{\pi} \right) = k + \tfrac12, \qquad M_1 = \arccos e - e\sqrt{1 - e^2} ,
-\tag{7.10}
+\qquad\text{(7.10)}
 ```
 
 with the upper signs for an arc through the farthest point and the lower ones for an arc through the closest point. This equation gives $e$, and (7.9) gives $i$. `tours.pi_transfers` lists the solutions.
@@ -128,7 +128,7 @@ Between two flybys of the same moon a burn at the apsis opposite to the encounte
 
 ```math
 \frac{dV}{dv} = \frac{v_b - n_M r_b}{V}, \qquad n_M = \frac{v_M}{a_M} .
-\tag{7.11}
+\qquad\text{(7.11)}
 ```
 
 *Proof.* By Theorem 6.4, $V^2 = v_M^2(3 - \mathcal T)$. For a planar orbit $v_M^2 \mathcal T = -2\mathcal E + 2 n_M h$, because $v_M^2 a_M/a = \mu/a = -2\mathcal E$ and $2v_M^2\sqrt{a(1 - e^2)/a_M} = 2 h v_M/a_M$. The burn changes $\mathcal E$ by $v_b\,dv$ and $h$ by $r_b\,dv$. Hence $2V\,dV = 2 v_b\,dv - 2 n_M r_b\,dv$. ∎
@@ -139,7 +139,7 @@ The numerator is the speed in axes that turn with the moon. It is large where th
 
 ```math
 n_M\, t(\alpha) = \Delta\theta(\alpha) + 2\pi (n - m) .
-\tag{7.12}
+\qquad\text{(7.12)}
 ```
 
 `tours.leveraging` solves it for the pump angle at the departure, for a burn of any size. `tours.leveraging_to_vinf` finds the burn for a wanted $V$, and `tours.endgame` joins several such legs and the insertion into an orbit about the moon. `tours.endgame_steps` proposes a chain by taking the largest gain at each step; it is not optimal in general.
@@ -154,7 +154,7 @@ Two orbits of constant $V$, one for each moon, cross in the plane of the closest
 
 ```math
 V_k\, dV_k = (v_b - n_k r_b)\, dv , \qquad k = 1, 2 .
-\tag{7.13}
+\qquad\text{(7.13)}
 ```
 
 At the farthest point the speed is below that of a circular orbit, so $v_b < \sqrt{\mu/r_a} \le \sqrt{\mu/a_k} \le n_k r_a$. A burn there raises $r_p$ and keeps $r_a$. Hence $V_k$ falls when $r_p$ grows. At the closest point $v_b > \sqrt{\mu/r_p} \ge \sqrt{\mu/a_k} \ge n_k r_p$. A burn there raises $r_a$ and keeps $r_p$, and a larger one leads to a parabola or a hyperbola. Hence $V_k$ grows with $r_a$ and is still larger for these. Both $V_1$ and $V_2$ are therefore smallest at $r_p = a_1$, $r_a = a_2$. ∎
@@ -171,14 +171,14 @@ At a low $V$ the flyby lasts so long that the two gravitational fields act at th
 
 ```math
 C \approx \mathcal T = 3 - \frac{V^2}{v_M^2} .
-\tag{7.14}
+\qquad\text{(7.14)}
 ```
 
 $\mathcal T$ may now be larger than 3, where no flyby in the sense of 7.1 exists. The moon can still be reached if $C$ is below the value at L1 or at L2. `tours.tisserand_poincare_graph` draws the curves of constant $\mathcal T$ in the plane of the closest and farthest distances, from
 
 ```math
 e^2 = 1 - \frac{(\mathcal T - 1/a)^2}{4a} .
-\tag{7.15}
+\qquad\text{(7.15)}
 ```
 
 A trajectory without burns stays on its curve, and an encounter with the moon moves it along the curve. Where two curves of two moons cross, a transfer without burns is possible as far as the energy is concerned ([4], equations 10 and 11 and figure 4).
@@ -192,14 +192,14 @@ Let the orbit come near the moon's orbit, but not closer than a few Hill radii (
 ```math
 \ddot r = -\frac{(1 - \mu)\, r}{\lvert r \rvert^3} + \mu\, f(r, t), \qquad
 f = \frac{r_M - r}{\lvert r_M - r \rvert^3} - r_M , \qquad r_M = (\cos t, \sin t, 0) .
-\tag{7.16}
+\qquad\text{(7.16)}
 ```
 
 The last term of $f$ is the acceleration of the planet, on which the axes are centred. The energy $K = \frac12\lvert \dot r \rvert^2 - (1 - \mu)/\lvert r \rvert$ obeys $\dot K = \mu\, \dot r \cdot f$. To first order in $\mu$ its change over one revolution, from the apsis far from the moon's orbit to the next one, is the integral along the undisturbed ellipse,
 
 ```math
 \Delta K(a, e, \omega) = \mu \oint \dot r \cdot f \, dt , \qquad \Delta a = \frac{2a^2}{1 - \mu}\, \Delta K ,
-\tag{7.17}
+\qquad\text{(7.17)}
 ```
 
 where $\omega$ is the angle from the moon to the spacecraft at the apsis near the orbit of the moon. The second equation follows from $K = -(1 - \mu)/2a$. `tours3b.kick` integrates over the eccentric anomaly, and `tours3b.kick_direct` computes the same change by integrating the circular problem. This is the approximation of Ross and Scheeres [5]. They integrate the change of the angular momentum over the same revolution, their equation 3.7, and obtain the change of $K$ from the Jacobi constant (3.8 and 3.11).
@@ -209,7 +209,7 @@ where $\omega$ is the angle from the moon to the spacecraft at the apsis near th
 ```math
 \frac{1}{a_{n+1}} = \frac{1}{a_n} - \frac{2\Delta K(a_n, e_n, \omega_n)}{1 - \mu}, \qquad
 \omega_{n+1} = \omega_n - 2\pi\sqrt{\frac{a_{n+1}^3}{1 - \mu}} ,
-\tag{7.18}
+\qquad\text{(7.18)}
 ```
 
 and $e_n$ follows from (7.15) with a constant $\mathcal T$. This is the map of section 4 of [5] with $K = -(1 - \mu)/2a$; the direct change of the direction of the apsis at an encounter is neglected. `tours3b.keplerian_map` iterates it. A test compares the angles of five passages with an integration of the circular problem, for $\mathcal T = 3.02$ and the four starts $(a, \omega) = (1.5874, -0.2)$ at Europa, $(1.6, 0.12)$ at Ganymede and $(1.5, -0.15)$ and $(0.72, 0.15)$ at Callisto. They agree within 0.01 rad. For other starts differences of 0.035 rad were found. The map stops when the orbit comes within 1.5 Hill radii of the moon's orbit, where (7.17) is no longer a good approximation.
@@ -220,7 +220,7 @@ A trajectory is called captured without a burn if it comes from outside, passes 
 
 ```math
 \lvert v \rvert^2 = 2\Omega(\varrho, \vartheta) - C .
-\tag{7.19}
+\qquad\text{(7.19)}
 ```
 
 This velocity can also belong to a farthest point. The distance has a minimum if $\lvert v \rvert^2 + r \cdot \dot v > 0$, with the position $r$ relative to the moon, and only these points are used. Every point is followed backwards and forwards until it leaves the sphere of `exit_hill` Hill radii, reaches the surface, or the time ends. The result depends on these limits, and on the number of revolutions asked for, so they have to be stated with it.
@@ -229,7 +229,7 @@ For the insertion from such a trajectory at the distance $\varrho$, the velocity
 
 ```math
 \Delta v = \sqrt{2\Omega - C} + \varrho - \sqrt{\frac{\mu(1 + e)}{\varrho}} .
-\tag{7.20}
+\qquad\text{(7.20)}
 ```
 
 `tours3b.low_energy_endgame` adds up three parts: a chain of burns of section 7.6, one more burn at the apsis far from the moon that changes $\mathcal T$ of the last leg to the value of $C$ of the capture, and (7.20). The final approach is not computed, so the result is an estimate.
@@ -240,7 +240,7 @@ The unstable manifold of a Lyapunov orbit about L1 or L2 of one moon leads away 
 
 ```math
 \Delta v = \sqrt{(v_{t1} - v_{t2})^2 + (v_{r1} - v_{r2})^2}, \qquad v_t = \frac hr, \quad v_r = \sqrt{\mu\left(\frac2r - \frac1a\right) - v_t^2} ,
-\tag{7.21}
+\qquad\text{(7.21)}
 ```
 
 here with the gravitational parameter $\mu$ of the planet, and the smallest value over $r$ is taken. The function uses the cheaper of the two ways. The method of patching tubes of two three-body problems is that of section 3 of Koon, Lo, Marsden and Ross [6]. The dates at which the moons are at the right places are not solved for.
@@ -254,7 +254,7 @@ here with the gravitational parameter $\mu$ of the planet, and the smallest valu
 r_i(t_i) - r_{M,i}(t_i) &= 0, \qquad r_i(t_{i+1}) - r_{M,i+1}(t_{i+1}) = 0, \\
 \lvert v_{i-1}(t_i) - v_{M,i}(t_i) \rvert &- \lvert v_i(t_i) - v_{M,i}(t_i) \rvert = 0 ,
 \end{aligned}
-\tag{7.22}
+\qquad\text{(7.22)}
 ```
 
 for leg $i$ from the flyby $i$ to the flyby $i + 1$. The state in the middle is used because the map from the velocity at a flyby to the position after whole revolutions is singular: a change of the velocity that keeps the period does not change the final position to first order. The conditions leave some freedom. The sum of their squares is therefore minimised together with the squared distance from the first guess, multiplied by `pull`$^2$ $= 10^{-6}$. This selects a solution near the first guess. The conditions are then met up to a small rest, which the result states and which was about 1 km in the example of Ganymede.

@@ -27,7 +27,7 @@ A burn is treated as a change $\Delta v$ of the velocity at a fixed position.
 ```math
 w^2 - v^2 = \mu \left( \frac{1}{a_1} - \frac{1}{a_2} \right), \qquad
 w - v = \frac{\mu(1/a_1 - 1/a_2)}{w + v} .
-\tag{11.1}
+\qquad\text{(11.1)}
 ```
 
 The numerator does not depend on the position. The denominator is largest where the speed is largest, at the closest point. ∎
@@ -36,7 +36,7 @@ The numerator does not depend on the position. The denominator is largest where 
 
 ```math
 \Delta v = -v \cdot \hat u \pm \sqrt{(v \cdot \hat u)^2 + w^2 - v^2} ,
-\tag{11.2}
+\qquad\text{(11.2)}
 ```
 
 where the root of the smaller size is taken. The method `search` returns the steps of steepest descent, of Newton's method, or of a population.
@@ -47,14 +47,14 @@ The model is the circular restricted problem ([section 1.4](01-models.md#14-the-
 
 ```math
 w = \dot r + \hat z \times (r - c) .
-\tag{11.3}
+\qquad\text{(11.3)}
 ```
 
 At the closest point of the transfer to the home body $w$ is perpendicular to $r - c$. If the distance there is $r_k$, the parking orbit can be chosen such that the burn is along the velocity, and by Theorem 11.1 the departure costs
 
 ```math
 \Delta v_1 = \lvert w \rvert - \sqrt{\frac{\mu_h}{r_k}} .
-\tag{11.4}
+\qquad\text{(11.4)}
 ```
 
 $\mu_h$ is the gravitational parameter of the home body. In the Sun–Earth model the second body has the mass of the Earth and the Moon together, $\mu_m$. Near the Earth only the Earth acts, so $\lvert w \rvert^2$ is replaced by $\lvert w \rvert^2 - 2(\mu_m - \mu_h)/r_k$, which keeps the energy $\frac12\lvert w \rvert^2 - \mu/r$.
@@ -63,7 +63,7 @@ $\mu_h$ is the gravitational parameter of the home body. In the Sun–Earth mode
 
 ```math
 r_p(s, t_c, \Delta v_2) = r_k ,
-\tag{11.5}
+\qquad\text{(11.5)}
 ```
 
 where $s$ is the position on the orbit.
@@ -77,7 +77,7 @@ The transfers are returned by increasing time of flight. Each one is cheaper tha
 
 ```math
 z = z_0 + V D^{-1} w, \qquad D = \mathrm{diag}(\max(\sigma_i, 1)) ,
-\tag{11.6}
+\qquad\text{(11.6)}
 ```
 
 for which $\partial e/\partial w = U\Sigma D^{-1}$ has no singular value above 1. A few Newton steps with the pseudoinverse, $\Delta z = -J^+e$ (Theorem 3.3), close the conditions at the end. The result is a local minimum; a better one can exist.
@@ -90,7 +90,7 @@ The altitude is taken from the two-body orbit through the state. With $h$ and $\
 
 ```math
 r_{\min} = \frac{h^2}{\mu_2(1 + e)}, \qquad e = \sqrt{1 + \frac{2\mathcal Eh^2}{\mu_2^2}} ,
-\tag{11.7}
+\qquad\text{(11.7)}
 ```
 
 which is (9.1) at $\nu = 0$ with $p = h^2/\mu_2$ and $\mathcal E = -\mu_2(1 - e^2)/(2p)$. The final transfer is integrated once more, and one that comes closer to the surface than the limit by more than 20 km is discarded.
@@ -103,7 +103,7 @@ The first guesses are random states near the second body, followed back to the h
 
 ```math
 \cos E = \frac{1 - r/a}{e}, \qquad t = \sqrt{\frac{a^3}{\mu}}\, (E - e\sin E) ,
-\tag{11.8}
+\qquad\text{(11.8)}
 ```
 
 and for $C_3 > 0$ the same with $\cosh F$ and $t = \sqrt{-a^3/\mu}\,(e\sinh F - F)$. `c3_for` solves this equation for $C_3$ by Brent's method. The slowest transfer has its farthest point at the Moon, $C_3 = -2\mu/(r + r_p)$.
@@ -114,7 +114,7 @@ With the velocity $v_\infty$ relative to the Moon the burn into a circular orbit
 
 ```math
 \Delta v_2 = \sqrt{v_\infty^2 + \frac{2\mu_M}{r_m}} - \sqrt{\frac{\mu_M}{r_m}} .
-\tag{11.9}
+\qquad\text{(11.9)}
 ```
 
 `moon_transfer.integrate` corrects this solution in the model with the Earth, the Moon and the Sun as point masses. The two unknowns are the speed after the departure burn and the angle of the departure point in the plane; the two conditions are the altitude at the closest point to the Moon and the time of its passage. Newton's method solves them, for both directions of motion around the Moon.
@@ -127,14 +127,14 @@ A flight to a planet needs a given velocity $v_\infty$ relative to the Earth. `d
 
 ```math
 b = \frac{\lvert r \rvert\sin\theta + \sqrt{\lvert r \rvert^2\sin^2\theta + 4a\lvert r \rvert(1 - \cos\theta)}}{2a} ,
-\tag{11.10}
+\qquad\text{(11.10)}
 ```
 
 *and the velocity at $r$, with $\hat t$ perpendicular to $\hat r$ in the direction of motion, is*
 
 ```math
 v = \frac{1}{b}\sqrt{\frac\mu a} \left[ (b\cos\theta + \sin\theta)\, \hat r + (1 + b\sin\theta - \cos\theta)\, \hat t \right] .
-\tag{11.11}
+\qquad\text{(11.11)}
 ```
 
 *Proof.* The conic is $\lvert r \rvert(1 + e\cos\nu) = a(e^2 - 1) = ab^2$, and the asymptote lies at $\cos\nu_\infty = -1/e$, so $e\sin\nu_\infty = b$. At $r$ the anomaly is $\nu = \nu_\infty - \theta$, hence $e\cos\nu = b\sin\theta - \cos\theta$ and $e\sin\nu = b\cos\theta + \sin\theta$. The conic becomes $ab^2 - \lvert r \rvert\sin\theta\, b - \lvert r \rvert(1 - \cos\theta) = 0$. The product of the roots is negative, so exactly one root is positive. It belongs to a point of the hyperbola, because $\nu_\infty > \frac\pi2$ gives $\nu > -\nu_\infty$. The velocity is $\sqrt{\mu/p}\,(e\sin\nu\,\hat r + (1 + e\cos\nu)\,\hat t)$ with $p = ab^2$. ∎
@@ -146,7 +146,7 @@ For an orbit from the parking orbit of radius $r_p$ to the Moon with a given $C_
 ```math
 v_t = \frac{r_p}{r} \sqrt{C_3 + \frac{2\mu}{r_p}}, \qquad
 v_r^2 = C_3 + \frac{2\mu}{r} - v_t^2 ,
-\tag{11.12}
+\qquad\text{(11.12)}
 ```
 
 and the Moon is out of reach if $v_r^2 < 0$. The incoming and the outgoing velocity relative to the Moon are the differences to the velocity of the Moon. The cost of the flyby, with a burn if the lengths differ or the angle is too large, is that of [chapter 6](06-interplanetary.md). The function searches a grid of the time of the flyby, of $C_3$ and of the angle of the plane, evaluates the six best cells exactly, and improves the best of them with the method of Nelder and Mead. The result is computed again by `verify_lga` with two-body propagation, and a candidate that fails is rejected.
@@ -157,7 +157,7 @@ and the Moon is out of reach if $v_r^2 < 0$. The incoming and the outgoing veloc
 
 ```math
 \lvert v_{\text{Lambert}} - v_{\text{exit}} \rvert + w\, \lvert v_\infty \rvert_{\text{arrival}}
-\tag{11.13}
+\qquad\text{(11.13)}
 ```
 
 over all points of the manifold, where $w$ is a weight. The same table for a direct departure is returned for comparison. The attraction of the Earth after the exit is neglected.
@@ -171,7 +171,7 @@ over all points of the manifold, where $w$ is a weight. The same table for a dir
 ```math
 r = r_p \left( \frac1e \hat S + \frac be \hat B \right), \qquad
 v = \sqrt{v_\infty^2 + \frac{2\mu}{r_p}} \left( \frac be \hat S - \frac1e \hat B \right), \qquad b = \sqrt{e^2 - 1} .
-\tag{11.14}
+\qquad\text{(11.14)}
 ```
 
 *Proof.* The incoming asymptote makes the angle $\pi - \nu_\infty$ with the direction $\hat p$ to the closest point, with $\cos\nu_\infty = -1/e$. So $\hat S = \frac1e\hat p + \frac be\hat q$, where $\hat q$ is the direction of motion at the closest point. The direction $\hat B$ to the point where the asymptote crosses the plane perpendicular to it is $\frac be\hat p - \frac1e\hat q$, which is perpendicular to $\hat S$ and lies on the side of $\hat p$. Solving for $\hat p$ and $\hat q$ gives (11.14), and the speed follows from the energy. ∎
@@ -182,7 +182,7 @@ With `mode="feasibility"` the smallest correction that closes all the gaps is ta
 
 ```math
 h = r_e \cos\gamma\, \sqrt{v_\infty^2 + \frac{2\mu}{r_e}}, \qquad e = \sqrt{1 + \frac{v_\infty^2h^2}{\mu^2}}, \qquad r_p = \frac{h^2}{\mu(1 + e)} ,
-\tag{11.15}
+\qquad\text{(11.15)}
 ```
 
 which together with (11.14) and the time from the entry to the closest point gives the state (`refine.entry_interface_state`).
@@ -197,7 +197,7 @@ A site at the latitude $\varphi$ and the right ascension $\alpha$ lies in the pl
 
 ```math
 \sin(\alpha - \Omega) = \frac{\tan\varphi}{\tan i} .
-\tag{11.16}
+\qquad\text{(11.16)}
 ```
 
 There are two solutions per day for $\lvert\varphi\rvert < i < 180° - \lvert\varphi\rvert$. The azimuth is (9.24). `launch_window.compute_launch_windows` corrects the times with the matrix (10.12) of the turning Earth. If the site never reaches the plane, it returns the moment of closest approach and the cost $2v\sin(\Delta i/2)$ of the change of the plane.
@@ -214,28 +214,28 @@ There are two solutions per day for $\lvert\varphi\rvert < i < 180° - \lvert\va
 
 ```math
 e^2 = 1 - \tfrac53 \cos^2 i .
-\tag{11.17}
+\qquad\text{(11.17)}
 ```
 
 *Proof.* The tidal potential is $\frac{\mu_3}{2a_3^3}\left( 3(r \cdot \hat s)^2 - \lvert r \rvert^2 \right)$ with the direction $\hat s$ to the body ([3], section 6.3, to second order in $\lvert r \rvert/a_3$). The mean over the circle is $\frac{\mu_3}{4a_3^3}(\lvert r \rvert^2 - 3z^2)$. In the plane of the orbit, with $X = a(\cos E - e)$, $Y = a\sqrt{1 - e^2}\sin E$ and the mean over $dM = (1 - e\cos E)\,dE$,
 
 ```math
 \overline{X^2} = \tfrac12 a^2(1 + 4e^2), \qquad \overline{Y^2} = \tfrac12 a^2(1 - e^2), \qquad \overline{XY} = 0 .
-\tag{11.18}
+\qquad\text{(11.18)}
 ```
 
 With $z = \sin i\,(X\sin\omega + Y\cos\omega)$ the averaged potential is
 
 ```math
 \overline{\mathcal R} = \frac{\mu_3a^2}{4a_3^3} \left[ 1 + \tfrac32e^2 - \tfrac32\sin^2 i \left( 1 - e^2 + 5e^2\sin^2\omega \right) \right] .
-\tag{11.19}
+\qquad\text{(11.19)}
 ```
 
 At $\omega = \pm 90°$ its derivative with respect to $\omega$ is zero, so $e$ and $i$ are constant by (9.9). The rate of $\omega$ in (9.9) is proportional to
 
 ```math
 (1 - e^2)(1 - 4\sin^2 i) + \cos^2 i\,(1 + 4e^2) = 5\cos^2 i - 3(1 - e^2) ,
-\tag{11.20}
+\qquad\text{(11.20)}
 ```
 
 which vanishes for (11.17). ∎

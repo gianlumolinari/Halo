@@ -26,7 +26,7 @@ G_{xz} &= \mathrm{diag}(1, -1, 1, -1, 1, -1), \\
 G_x &= \mathrm{diag}(1, -1, -1, -1, 1, 1), \\
 Z &= \mathrm{diag}(1, 1, -1, 1, 1, -1).
 \end{aligned}
-\tag{3.1}
+\qquad\text{(3.1)}
 ```
 
 **Theorem 3.1.** *If $x(t)$ is a solution of (1.11), so are $G_{xz}\, x(-t)$, $G_x\, x(-t)$ and $Z\, x(t)$.*
@@ -45,7 +45,7 @@ The condition $x = G_{xz}\, x$ means $y = \dot x = \dot z = 0$: the orbit crosse
 
 ```math
 DF\, \delta = -F .
-\tag{3.2}
+\qquad\text{(3.2)}
 ```
 
 With as many equations as unknowns the step is unique. With fewer equations there are many solutions and Halo takes the shortest.
@@ -54,7 +54,7 @@ With as many equations as unknowns the step is unique. With fewer equations ther
 
 ```math
 \delta = -DF^{\mathsf T} \left( DF\, DF^{\mathsf T} \right)^{-1} F .
-\tag{3.3}
+\qquad\text{(3.3)}
 ```
 
 *Proof.* It is a solution, as multiplying by $DF$ shows. Any other solution is $\delta + w$ with $DF\, w = 0$. Since $\delta$ is a combination of the rows of $DF$, it is perpendicular to $w$, so $\lvert \delta + w \rvert^2 = \lvert\delta\rvert^2 + \lvert w \rvert^2$. ∎
@@ -71,14 +71,14 @@ DF = \begin{pmatrix}
 \Phi_{41} & \Phi_{43} & \Phi_{45} & \ddot x \\
 \Phi_{61} & \Phi_{63} & \Phi_{65} & \ddot z
 \end{pmatrix},
-\tag{3.4}
+\qquad\text{(3.4)}
 ```
 
 where $\Phi = \Phi(\tau, 0)$, and the last column, the derivative with respect to $\tau$, is taken at the time $\tau$. There are three equations for four unknowns, because the orbits form families. A fourth equation selects one: a fixed value of one of the unknowns, or a given Jacobi constant with the derivative
 
 ```math
 \nabla C = \left( 2\Omega_x,\; 2\Omega_y,\; 2\Omega_z,\; -2\dot x,\; -2\dot y,\; -2\dot z \right).
-\tag{3.5}
+\qquad\text{(3.5)}
 ```
 
 For the symmetry $G_x$ the unknowns are $(x_0, \dot y_0, \dot z_0, \tau)$ and the conditions $y = z = \dot x = 0$. Halo families for mass ratios between 0 and 1 were computed by K. C. Howell, *Three-dimensional, periodic, 'halo' orbits*, Celestial Mechanics 32, 53–71 (1984).
@@ -89,7 +89,7 @@ For the symmetry $G_x$ the unknowns are $(x_0, \dot y_0, \dot z_0, \tau)$ and th
 F = \begin{pmatrix} \varphi_T(x_0) - x_0 \\ f(\hat x) \cdot (x_0 - \hat x) \\ C(x_0) - C_{\mathrm{ref}} \end{pmatrix},
 \qquad
 DF = \begin{pmatrix} \Phi(T, 0) - I & f(\varphi_T(x_0)) \\ f(\hat x)^{\mathsf T} & 0 \\ \nabla C(x_0)^{\mathsf T} & 0 \end{pmatrix}.
-\tag{3.6}
+\qquad\text{(3.6)}
 ```
 
 These are eight equations for seven unknowns, but one follows from the others: if five independent components of the state return, the sixth does as well, because $C$ is constant along the flight.
@@ -127,7 +127,7 @@ print("distance between start and end after one revolution", o.periodicity_error
 
 ```math
 \begin{pmatrix} F(X) \\ (X - X_k) \cdot t_k - \Delta s \end{pmatrix} = 0 .
-\tag{3.7}
+\qquad\text{(3.7)}
 ```
 
 **Theorem 3.5.** *If $DF$ has full rank at $X_k$, the matrix of (3.7) is regular there, whatever the shape of the family.*
@@ -157,7 +157,7 @@ The six eigenvalues are therefore $1, 1, \lambda_1, 1/\lambda_1, \lambda_2, 1/\l
 
 ```math
 \nu_i = \tfrac12 \left( \lambda_i + \frac{1}{\lambda_i} \right).
-\tag{3.8}
+\qquad\text{(3.8)}
 ```
 
 If $\nu_i$ is real and $\lvert\nu_i\rvert < 1$, then $\lambda_i = e^{\pm i\alpha}$ with $\cos\alpha = \nu_i$, and an error only turns by the angle $\alpha$ per revolution. If $\lvert\nu_i\rvert > 1$ the pair is real, and an error grows by the factor $\lvert\lambda_i\rvert = \lvert\nu_i\rvert + \sqrt{\nu_i^2 - 1}$ per revolution. The orbit is linearly stable if both indices lie strictly between $-1$ and 1 and are different. If they are equal, the multipliers are double, and further terms decide. If the indices are not real, the four eigenvalues form a set $\lambda, \bar\lambda, 1/\lambda, 1/\bar\lambda$ and the orbit is unstable.
@@ -168,14 +168,14 @@ If $\nu_i$ is real and $\lvert\nu_i\rvert < 1$, then $\lambda_i = e^{\pm i\alpha
 
 ```math
 \nu = \tfrac12 \left( \mathrm{tr}\, M_4 - 2 \right), \qquad \nu_z = \tfrac12\, \mathrm{tr}\, M_2 .
-\tag{3.9}
+\qquad\text{(3.9)}
 ```
 
 **From half a revolution.** For a symmetric orbit the second half is the mirror image of the first, and
 
 ```math
 M = G\, \Phi(\tau, 0)^{-1}\, G\, \Phi(\tau, 0), \qquad \tau = T/2 .
-\tag{3.10}
+\qquad\text{(3.10)}
 ```
 
 *Proof.* Theorem 3.1 says that the flow satisfies $\varphi_\tau = G \circ \varphi_{-\tau} \circ G$. Differentiate this at $x(\tau) = Gx(\tau)$. The derivative of $\varphi_{-\tau}$ there is the inverse of $\Phi(\tau, 0)$, so the matrix of the second half is $G\, \Phi(\tau, 0)^{-1} G$. ∎ The inverse is taken from Theorem 2.3. This keeps several more digits for strongly unstable orbits, and `discovery` uses it.
@@ -184,7 +184,7 @@ M = G\, \Phi(\tau, 0)^{-1}\, G\, \Phi(\tau, 0), \qquad \tau = T/2 .
 
 ```math
 \nu_i = \cos\frac{2\pi p}{q}, \qquad p, q \text{ integers.}
-\tag{3.11}
+\qquad\text{(3.11)}
 ```
 
 Otherwise Theorem 3.4, applied to the orbit flown $q$ times, leaves only the family itself. The case $\nu_i = 1$ gives branches with the same period. The halo orbits leave the planar Lyapunov orbits in this way. The case $\nu_i = -1$ doubles the period. `continue_family` marks the places where an index passes $+1$ or $-1$ and refines them.
@@ -214,7 +214,7 @@ Each family needs a first member.
 
 ```math
 \dot y_0 = \sqrt{\frac{\mu}{d}} + d, \qquad T = \frac{2\pi}{1 + \sqrt{\mu/d^3}} .
-\tag{3.12}
+\qquad\text{(3.12)}
 ```
 
 - **Halo orbits** start at the first bifurcation of the Lyapunov family where the vertical index is 1, with a small $z_0$ added.
@@ -247,7 +247,7 @@ for name, o in (("distant retrograde orbit", dro), ("near-rectilinear halo orbit
 
 ```math
 \dot y_0 = \pm\sqrt{2\Omega(x_0, 0, 0) - C} .
-\tag{3.13}
+\qquad\text{(3.13)}
 ```
 
 Many values of $x_0$ are flown together. Where $\dot x$ at the $k$-th crossing of the axis changes its sign between neighbours there is an orbit that crosses at a right angle, and by Theorem 3.2 it is periodic. It is located by bisection and finished with Newton's method for $(x_0, \tau)$. At constant $C$ the start speed depends on $x_0$ by $d\dot y_0/dx_0 = \Omega_x/\dot y_0$, from (3.13), so the matrix is
@@ -257,7 +257,7 @@ Many values of $x_0$ are flown together. Where $\dot x$ at the $k$-th crossing o
 \Phi_{21} + \Phi_{25}\, \Omega_x/\dot y_0 & \dot y \\
 \Phi_{41} + \Phi_{45}\, \Omega_x/\dot y_0 & \ddot x
 \end{pmatrix}.
-\tag{3.14}
+\qquad\text{(3.14)}
 ```
 
 Two special searches start from an idea of the shape.
@@ -298,7 +298,7 @@ The semi-major axis is that of the Kepler ellipse with the momentary position $(
 
 ```math
 \frac1a = \frac{2}{\lvert (X, Y) \rvert} - \frac{(\dot x - Y)^2 + (\dot y + X)^2}{1 - \mu} .
-\tag{3.15}
+\qquad\text{(3.15)}
 ```
 
 **Theorem 3.7.** *The return map of the section $y = 0$, $\dot y > 0$ at fixed $C$ preserves the area $dx\, d\dot x$.*
@@ -311,7 +311,7 @@ The map is also continuous and has an inverse. A closed curve on the section tha
 
 ```math
 a_{p:q} = \left[ (1 - \mu) \frac{q^2}{p^2} \right]^{1/3},
-\tag{3.16}
+\qquad\text{(3.16)}
 ```
 
 from Kepler's third law with $p$ periods $2\pi\sqrt{a^3/(1 - \mu)}$ in the time $2\pi q$. `poincare.resonant_orbits(m, C, p, q)` finds the symmetric ones at one $C$: usually one stable orbit in the middle of the islands and one unstable orbit between them. The invariant curves of the unstable one, `poincare.manifold(orbit, kind)`, start along the eigenvector of the linearised return map, and `poincare.mirror` gives the stable curves by symmetry.
@@ -333,14 +333,14 @@ An unstable or long path cannot be corrected from its first state alone, because
 
 ```math
 X = \left( x_1, \dots, x_N,\; T_1, \dots, T_N,\; t_1, \dots, t_N \right).
-\tag{3.17}
+\qquad\text{(3.17)}
 ```
 
 The conditions join the arcs,
 
 ```math
 \varphi(t_i + T_i;\, t_i, x_i) - x_{i+1} = 0, \qquad t_i + T_i - t_{i+1} = 0, \qquad i = 1, \dots, N - 1 .
-\tag{3.18}
+\qquad\text{(3.18)}
 ```
 
 At nodes named in `dv_nodes` only the position has to agree, and the jump of the velocity is a burn. Further conditions fix the first or the last state or position, the first or the last epoch, or close the path.
@@ -351,7 +351,7 @@ At nodes named in `dv_nodes` only the position has to agree, and the jump of the
 \frac{\partial x_f}{\partial x_i} = \Phi_i, \qquad
 \frac{\partial x_f}{\partial T_i} = f(t_f, x_f), \qquad
 \frac{\partial x_f}{\partial t_i} = f(t_f, x_f) - \Phi_i\, f(t_i, x_i) .
-\tag{3.19}
+\qquad\text{(3.19)}
 ```
 
 *Proof of the last one.* Shifting the epoch at constant duration moves the end time, which contributes $f(t_f, x_f)$, and the start time. Starting later by $dt$ from the same $x_i$ is the same as having started at $t_i$ from $x_i - f(t_i, x_i)\, dt$, which contributes $-\Phi_i f(t_i, x_i)$. ∎ In a model without explicit time the sum is zero, by Theorem 2.2, as it must be.
@@ -396,21 +396,21 @@ On an unstable orbit navigation errors grow by $\lvert\lambda_1\rvert$ per revol
 
 ```math
 \delta t = -\frac{\Phi_{2v} \cdot \Delta v}{\dot y},
-\tag{3.20}
+\qquad\text{(3.20)}
 ```
 
 because $y$ has to be zero again, where $\Phi_{2v}$ is the second row of $\Phi$ in the columns of the velocity. The change of $\dot x$ at the crossing is then
 
 ```math
 \delta\dot x = a \cdot \Delta v, \qquad a = \Phi_{4v} - \frac{\ddot x}{\dot y}\, \Phi_{2v} .
-\tag{3.21}
+\qquad\text{(3.21)}
 ```
 
 Of all $\Delta v$ with $a \cdot \Delta v = -\dot x$ the smallest is, by Theorem 3.3 with a single row,
 
 ```math
 \Delta v = -\frac{\dot x}{a \cdot a}\, a .
-\tag{3.22}
+\qquad\text{(3.22)}
 ```
 
 This step is repeated until $\dot x$ is below 0.001 m/s. The equations correspond to (6.1) to (6.5) of J. S. Parker and R. L. Anderson, *Low-Energy Lunar Trajectory Design* (JPL, 2013); the strategy and its application to near-rectilinear orbits are studied in chapter 5 of V. Muralidharan, *Stretching Directions in Cislunar Space* (PhD thesis, Purdue University, 2021).
@@ -443,7 +443,7 @@ A trajectory that was computed in one model does not solve the equations of anot
 
 ```math
 F_k = \varphi(t_{k+1};\, t_k, Z_k) - Z_{k+1}, \qquad k = 0, \dots, K - 1 .
-\tag{3.23}
+\qquad\text{(3.23)}
 ```
 
 An arc ends where the largest singular value of its matrix $\Phi$ would pass a limit, 30 by default. A small error at the start then stays small at the end, so the arcs are short where the motion is sensitive.
@@ -454,7 +454,7 @@ By (3.19), with $\delta t_{k+1}$ at a constant start, the derivative $D$ of all 
 
 ```math
 \frac{\partial F_k}{\partial(Z_k, Z_{k+1}, t_k, t_{k+1})} = \left[\, \Phi_k,\ -I,\ -\Phi_k f(t_k, Z_k),\ f(t_{k+1}, x_f) \,\right] ,
-\tag{3.24}
+\qquad\text{(3.24)}
 ```
 
 where $x_f$ is the end of the arc.
@@ -465,7 +465,7 @@ where $x_f$ is the end of the arc.
 
 ```math
 \delta Y = (Y^{(0)} - Y) - D^{\mathsf T}(DD^{\mathsf T})^{-1} \left[ F + D\,(Y^{(0)} - Y) \right] .
-\tag{3.25}
+\qquad\text{(3.25)}
 ```
 
 *If the iteration comes to rest, $\delta Y = 0$, then $F(Y) = 0$, and $Y$ satisfies the first-order condition for the smallest distance.*
