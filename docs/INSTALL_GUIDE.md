@@ -1,6 +1,6 @@
 # Installing Halo (Linux, macOS, Windows)
 
-Halo runs on Linux, macOS (Apple Silicon and Intel) and Windows 10/11. It needs OpenGL for the 3D views and compiles its Fortran kernels at install time.
+Halo runs on Linux, macOS 12 or later (Apple Silicon and Intel) and Windows 10/11. It needs OpenGL for the 3D views and compiles its Fortran kernels at install time.
 
 ---
 
@@ -28,7 +28,7 @@ Launch anytime from your Applications menu or run:
 ~/.local/bin/halo-launcher
 ```
 
-### macOS (Apple Silicon & Intel)
+### macOS 12 or later (Apple Silicon & Intel)
 
 Open Terminal and paste:
 

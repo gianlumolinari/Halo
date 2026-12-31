@@ -94,6 +94,7 @@ main() {
   done
   [ "$(uname -s)" = Darwin ] || stop "this is the installer for macOS"
   [ "$(id -u)" != 0 ] || stop "start it without sudo"
+  [ "$(sw_vers -productVersion | cut -d . -f 1)" -ge 12 ] || stop "Halo needs macOS 12 or later; this Mac has macOS $(sw_vers -productVersion)"
   [ $editable = 0 ] || [ -z "$dir" ] || stop "--editable and --dir do not go together"
 
   # only the tools of macOS and the ones below: another Python or compiler on this Mac must not get in the way
@@ -135,12 +136,12 @@ main() {
   fortran
 
   # ---- 3. Python and the packages
-  say "[3/5] Python 3.12 and the packages (about 200 MB) ..."
+  say "[3/5] Python 3.12 and the packages (about 200 MB; this can take several minutes) ..."
   export UV_CACHE_DIR="$TOOLS/cache" UV_PYTHON_INSTALL_DIR="$TOOLS/python" UV_PYTHON_INSTALL_BIN=0 UV_NO_CONFIG=1
   UV="$TOOLS/uv"
   { download https://astral.sh/uv/install.sh "$TMP/uv.sh" && env UV_UNMANAGED_INSTALL="$TOOLS" UV_PRINT_QUIET=1 sh "$TMP/uv.sh" </dev/null; } || stop "uv, which installs Python, could not be downloaded"
   native "$UV" venv --quiet --clear --managed-python --python "cpython-3.12-macos-$ARCH-none" "$ENV" </dev/null || stop "Python could not be installed"
-  native "$UV" pip install --quiet --python "$ENV/bin/python" "${PACKAGES[@]}" </dev/null || stop "the packages could not be installed"
+  native "$UV" pip install --python "$ENV/bin/python" "${PACKAGES[@]}" </dev/null || stop "the packages could not be installed"
 
   # ---- 4. Halo
   say "[4/5] Compiling and installing Halo ..."

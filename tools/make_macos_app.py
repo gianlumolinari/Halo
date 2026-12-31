@@ -83,7 +83,9 @@ exec "{exe}" {args} >> "$HOME/Library/Logs/{log_file}" 2>&1
     info = {
         "CFBundleName": app_name, "CFBundleDisplayName": app_name, "CFBundleIdentifier": bundle_id,
         "CFBundleExecutable": launcher.name, "CFBundleIconFile": "halo.icns", "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": ver, "CFBundleVersion": ver, "LSMinimumSystemVersion": "11.0",
+        "CFBundleShortVersionString": ver, "CFBundleVersion": ver, "LSMinimumSystemVersion": "12.0",
+        # the executable is a script, which names no architecture: without this, macOS may ask for Rosetta on Apple silicon
+        "LSArchitecturePriority": ["arm64", "x86_64"],
         "NSHighResolutionCapable": True,
     }
     with open(app / "Contents" / "Info.plist", "wb") as f:

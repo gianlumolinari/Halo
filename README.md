@@ -111,7 +111,7 @@ Open PowerShell and run the [Windows source installer](install_windows.ps1), whi
 irm https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_windows.ps1 | iex
 ```
 
-### macOS (Apple silicon and Intel)
+### macOS 12 or later (Apple silicon and Intel)
 
 Open Terminal and run the [macOS source installer](install_macos.sh). It needs neither Conda nor Homebrew:
 
