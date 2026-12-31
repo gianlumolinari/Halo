@@ -537,20 +537,55 @@ def torus_about(po: PeriodicOrbit, amplitude: float, *, N: int = 25, segments: i
     return out
 
 
-def torus_picture(circle: InvariantCircle, U, revolutions: int = 40, n_theta: int = 48, per_piece: int = 9):
-    """For drawing: (surface (times, n_theta, 3), path (revolutions, points, 3) of the trajectory that starts at the angle 0,
-    crossings (revolutions + 1, 6) of that path at the times k T). Each piece starts from its own circle, so that the errors of
-    an unstable torus do not grow."""
-    m, M = circle.model, U.shape[0]
+def torus_picture(circle: InvariantCircle, U, revolutions: int = 40, n_theta: int = 48, per_piece: int = 9,
+                  *, full=False):
+    """Propagate the mesh and one trajectory piecewise. Optionally keep all six
+    states and ascending section events, with time measured in units of T."""
+    from .propagate import section
+    m, M = circle.model, len(U)
     on = [InvariantCircle(m, u, circle.T, circle.rho) for u in U]
-    tt = np.linspace(0.0, circle.T / M, per_piece)
-    th = np.linspace(0, 2 * np.pi, n_theta, endpoint=False)
+    tt = np.linspace(0, circle.T / M, per_piece)
     turn = circle.rho * np.arange(revolutions + 1)
+    cross = on[0].evaluate(turn)
+    sections = [section(1, 0., 1), section(1, float(circle.U[:, 1].mean()), 1)]
+    hits = [[], []]
+    gaps = []
 
-    def fly(angles):
-        rows = [[propagate(m, x, 0.0, tt[-1], t_eval=tt, rtol=1e-9, atol=1e-9).x[:, :3] for x in c.evaluate(angles)] for c in on]
-        return np.concatenate([np.array(r)[:, :-1] for r in rows], axis=1)
-    return np.swapaxes(fly(th), 0, 1), fly(turn[:-1]), on[0].evaluate(turn)
+    def fly(angles, track):
+        blocks = []
+        for j, c in enumerate(on):
+            states = c.evaluate(angles)
+            block = []
+            for k, x in enumerate(states):
+                sol = propagate(m, x, 0., tt[-1], t_eval=tt, rtol=1e-12, atol=1e-13,
+                                events=sections if track and full else None, max_events=64)
+                if sol.status < 0 or sol.truncated or len(sol.x) != len(tt):
+                    raise RuntimeError("Incomplete torus arc. Try a smaller amplitude.")
+                block.append(sol.x[:, :6])
+                if track and full:
+                    for e in sol.events:
+                        if e.x[4] > 0:
+                            hits[e.index].append([k + j / M + e.t / circle.T, *e.x[:6]])
+            blocks.append(np.array(block))
+        if track and full:
+            for j, block in enumerate(blocks):
+                nxt = blocks[j+1][:, 0] if j+1 < M else cross[1:]
+                gaps.append(np.linalg.norm(block[:, -1, :3] - nxt[:, :3], axis=1).max())
+        return np.concatenate([b[:, :-1] for b in blocks], axis=1)
+
+    mesh = fly(np.arange(n_theta) * (2*np.pi/n_theta), False).swapaxes(0, 1)
+    path = fly(turn[:-1], True)
+    if not full:
+        return mesh[..., :3], path[..., :3], cross
+    def unique(rows):
+        a = np.asarray(sorted(rows, key=lambda r:r[0]), float).reshape(-1, 7)
+        if len(a):
+            a = a[np.r_[True, np.diff(a[:, 0]) > 1e-9]]
+        return a
+    return dict(mesh6=mesh, track6=path, crossings=cross, plane_hits=unique(hits[0]),
+                local_hits=unique(hits[1]), plane_y=float(circle.U[:, 1].mean()),
+                join_km=float(max(gaps) * m.lstar),
+                jacobi_range=float(np.ptp(m.jacobi(path.reshape(-1, 6)))))
 
 
 # ------------------------------------------------- stability and manifolds

@@ -1770,9 +1770,9 @@ def torus_job(po=None, amplitude_km=1000.0, mode="max", revolutions=40, method="
         circle, U, history = tori.torus_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
         unknowns = circle.U.size + 2
     seconds = _time.perf_counter() - t0
-    surface, path, cross = tori.torus_picture(circle, U, revolutions)
+    picture = tori.torus_picture(circle, U, revolutions, per_piece=21, full=True)
     lin, _ = tori.linear_circles(po, circle.amplitude, circle.N, 1, mode)
-    return dict(orbit=po, circle=circle, circles=U, history=history, surface=surface, path=path, crossings=cross, multipliers=lam, alpha=alpha,
+    return dict(orbit=po, circle=circle, circles=U, history=history, surface=picture["mesh6"][..., :3], path=picture["track6"][..., :3], **picture, multipliers=lam, alpha=alpha,
                 vector=w / np.linalg.norm(w[:3]), asked_km=amplitude_km, size_km=circle.amplitude * m.lstar, between=tori._off_grid(U, circle), growth=po.stability,
                 linear=lin[0], mode=mode, method=method, seconds=seconds, unknowns=unknowns, grid=None if grid is None else grid.U)
 

@@ -26,8 +26,8 @@ def test_torus_of_a_halo_orbit(window):
     assert abs(r["size_km"] / t.size.value() - 1) < 0.05 and r["between"] < 1e-7
     text = t.text.toPlainText()
     assert "Which torus" in text and "Newton" in text and "nan" not in t.text.source()
-    t.revs.setValue(5)
-    assert "5 revolutions" in t.label.text()
+    t.lab.slider.setValue(5*t.lab.steps)
+    assert "5.000 T" in t.lab.label.text()
     t.theme_changed()
     t.size.setValue(60000.0)                                    # larger than any: the largest is shown, and the text says so
     t.compute()
@@ -61,3 +61,42 @@ def test_orbit_without_tori(window):
     t.orbit_changed()
     assert not t.b_go.isEnabled() and "no quasi-periodic orbits" in t.text.toPlainText()
     p.tabs.setCurrentIndex(0)
+
+
+@pytest.mark.parametrize("method", ["gmos", "surface"])
+def test_linked_tori(window, method):
+    from PySide6 import QtCore,QtWidgets
+    p,t = _open(window, "halo-S", .6)
+    t.method.setCurrentIndex(t.method.findData(method))
+    t.compute()
+    lab = t.lab
+    assert lab.result is t._r and lab.limit==96
+    assert lab.result["jacobi_range"]<1e-6
+    assert lab.result["join_km"]<1.
+    lab.jump(12)
+    assert np.allclose(lab.state,t._r["crossings"][12])
+    for mode in (0,1,2):
+        lab.cut.mode.setCurrentIndex(mode)
+        assert len(lab.samples)>0
+        if mode:
+            assert np.all(lab.samples[:,5]>0)
+            assert np.allclose(lab.samples[:,2], 0 if mode==1 else t._r["plane_y"])
+        lab.jump(0)
+        lab.visit(1)
+        assert lab.at_sample
+        assert np.allclose(lab.state,lab.samples[lab.index-1,1:])
+        lab.jump(96)
+        lab.history.click()
+        lab.history.click()
+        assert not lab.grab().isNull()
+        lab.cut.press(QtCore.QPointF(*lab.cut.xy[3]))
+        assert abs(lab.t-lab.samples[3,0])<1e-10
+    lab.panels[1].boxes[0].setCurrentIndex(3)
+    assert len(set(lab.panels[1].axes))==3
+    lab.play.click()
+    assert lab.timer.isActive()
+    lab.jump(12)
+    assert not lab.timer.isActive()
+    QtCore.QTimer.singleShot(100, lambda: QtWidgets.QApplication.activeModalWidget().accept())
+    t.open_lab()                                                # the large window gives the views back when it closes
+    assert t.scroll.widget() is lab

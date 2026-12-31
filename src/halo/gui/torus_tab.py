@@ -10,7 +10,7 @@ from .. import tori
 from .common import _button, _spin
 from .frames_text import Text, number, numbers, power
 from .theme import FlowLayout, KpiStrip, current_theme
-from .views import Scene3D, pen, plot2d
+from .torus_views import TorusLab
 
 GOLD, CYAN, SLATE, WHITE, CORAL = (255, 205, 86), (78, 196, 255), (148, 163, 184), (255, 255, 255), (255, 110, 100)
 METHODS = (("GMOS: one curve", "gmos"), ("Whole torus: PDE", "surface"))
@@ -38,43 +38,42 @@ class TorusTab(QtWidgets.QWidget):
         self._last = {}
         self.b_go = _button("Find the torus", primary=True)
         self.b_go.clicked.connect(self.compute)
+        self.expand = _button("Expand views")
+        self.expand.clicked.connect(self.open_lab)
         bar = QtWidgets.QWidget()
         flow = FlowLayout(bar, margin=4, hspacing=8, vspacing=4)
-        for w in (_pair("Size", self.size), self.kind_box, _pair("Method", self.method), self.b_go):
+        for w in (_pair("Size", self.size), self.kind_box, _pair("Method", self.method), self.b_go, self.expand):
             flow.addWidget(w)
         bar.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Maximum)
         self.kpi = KpiStrip()
-        self.scene, self.cut = Scene3D(), plot2d("The start of every revolution, on the curve u(θ)", "x from the orbit [km]", "z from the orbit [km]", equal=True)
-        self.play = _button("▶ Play")
-        self.play.setCheckable(True)
-        self.revs, self.label = QtWidgets.QSlider(QtCore.Qt.Horizontal), QtWidgets.QLabel()
-        self.revs.setRange(1, 40)
-        self.revs.setPageStep(1)
-        self.revs.valueChanged.connect(self.draw_path)
-        row = QtWidgets.QHBoxLayout()
-        row.setContentsMargins(6, 0, 10, 0)
-        for w, s in ((self.play, 0), (self.revs, 1), (self.label, 0)):
-            row.addWidget(w, s)
-        top = QtWidgets.QWidget()
-        v = QtWidgets.QVBoxLayout(top)
-        v.setContentsMargins(0, 0, 0, 4)
-        v.addWidget(self.scene, 1)
-        v.addLayout(row)
-        left = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-        left.addWidget(top)
-        left.addWidget(self.cut)
-        left.setSizes([470, 250])
+        self.lab = TorusLab()
+        self.play = self.lab.play
         self.text = page.live_text(self, lesson=True, diagram="")
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(2)
         lay.addWidget(bar)
         lay.addWidget(self.kpi)
-        lay.addWidget(left, 1)
-        self._timer = QtCore.QTimer(self)
-        self._timer.setInterval(250)
-        self._timer.timeout.connect(self._tick)
-        self.play.toggled.connect(self._play)
+        self.scroll = QtWidgets.QScrollArea()
+        self.scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setWidget(self.lab)
+        lay.addWidget(self.scroll, 1)
+
+    def open_lab(self):
+        dialog = QtWidgets.QDialog(self)
+        dialog.setWindowTitle("Invariant torus: linked views")
+        dialog.resize(1120, 790)
+        layout = QtWidgets.QVBoxLayout(dialog)
+        layout.addWidget(self.scroll.takeWidget())
+        try:
+            dialog.exec()
+        finally:
+            self.play.setChecked(False)
+            layout.removeWidget(self.lab)
+            self.scroll.setWidget(self.lab)
+            self.lab.show()
+            dialog.deleteLater()
 
     # ---- the selected orbit
     def showEvent(self, e):
@@ -87,16 +86,12 @@ class TorusTab(QtWidgets.QWidget):
 
     def orbit_changed(self):
         po = self.page.orbit()
-        key = None if po is None else (tuple(po.x0), po.period)
+        key = None if po is None else (po.model.mu, po.model.lstar, po.model.tstar, tuple(po.x0), po.period)
         if po is not None and key == self._for:
             return
         self._for, self._r, self._last = key, None, {}
         self.kpi.set_metrics([])
-        self.scene.begin(extent=1.0, grid=False)
-        self.cut.clear()
-        self.play.setChecked(False)
-        for w in (self.play, self.revs):
-            w.setEnabled(False)
+        self.lab.clear()
         if po is None:
             self.b_go.setEnabled(False)
             self.text.set_math("<p>Compute a family and select an orbit first.</p>")
@@ -135,7 +130,7 @@ class TorusTab(QtWidgets.QWidget):
     def compute(self):
         po = self.page.orbit()
         if po is not None:
-            self.page.run("torus_job", self.show_result, guard=lambda: (self._for, tuple(self.inputs().values())), po=po, **self.inputs())
+            self.page.run("torus_job", self.show_result, guard=lambda: (self._for, tuple(self.inputs().values())), po=po, revolutions=96, **self.inputs())
 
     # ---- result
     def show_result(self, r):
@@ -146,65 +141,17 @@ class TorusTab(QtWidgets.QWidget):
         self._last[r["method"]] = r
         c, m, po = r["circle"], r["orbit"].model, r["orbit"]
         day = m.tstar / K.DAY
-        self.kpi.set_metrics([("Size", f"{r['size_km']:,.0f} km"), ("One revolution", f"{c.T * day:.4f} days"), ("Periodic orbit", f"{po.period * day:.4f} days"),
-                              ("Once around the torus in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
-                              ("Unknowns", f"{r['unknowns']:,}"), ("Computed in", f"{r['seconds']:.2f} s")])
-        for w in (self.play, self.revs):
-            w.setEnabled(True)
-        self.revs.setRange(1, len(r["path"]))
-        self.scene.begin(extent=1.0, grid=False)
-        S = r["surface"]
-        ring = np.concatenate([S, S[:, :1]], axis=1)
-        self.scene.lines([ring[j] for j in range(0, len(S), 2)], CYAN, 1.4, 0.45)
-        flow = np.swapaxes(S, 0, 1)
-        self.scene.lines([flow[j] for j in range(0, flow.shape[0], 3)], CYAN, 1.2, 0.35)
-        self.scene.line(po.states(400).x[:, :3], GOLD, 2.4)
-        body = m.primaries[1]
-        self.scene.body(body, np.array([1.0 - m.mu, 0.0, 0.0]), K.RADIUS.get(body, 1737.0) / m.lstar)
-        self._path = self._dot = None
-        self.scene.fit(S.reshape(-1, 3))
-        self.scene.set_legend([(GOLD, "Periodic orbit"), (CYAN, "Torus"), (WHITE, "One quasi-periodic orbit"), (CORAL, "Start of each revolution")])
-        self.draw_path()
+        if "track6" not in r:
+            r.update(tori.torus_picture(c,r["circles"],len(r["path"]),per_piece=21,full=True))
+        self.kpi.set_metrics([("Size",f"{r['size_km']:,.1f} km"), ("T",f"{c.T*day:.4f} d"),
+                              ("ρ / 2π", f"{c.rho/(2*np.pi):.6g}"),
+                              ("Arc gap",f"{r['join_km']:.2g} km"), ("ΔC", f"{r['jacobi_range']:.2g}")])
+        self.lab.load(r)
         self.text.set_math(torus_html(r, current_theme()))
 
     def theme_changed(self):
         if self._r is not None:
-            self.show_result(self._r)
-
-    def draw_path(self, *_):
-        r = self._r
-        if r is None:
-            return
-        k, m = self.revs.value(), r["orbit"].model
-        self.label.setText(f"{k} revolution{'s' if k > 1 else ''}")
-        for it in (self._path, self._dot):
-            if it is not None:
-                self.scene.removeItem(it)
-        cross = r["crossings"]
-        self._path = self.scene.line(np.vstack([r["path"][:k].reshape(-1, 3), cross[k:k + 1, :3]]), WHITE, 1.2, 0.8)
-        self._dot = self.scene.points(cross[:k + 1, :3], CORAL, 8)
-        a, b, names = _plane(r)
-        centre = r["orbit"].x0[:3]
-        flat = lambda X: ((X[:, a] - centre[a]) * m.lstar, (X[:, b] - centre[b]) * m.lstar)  # noqa: E731
-        p = self.cut
-        p.clear()
-        p.setLabel("bottom", f"{names[0]} from the orbit [km]")
-        p.setLabel("left", f"{names[1]} from the orbit [km]")
-        u = r["circle"].evaluate(np.linspace(0, 2 * np.pi, 200))
-        p.plot(*flat(u), pen=pen(CYAN, 2.0))
-        lin = r["linear"]
-        p.plot(*flat(np.vstack([lin, lin[:1]])), pen=pen(SLATE, 1.2, "dash"))
-        p.plot([0], [0], pen=None, symbol="o", symbolSize=9, symbolBrush=GOLD, symbolPen=None)
-        p.plot(*flat(cross[:k + 1]), pen=None, symbol="o", symbolSize=6, symbolBrush=CORAL, symbolPen=None)
-        p.plot(*flat(cross[k:k + 1]), pen=None, symbol="o", symbolSize=12, symbolBrush=CORAL, symbolPen=None)
-
-    def _play(self, on):
-        self.play.setText("❚❚ Stop" if on else "▶ Play")
-        self._timer.start() if on else self._timer.stop()
-
-    def _tick(self):
-        s = self.revs
-        s.setValue(s.minimum() if s.value() == s.maximum() else s.value() + 1)
+            self.text.set_math(torus_html(self._r, current_theme()))
 
 
 def _others(lam):
@@ -224,6 +171,9 @@ def torus_html(r, theme):
     day, N, M = m.tstar / K.DAY, r["circle"].N, r["circles"].shape[0]
     al, w = r["alpha"], r["vector"]
     T.title("Quasi-periodic orbits")
+    T.par("Drag each view to rotate. White marks the current state. The last interval T is turquoise. Earlier motion is dashed blue. Purple marks the parent orbit. Phase axes are scaled independently. Coordinates use rotating, normalized units.")
+    T.par(r"The abstract torus shows the angles $(2\pi t/T, \rho t/T)$ modulo $2\pi$. Its radii are illustrative. Every T samples the invariant circle. Geometric sections record upward crossings at their own times. Local y uses the mean y of the initial circle. Click a point to jump to that sample.")
+
     if r["size_km"] < 0.9 * r["asked_km"]:
         T.par(f"<b>Newton's method found tori up to {r['size_km']:,.0f} km here, not up to the {r['asked_km']:,.0f} km asked for. The largest one is shown.</b>")
     T.head("Which orbits have them", False)
@@ -243,7 +193,7 @@ def torus_html(r, theme):
     T.head("What Halo looks for (method GMOS)", False)
     T.par(r"Far from the orbit the curve is no longer an ellipse, and the time and the angle change. So look for a curve $\mathbf{u}(\theta)$, a time $T$ and an angle $\rho$ with")
     T.eq(r"\varphi_T\left(\mathbf{u}(\theta)\right)=\mathbf{u}(\theta+\rho)\qquad\mathrm{for\ every}\ \theta")
-    T.par(r"$\varphi_T(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $T$. In the plot below the picture the dashed curve is the ellipse of the linear motion, the blue one is $\mathbf{u}(\theta)$.")
+    T.par(r"$\varphi_T(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $T$. In Every T mode the dashed purple curve is the linear ellipse and the turquoise one is $\mathbf{u}(\theta)$.")
     T.head("A curve in the computer")
     T.par(rf"The curve is kept as ${N}$ states $\mathbf{{u}}_j=\mathbf{{u}}(2\pi j/{N})$. Between them it is a Fourier series, and turning it by $\rho$ multiplies each coefficient by $e^{{ik\rho}}$:")
     T.lines([rf"\mathbf{{c}}_k&=\frac{{1}}{{{N}}}\sum_{{j=0}}^{{{N - 1}}}\mathbf{{u}}_j\,e^{{-2\pi i\,jk/{N}}}", rf"\mathbf{{u}}(\theta+\rho)&=\sum_{{k=-{N // 2}}}^{{{N // 2}}}\mathbf{{c}}_k\,e^{{ik\rho}}\,e^{{ik\theta}}"])
