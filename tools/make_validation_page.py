@@ -42,6 +42,17 @@ planets from an SPK file with a small rotation that changes with time, so the co
 Sun on the Earth's oblateness, 0.6 m in ten days on a geostationary orbit, which Halo and GODOT include; it stops within a few microseconds of the time
 asked for; and it counts the rotation of a turning gravity field in atomic time, 32 s behind TDB.
 
+## The equations in the theory texts
+
+The equations of every theory text were compared with the sources that are named next to them, or derived again where the text gives a derivation. The programs under **Code** are run by `tests/test_code_export.py`, which compares the numbers they print with those on the page: the
+Python programs, the ones that use Halo and, where it is installed, the MATLAB ones.
+
+Compared with the source itself, at the equations, sections and figures that the texts name: Curtis (2014), Walter (2018), Izzo (2015), Campagnola and Russell (2010, both parts), Ross and Scheeres (2007), Broucke (1968), Szebehely (1967), Koon and others (2000, and the 2022 edition of the book),
+Parker and Anderson (2013), Zimovan-Spreen and others (2020), Gómez and Mondelo (2001), Schilder and others (2005), Baresi and others (2018), Henry and Scheeres (2024), Olikara (2016), Muralidharan (2021), Dei Tos and Topputo (2017), Boudad (2022), Hénon (1969) and Wisdom and Holman (1991).
+
+These are cited, but their text was not available for the comparison: Vallado; Hairer, Lubich and Wanner; Yoshida (1990); Howell (1984), beyond its first page; Keller (1977); Stoer and Bulirsch; Olikara and Scheeres (2012); Jorba (2001); Edelbaum (1961); Nocedal and Wright; Storn and
+Price (1997); Addis and others (2011); and CCSDS 502.0-B. Their methods were checked by derivation, against another of the sources, or by the numbers they give.
+
 ## Limits
 
 - The three-body pages use circular orbits of the two bodies. Model fidelity shows how far a trajectory drifts from that in the elliptic problem, with the Sun, and with the DE440 ephemeris.

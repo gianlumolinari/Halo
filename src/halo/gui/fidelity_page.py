@@ -70,8 +70,8 @@ class ModelFidelityPage(Page):
         self.mode_cb = QtWidgets.QComboBox()
         self.mode_cb.addItem("Same initial state in every model", "open_loop")
         self.mode_cb.addItem("Corrected in each model", "transition")
-        self.mode_cb.setToolTip("The second choice corrects the orbit in each model by multiple shooting, with small manoeuvres "
-                                "at the patch points if they are needed")
+        self.mode_cb.setToolTip("The second choice corrects the path in each model by multiple shooting, until position and "
+                                "velocity join at every patch point")
         self.ref_cb = QtWidgets.QComboBox()
         self.ref_cb.addItem("CR3BP", "cr3bp")
         self.ref_cb.addItem("DE440", "de440")
@@ -156,8 +156,7 @@ class ModelFidelityPage(Page):
         self.tabs.addTab(sw_w, "Sweep")
 
         self.table = Table(["Model", "Furthest apart [km]", "Apart at the end [km]", "1,000 km apart after [d]",
-                            "Velocity difference, largest [m/s]", "Change of C, largest", "Lowest altitude, smaller body [km]",
-                            "Corrections Δv [m/s]"])
+                            "Velocity difference, largest [m/s]", "Change of C, largest", "Lowest altitude, smaller body [km]"])
         self.add_bottom("Distances from the reference trajectory", self.table, 185)
 
         self._sync_toggled(self.sync_chk.isChecked())
@@ -324,7 +323,6 @@ class ModelFidelityPage(Page):
                 "" if is_ref else f"{q['max_dv_ms']:,.1f}",
                 f"{q['max_dC']:.1e}",
                 f"{q['min_alt2_km']:,.0f}",
-                f"{q['transition_dv_ms']:.2f}" if r["mode"] == "transition" else "none",
             ])
 
         # Starting state star

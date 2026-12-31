@@ -27,7 +27,7 @@ def station_html(r, theme="dark"):
     T.par(r"The orbit is its own mirror image in the $xz$ plane, so it crosses this plane at a right angle: at $y=0$ also $\dot{x}=0$ and $\dot{z}=0$. A trajectory that has left the orbit "
           rf"crosses with $\dot{{x}}\neq0$, and the further it goes the larger $\dot{{x}}$ becomes. Each burn makes $\dot{{x}}$ zero at one crossing in the future, here "
           rf"{_revs(r['look_ahead'])} ahead. There {'is one burn' if k == 1 else f'are {k} burns'} per revolution, the first where the orbit crosses the plane far from the smaller body. "
-          "The burn does not aim at a certain point or time: each further condition would make it larger.")
+          "The burn does not aim at a certain point or time: a further condition can only make it larger, never smaller.")
     q = f["trace"][0] if f["trace"] else None
     T.head("What a burn does to that crossing")
     T.par(r"A small burn $\Delta\mathbf{v}$ changes the state at the time $t_c$ of the crossing by columns 4 to 6 of the state transition matrix $\Phi(t_c)$. It also moves the crossing by "
@@ -56,8 +56,14 @@ def station_html(r, theme="dark"):
         z = q["acc"] / vy
         T.eq(rf"\mathbf{{a}}={numbers(a4, 3)}{'-' if z >= 0 else '+'}{number(abs(z), 5)}{numbers(a2, 3)}={numbers(q['a'], 3)}")
         T.eq(rf"\mathbf{{a}}\cdot\mathbf{{a}}={dot(q['a'], q['a'], 3, 3)}={number(q['a'] @ q['a'], 1)}")
-        s = q["step"] * ms * 100.0
-        T.eq(rf"\Delta\mathbf{{v}}=-\frac{{{power(q['miss'], 4)}}}{{{number(q['a'] @ q['a'], 1)}}}\,\mathbf{{a}}\cdot{number(ms * 100.0, 0)}\ \mathrm{{cm/s}}={numbers(s, 4)}\ \mathrm{{cm/s}}")
+        s, before = q["step"] * ms * 100.0, q["dv"] * ms * 100.0
+        start = np.linalg.norm(before) > 0
+        if start:
+            T.par("On an orbit this unstable the burn is first found for the crossings before this one. That burn is the start here, and the trajectory above contains it:")
+            T.eq(rf"\Delta\mathbf{{v}}_0={numbers(before, 4)}\ \mathrm{{cm/s}}")
+            T.par("The step is added to it:")
+        name = r"\delta" if start else r"\Delta"
+        T.eq(rf"{name}\mathbf{{v}}=-\frac{{{power(q['miss'], 4)}}}{{{number(q['a'] @ q['a'], 1)}}}\,\mathbf{{a}}\cdot{number(ms * 100.0, 0)}\ \mathrm{{cm/s}}={numbers(s, 4)}\ \mathrm{{cm/s}}")
         rows = [rf"\mathrm{{step\ {j}}}:&\quad\dot{{x}}={_mm(t['miss'] * ms * 1e3)}" for j, t in enumerate(f["trace"])]
         T.par(rf"What is left of $\dot{{x}}$ at the crossing after each repetition:")
         T.lines(rows)

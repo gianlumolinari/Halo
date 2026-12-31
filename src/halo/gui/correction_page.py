@@ -176,7 +176,7 @@ def mathematics_html():
         _par(r"For a planar orbit $z_0=0$ and $\dot{z}=0$ always. Then $x_0$ is held, and $\dot{y}_0$ and $T/2$ remain for $y=0$ and $\dot{x}=0$."),
         _head("Why it is fast, and when it fails", True),
         _par(r"The terms left out are of second order, so the new error is proportional to the square of the old one: $10^{-2}$, $10^{-4}$, $10^{-8}$. This "
-             r"holds near a solution. On an unstable orbit the elements of $\Phi$ grow like $e^{\lambda t}$: a small guess error becomes a large miss, and the "
+             r"holds near a solution. On an unstable orbit the elements of $\Phi$ grow like $|\lambda|^{t/T}$, with $\lambda$ the largest eigenvalue below: a small guess error becomes a large miss, and the "
              "linear step is wrong. The cures are a better guess, a shorter step, or multiple shooting, which cuts the orbit into short arcs."),
         _head("From one orbit to the family", True),
         _par(r"Release the number that was held. $F(U)=0$ with $U=(x_0,z_0,\dot{y}_0,T/2)$ is three equations for four unknowns: a curve $U(s)$. "
@@ -187,7 +187,7 @@ def mathematics_html():
         _par(r"After a whole period a deviation is multiplied by the monodromy matrix $\Phi(T)$. Two of its eigenvalues are 1: one along the orbit, one because of the "
              r"Jacobi constant. The others come in pairs $\lambda$, $1/\lambda$, and"),
         r"$$\nu=\frac{1}{2}\left|\lambda+\frac{1}{\lambda}\right|$$",
-        _par(r"An orbit is stable when both pairs have $|\lambda|=1$. Where an eigenvalue passes through $+1$, a new family can branch off: the halo orbits leave the "
+        _par(r"An orbit is linearly stable when both pairs have $|\lambda|=1$ and no eigenvalue is repeated. Where an eigenvalue passes through $+1$, a new family can branch off: the halo orbits leave the "
              "planar Lyapunov family at such a point."),
         _head("Sources", True),
         _par("Howell, Three-dimensional, periodic, halo orbits, Celestial Mechanics 32, 53–71 (1984). Keller, Numerical solution of bifurcation and nonlinear "

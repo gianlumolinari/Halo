@@ -195,7 +195,7 @@ class PoincarePage(Page):
         self.table.blockSignals(False)
         self.draw()
         if r["orbits"] and (self.chosen is None or self.chosen.get("resonant")):
-            self.fly(r["orbits"][-1]["x0"], r["orbits"][-1]["period"], resonant=(r["p"], r["q"]))
+            self.fly(r["orbits"][-1]["x0"], r["orbits"][-1]["period"], resonant=(r["p"], r["q"]), nu=r["orbits"][-1]["nu"])
         elif not r["orbits"]:
             self.note(f"No symmetric {r['p']}:{r['q']} orbit at this Jacobi constant")
         self._text()
@@ -229,9 +229,9 @@ class PoincarePage(Page):
         i = self.table.currentRow()
         if self.res and self.table.selectedItems() and 0 <= i < len(self.res["orbits"]):
             o = self.res["orbits"][i]
-            self.fly(o["x0"], o["period"], resonant=(self.res["p"], self.res["q"]))
+            self.fly(o["x0"], o["period"], resonant=(self.res["p"], self.res["q"]), nu=o["nu"])
 
-    def fly(self, x0, period=None, resonant=None):
+    def fly(self, x0, period=None, resonant=None, nu=None):
         m, kind = self.model(), self.section.currentData()
         x0 = np.asarray(x0, float)
         n = self.crossings.value()
@@ -242,7 +242,7 @@ class PoincarePage(Page):
             t_end = float(T[0][min(SHOWN, len(T[0])) - 1]) if len(T[0]) else 20.0
         from ..propagate import propagate
         s = propagate(m, x0, 0.0, t_end, t_eval=np.linspace(0, t_end, int(min(8000, 400 + 120 * t_end))))
-        self.chosen = dict(key=self.key(), at=T[0][T[0] <= t_end * (1 + 1e-6)], x0=x0, period=period, resonant=resonant, u=U[0], v=V[0], end=int(end[0]), growth=float(growth[0]), t=s.t, x=s.x)
+        self.chosen = dict(key=self.key(), at=T[0][T[0] <= t_end * (1 + 1e-6)], x0=x0, period=period, resonant=resonant, nu=nu, u=U[0], v=V[0], end=int(end[0]), growth=float(growth[0]), t=s.t, x=s.x)
         self.draw_marks()
         self.draw_path()
         if resonant is None:

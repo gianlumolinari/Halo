@@ -212,7 +212,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
 
@@ -270,7 +270,7 @@ PERIODIC_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
 
@@ -328,7 +328,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]
 
@@ -415,7 +415,7 @@ CONNECT_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]
 
@@ -478,7 +478,8 @@ function v = direction(orbit, period, stable, tau, towards, mu)
 [V, D] = eig(M);
 if stable, [~, k] = min(abs(diag(D))); else, [~, k] = max(abs(diag(D))); end
 v = real(V(:, k));
-[~, Phi] = flow(orbit, tau, mu);                          % Phi carries it along the orbit
+Phi = eye(6);
+if tau > 0, [~, Phi] = flow(orbit, tau, mu); end          % Phi carries it along the orbit
 d = Phi*v;
 if d(1:3)'*towards < 0, v = -v; end                       % one of the two sides
 end
@@ -506,7 +507,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system
-mu = <<mu>>              # mass of <<p2>> over the total mass
+mu = <<mu>>              # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>         # unit of length [km]
 T_s = <<tstar>>          # unit of time [s]
 start = np.array(<<x0>>)   # state in the rotating frame
@@ -588,7 +589,7 @@ FIDELITY_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system
-mu = <<mu>>;             % mass of <<p2>> over the total mass
+mu = <<mu>>;             % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;        % unit of length [km]
 T_s = <<tstar>>;         % unit of time [s]
 start = <<x0>>';         % state in the rotating frame
@@ -762,19 +763,23 @@ velocities = [lambert(np.array(r1), np.array(r2), days * 86400, mu_sun, turns, b
 onboard = 0.0
 first, last = <<first>>, <<last>>      # arcs that leave and reach each body
 v_inf = velocities[0][0] - bodies[0][2]
-print(f"C3_km2_s2 = {v_inf @ v_inf:.5f}")
+print(f"C3_km2_s2 = {v_inf @ v_inf:.5f}")<<launch>>
 
 # 5. Manoeuvres between two arcs away from the bodies
 <<dsm>>
 # 6. Flybys: the planet turns the relative velocity; the turn gives the closest approach
-for k, (name, mu_body, radius) in enumerate(<<flybys>>, start=1):
+for k, (name, mu_body, radius, lowest) in enumerate(<<flybys>>, start=1):      # GM, radius and lowest radius of a flyby [km]
     v_in = velocities[last[k]][1] - bodies[k][2]
     v_out = velocities[first[k]][0] - bodies[k][2]
     a, b = np.linalg.norm(v_in), np.linalg.norm(v_out)
     turn = np.arccos(v_in @ v_out / (a * b))
     half = lambda rp, v: np.arcsin(1 / (1 + rp * v**2 / mu_body))
-    rp = brentq(lambda rp: half(rp, a) + half(rp, b) - turn, 1.0, 1e9)
+    rp = brentq(lambda rp: half(rp, a) + half(rp, b) - turn, 1.0, 1e12)
     dv = abs(np.sqrt(a**2 + 2 * mu_body / rp) - np.sqrt(b**2 + 2 * mu_body / rp))      # a burn at the closest approach
+    if rp < lowest:                                         # too low: the planet turns as much as it can from the lowest radius,
+        rp = lowest                                         # and a burn far from it gives the rest of the turn and the change of speed
+        rest = max(turn - 2 * half(rp, a), 0.0)
+        dv = np.sqrt(a**2 + b**2 - 2 * a * b * np.cos(rest))
     onboard += dv
     print(f"flyby_{k}_altitude_km = {rp - radius:.1f}")
     print(f"flyby_{k}_turn_deg = {np.degrees(turn):.3f}")
@@ -834,20 +839,25 @@ end
 onboard = 0;
 first = <<first>>;  last = <<last>>;      % arcs that leave and reach each body
 v_inf = v1(:, 1) - v_body(:, 1);
-fprintf('C3_km2_s2 = %.5f\\n', v_inf'*v_inf);
+fprintf('C3_km2_s2 = %.5f\\n', v_inf'*v_inf);<<launch>>
 
 %% 5. Manoeuvres between two arcs away from the bodies
 <<dsm>>
 %% 6. Flybys: the planet turns the relative velocity; the turn gives the closest approach
-mu_flyby = <<mu_flyby>>;  radius = <<rad_flyby>>;
+mu_flyby = <<mu_flyby>>;  radius = <<rad_flyby>>;  lowest = <<low_flyby>>;      % GM, radius and lowest radius of a flyby [km]
 for k = 1:numel(mu_flyby)
     v_in = v2(:, last(k+1)) - v_body(:, k+1);
     v_out = v1(:, first(k+1)) - v_body(:, k+1);
     a = norm(v_in);  b = norm(v_out);
     turn = acos(v_in'*v_out/(a*b));
     half = @(rp, v) asin(1/(1 + rp*v^2/mu_flyby(k)));
-    rp = fzero(@(rp) half(rp, a) + half(rp, b) - turn, [1, 1e9]);
+    rp = fzero(@(rp) half(rp, a) + half(rp, b) - turn, [1, 1e12]);
     dv = abs(sqrt(a^2 + 2*mu_flyby(k)/rp) - sqrt(b^2 + 2*mu_flyby(k)/rp));   % a burn at the closest approach
+    if rp < lowest(k)                                        % too low: the planet turns as much as it can from the lowest radius,
+        rp = lowest(k);                                      % and a burn far from it gives the rest of the turn and the change of speed
+        rest = max(turn - 2*half(rp, a), 0);
+        dv = sqrt(a^2 + b^2 - 2*a*b*cos(rest));
+    end
     onboard = onboard + dv;
     fprintf('flyby_%d_altitude_km = %.1f\\n', k, rp - radius(k));
     fprintf('flyby_%d_turn_deg = %.3f\\n', k, rad2deg(turn));
@@ -1210,10 +1220,11 @@ evaluations = <<evals>>;                % of the force, per revolution
 %% 2. The same work for each: a method with several evaluations per step gets longer steps
 names = {'leapfrog', 'yoshida4', 'rk4'};
 steps = {@(q, p, h) leapfrog(q, p, h, gm1, gm2, w), @(q, p, h) yoshida4(q, p, h, gm1, gm2, w), @(q, p, h) rk4(q, p, h, gm1, gm2, w)};
-cost = [1 3 4];
+cost = [1 3 4];                         % evaluations in one step
+per_rev = <<per_rev>>;            % steps per revolution: evaluations/cost, rounded
 figure; hold on
 for j = 1:3
-    n = max(1, round(evaluations/cost(j)));
+    n = per_rev(j);
     q = x0(1:3);  p = x0(4:6) + w*[-q(2); q(1); 0];
     H0 = energy(q, p, gm1, gm2, w);
     e = zeros(1, n*revolutions);  largest = 0;
@@ -1340,8 +1351,9 @@ while open_:
         goal = i
         break
     for j in open_:
-        if abs(nodes[j]["pump"] - nodes[i]["pump"]) <= turn_max and time[i] + nodes[j]["n"] * T_moon < time[j]:
-            time[j], before[j] = time[i] + nodes[j]["n"] * T_moon, i
+        later = time[i] + nodes[j]["n"] * T_moon + 1e-3      # 1 ms for the flyby: of two chains that take equally long, the one with fewer flybys
+        if abs(nodes[j]["pump"] - nodes[i]["pump"]) <= turn_max and later < time[j]:
+            time[j], before[j] = later, i
 chain = []
 k = goal
 while k is not None:
@@ -1422,7 +1434,7 @@ while any(isOpen)
     isOpen(i) = false;
     if i > 1 && ((down && nodes(i, 4) <= 1.002*target) || (~down && nodes(i, 4) >= 0.998*target)), goal = i; break, end
     for j = find(isOpen)'
-        t = time(i) + nodes(j, 1)*T_moon;
+        t = time(i) + nodes(j, 1)*T_moon + 1e-3;       % 1 ms for the flyby: of two chains that take equally long, the one with fewer flybys
         if abs(nodes(j, 3) - nodes(i, 3)) <= turn_max && t < time(j), time(j) = t;  before(j) = i; end
     end
 end
@@ -1541,15 +1553,16 @@ mu_parent = <<mu_p>>       # GM of <<parent>> [km^3/s^2]
 a, e = <<a>>, <<e>>        # semi-major axis [km] and eccentricity
 i, Omega, omega = np.radians(<<angles>>)      # inclination, node and argument of periapsis
 <<gm>>R = <<R>>                  # radius [km]
+mu = mu_parent<<total>>          # <<why>>
 
-period = 2 * np.pi * np.sqrt(a**3 / mu_parent)
+period = 2 * np.pi * np.sqrt(a**3 / mu)
 print(f"period_days = {period / 86400:.5f}")
 <<surface>>
 
 # speed along the orbit (vis-viva), and the orbit in space
 nu = np.linspace(0, 2 * np.pi, 721)
 r = a * (1 - e**2) / (1 + e * np.cos(nu))
-speed = np.sqrt(mu_parent * (2 / r - 1 / a))
+speed = np.sqrt(mu * (2 / r - 1 / a))
 print(f"fastest_km_s = {speed.max():.6f}")
 print(f"slowest_km_s = {speed.min():.6f}")
 u = nu + omega
@@ -1572,15 +1585,16 @@ mu_parent = <<mu_p>>;      % GM of <<parent>> [km^3/s^2]
 a = <<a>>;  e = <<e>>;     % semi-major axis [km] and eccentricity
 angles = deg2rad(<<angles>>);  i = angles(1);  Omega = angles(2);  omega = angles(3);  % inclination, node, argument of periapsis
 <<gm>>R = <<R>>;                 % radius [km]
+mu = mu_parent<<total>>;         % <<why>>
 
-period = 2*pi*sqrt(a^3/mu_parent);
+period = 2*pi*sqrt(a^3/mu);
 fprintf('period_days = %.5f\\n', period/86400);
 <<surface>>
 
 %% Speed along the orbit (vis-viva), and the orbit in space
 nu = linspace(0, 2*pi, 721);
 r = a*(1 - e^2)./(1 + e*cos(nu));
-speed = sqrt(mu_parent*(2./r - 1/a));
+speed = sqrt(mu*(2./r - 1/a));
 fprintf('fastest_km_s = %.6f\\nslowest_km_s = %.6f\\n', max(speed), min(speed));
 u = nu + omega;
 x = r.*(cos(Omega)*cos(u) - sin(Omega)*sin(u)*cos(i));
@@ -1692,7 +1706,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
 
@@ -1761,7 +1775,7 @@ CORRECT_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
 
@@ -1932,7 +1946,7 @@ r0, v0 = C.T @ r1, C.T @ (v1 + np.cross(omega, r1))
 print("back again:", r0 / L1, v0 * T1 / L1)
 '''
 SYNODIC_PY = '''# <<title>>
-# State of a spacecraft on <<date>>, 00:00 UTC. The vectors of the bodies are from the ephemeris JPL DE440.
+# State of a spacecraft on <<date>>. The vectors of the bodies are from the ephemeris JPL DE440.
 import numpy as np
 
 
@@ -2035,7 +2049,7 @@ v1 = L2/T2*Xp;
 disp('back again:'), disp([(C'*r1/L1)', (C'*(v1 + cross(omega, r1))*T1/L1)'])
 '''
 SYNODIC_M = '''%% <<title>>
-% State of a spacecraft on <<date>>, 00:00 UTC. The vectors of the bodies are from the ephemeris JPL DE440.
+% State of a spacecraft on <<date>>. The vectors of the bodies are from the ephemeris JPL DE440.
 clear
 
 <<steps>>
@@ -2148,7 +2162,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
 
@@ -2175,7 +2189,8 @@ def gaps(X, T):
     return F.ravel(), DF
 
 
-# 4. Newton's method. There is one unknown more than equations: take the shortest step that solves them.
+# 4. Newton's method. There is one unknown more than equations, and near the orbit one equation follows from the others
+#    (the Jacobi constant is the same at both ends of an arc): take the shortest step that solves them, by least squares.
 errors = []
 F, DF = gaps(X, T)
 for k in range(16):
@@ -2185,7 +2200,7 @@ for k in range(16):
         first = [flow(x, T / n, 100) for x in X]
     if errors[-1] < 1e-9:
         break
-    step = -DF.T @ np.linalg.solve(DF @ DF.T, F)
+    step = -np.linalg.lstsq(DF, F, rcond=1e-10)[0]
     part = 1.0
     while part > 1e-3:                                              # a shorter step where the whole one makes it worse
         X_new, T_new = X + part * step[:-1].reshape(n, 6), T + part * step[-1]
@@ -2214,7 +2229,7 @@ SHOOT_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
 
@@ -2225,14 +2240,15 @@ X = <<X>>';
 T = <<T>>;
 n = size(X, 2);
 
-%% 4. Newton's method. There is one unknown more than equations: take the shortest step that solves them.
+%% 4. Newton's method. There is one unknown more than equations, and near the orbit one equation follows from the others
+%  (the Jacobi constant is the same at both ends of an arc): take the shortest step that solves them, by least squares.
 errors = [];
-[F, DF, first] = gaps(X, T, mu);
+[F, DF, first] = gaps(X, T, mu);  arcs = first;
 for k = 0:15
     errors(end+1) = norm(F); %#ok<SAGROW>
     fprintf('iteration %d: size of the gaps %.3e, T = %.10f\\n', k, errors(end), T);
     if errors(end) < 1e-9, break, end
-    step = -DF'*((DF*DF')\\F);
+    step = -pinv(DF, 1e-10*norm(DF))*F;
     part = 1;
     while part > 1e-3                                     % a shorter step where the whole one makes it worse
         X_new = X + part*reshape(step(1:end-1), 6, n);  T_new = T + part*step(end);
@@ -2283,7 +2299,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
 
@@ -2408,7 +2424,7 @@ TORUS_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
 

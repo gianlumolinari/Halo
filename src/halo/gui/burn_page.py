@@ -319,7 +319,7 @@ def text_html(p, steps, k, best, method, theme):
     if method == "population":
         T.par("No slope is used. A population of trial burns covers the whole picture. In each round every member $\\mathbf{x}_i$ is compared with a mixture of three others,")
         T.eq(r"\mathbf{y}=\mathbf{x}_a+0.6\,(\mathbf{x}_b-\mathbf{x}_c)")
-        T.par("and replaced if the mixture costs less. The differences shrink as the population gathers, so the steps become finer by themselves. It needs many more evaluations, "
+        T.par("and replaced if the mixture costs less. Each component of the old member is kept with a probability of 0.1. The differences shrink as the population gathers, so the steps become finer by themselves. It needs many more evaluations, "
               f"here {len(s['members'])} in each round, but it looks into every valley.")
     else:
         f, g, H = p.slope(x)
@@ -340,9 +340,11 @@ def text_html(p, steps, k, best, method, theme):
             n = steps[k + 1]
             T.eq(rf"\tau:\ {number(tau, 5)}\rightarrow{number(n['x'][0], 5)}\,,\qquad J:\ {number(1e3 * s['cost'], 3)}\rightarrow{number(1e3 * n['cost'], 3)}\ \mathrm{{m/s}}")
         else:
-            T.par("The slope is zero to the accuracy asked for, and the search ends.")
+            T.par("The slope is zero to the accuracy asked for, and the search ends." if s["slope"] < 1e-6 else f"The search stops here, after {k} steps. The slope is {s['slope']:.1e}, not yet zero to the accuracy asked for.")
     T.head("Is it the best?", False)
-    if p.free:
+    if p.free and p.e == 0:
+        T.par("On a circle every time costs the same: the speed and the distance do not change. Only the angle matters, and the burn is best along the velocity.")
+    elif p.free:
         rp = p.a * (1 - p.e)
         v1p, v2p = (float(np.sqrt(p.mu * (2 / rp - 1 / q))) for q in (p.a, p.a_target))
         T.par("With the direction free there is one valley. Its bottom can be checked by hand: the burn is best <b>along the velocity</b>, because then no part of it is lost in turning the path, and at the "
@@ -356,7 +358,7 @@ def text_html(p, steps, k, best, method, theme):
         low = [i for i in range(len(t) - 1) if c[i] <= c[i - 1] and c[i] < c[i + 1]]
         T.par("The velocity turns once around in each revolution, so it lies closest to the fixed direction twice: once forwards and once backwards. The cost has a valley at both places:")
         T.lines([rf"\tau={number(t[i], 3)}:\quad&{number(1e3 * c[i], 2)}\ \mathrm{{m/s}}" for i in low])
-        T.par("Steepest descent and Newton's method end in the valley where they start. They cannot see the other one. Drag the spacecraft to the other side of its orbit and try again, or use the population.")
+        T.par("Steepest descent and Newton's method usually end in the valley where they start; they cannot see the other one. On a very eccentric orbit a long step can jump into it. Drag the spacecraft to the other side of its orbit and try again, or use the population.")
         if abs(p.a - 7000) < 1e-9 and abs(p.e - 0.02) < 1e-9 and abs(p.a_target - 7200) < 1e-9:
             T.par(f"ESA's tutorial compares nine times, from 0.1 to 0.9 periods, and finds the least burn at 0.2: {1e3 * p.cost([0.2]):.2f} m/s. Halo gives the same number there. Between the grid points the cost still falls, to "
                   f"{number(1e3 * best['cost'], 2)} m/s at {best['x'][0]:.4f} periods.")

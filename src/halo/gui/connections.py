@@ -51,7 +51,7 @@ class ConnectionsPage(Page):
         self._stale = False
         self._pinned = None
         self._selected_id = None
-        self._last_res = None
+        self._last_res, self._asked = None, None              # the result shown, and the search asked for (its job and arguments)
         self._show_klmr_ref = True
         self.result = None
 
@@ -96,7 +96,7 @@ class ConnectionsPage(Page):
         self.b_run.clicked.connect(self.compute)
         self.b_klmr = _button("Example: Koon et al. (2000)")
         self.b_klmr.setToolTip(
-            "Sun–Jupiter, L1 to L2, C = 3.037 (Koon, Lo, Marsden and Ross, 2000, Fig. 3.13b), with the points read from "
+            "Sun–Jupiter, L1 to L2, C = 3.037 (Koon, Lo, Marsden and Ross, 2000, Fig. 22b), with the points read from "
             "the printed figure. The window Checks compares them."
         )
         self.b_klmr.clicked.connect(self.run_klmr_preset)
@@ -241,9 +241,9 @@ class ConnectionsPage(Page):
             realm = self.region.currentData()
             points = {L} | ({self.orbit_b.currentText()[:2]} if k == 0 else set())
             if "L1" in points and realm == "outside":
-                return ["An L1 orbit has no manifold outside both bodies: choose an L2 orbit or another region."]
+                return ["The manifolds of an L1 orbit do not start towards the outside: choose an L2 orbit or another region."]
             if "L2" in points and realm == "primary":
-                return ["An L2 orbit has no manifold around the larger body: choose an L1 orbit or another region."]
+                return ["The manifolds of an L2 orbit do not start towards the larger body: choose an L1 orbit or another region."]
             if k == 0 and self.orbit.currentText() == self.orbit_b.currentText():
                 return ["Orbit A and the arrival orbit are the same: choose the homoclinic type."]
         if k == 2:
@@ -283,7 +283,7 @@ class ConnectionsPage(Page):
     def compute(self):
         if self.problems():
             return
-        name, kw = self._job()
+        name, kw = self._asked = self._job()
         self.note("Searching…", "info")
         self.run(name, self._found_two if name == "connections_two_systems" else self._found, **kw)
 
@@ -308,12 +308,8 @@ class ConnectionsPage(Page):
         self.region.blockSignals(False)
         self._kind_changed()
         self.note("Running the published example…", "info")
-        self.run(
-            "connections_klmr_benchmark",
-            self._found,
-            max_crossings=self.crossings.value(),
-            n=max(160, self.n_arcs.value()),
-        )
+        name, kw = self._asked = "connections_klmr_benchmark", dict(max_crossings=self.crossings.value(), n=max(160, self.n_arcs.value()))
+        self.run(name, self._found, **kw)
 
     def _fail(self, exc):
         self.table.fill([])
@@ -388,7 +384,7 @@ class ConnectionsPage(Page):
         self._last_res = dict(
             kind=res["kind"], model=m, res=res, po_a=po_a, po_b=po_b or po_a,
             names=(name_a, name_b), system=out["system"], sys_label=sys_label,
-            klmr=klmr, ids=ids, job=self._job(),
+            klmr=klmr, ids=ids, job=self._asked,
         )
         self.chk_klmr_pts.setVisible(bool(klmr and klmr.get("digitized")))
         rows = []
@@ -418,7 +414,7 @@ class ConnectionsPage(Page):
         if klmr:
             klmr_html = (
                 f"<div style='margin-bottom:6px;'>"
-                f"<b>Koon, Lo, Marsden and Ross (2000), Fig. 3.13(b).</b> $\\mu={klmr['mu']:.7g}$; the paper's $C="
+                f"<b>Koon, Lo, Marsden and Ross (2000), Fig. 22(b).</b> $\\mu={klmr['mu']:.7g}$; the paper's $C="
                 f"{klmr['C_klmr']:.4f}$ is larger than the one used here by $\\mu(1-\\mu)$: "
                 f"<b>{klmr['C_halo']:.7f}</b>. Section $x=1-\\mu$.<br>"
                 + (
@@ -765,7 +761,7 @@ class ConnectionsPage(Page):
         la, lb = (system_label(k) for k in out["systems"])
         na, nb = out["names"]
         self._stale = False
-        self._last_res = dict(kind="two systems", res=res, po_a=po_a, po_b=po_b, names=(na, nb), labels=(la, lb))
+        self._last_res = dict(kind="two systems", res=res, po_a=po_a, po_b=po_b, names=(na, nb), labels=(la, lb), job=self._asked)
         self.chk_klmr_pts.setVisible(False)
         if not res["found"]:
             self.table.fill([])
@@ -878,7 +874,7 @@ class ConnectionsPage(Page):
         if lr and lr.get("klmr"):
             klmr = lr["klmr"]
             return (
-                "# Halo — Koon–Lo–Marsden–Ross (2000) Fig. 3.13(b) Sun–Jupiter Benchmark\n"
+                "# Halo — Koon–Lo–Marsden–Ross (2000) Fig. 22(b) Sun–Jupiter Benchmark\n"
                 "# C_KLMR = 3.037  <=>  C_Halo = C_KLMR - mu*(1 - mu)\n"
                 "from halo import manifold_links as ML\n"
                 "from halo.models import CR3BP\n\n"

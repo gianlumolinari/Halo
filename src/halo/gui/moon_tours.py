@@ -359,7 +359,7 @@ class MoonToursPage(Page):
                    connect=(method in ("Resonance hopping", "Endgame (leveraging)", "Multi-moon tour")))
         self._draw3d(sysm, orbits)
         self.tabs.setCurrentWidget(self.graph)
-        self.result = dict(method=method, rows=rows, total_time=total,
+        self.result = dict(method=method, inputs=self.inputs(), rows=rows, total_time=total,
                            seq=res if method == "Resonance hopping" and res["found"] else None, moon=moon.name)
         self._refine_state()
 
@@ -464,30 +464,36 @@ class MoonToursPage(Page):
             legend.insert(0, (gold, f"Patched transfer ({(patched['dv1_kms'] + patched['dv2_kms']) * 1e3:.0f} m/s)"))
         v.set_legend(legend)
 
+    def inputs(self):
+        return dict(method=self.method.currentText(), planet=self.planet.currentText(), moon=self.moon.currentText(), moon2=self.moon2.currentText(),
+                    vinf=self.vinf.value(), alt=self.alt_min.value(), start=self.p_start.value(), target=self.p_target.value(), jacobi=self.jacobi.value(),
+                    sequence=self._sequence(self.system()) if self.method.currentText() == "Multi-moon tour" else None)
+
     def library_code(self):
-        """This computation with the Halo library."""
-        m, pl = self.moon.currentText().lower(), self.planet.currentText().lower()
-        V, alt, D = self.vinf.value(), self.alt_min.value(), "86400.0"
+        """The computation of the result with the Halo library, from the inputs it was made with."""
+        q = self.result["inputs"] if self.result else self.inputs()
+        m, pl = q["moon"].lower(), q["planet"].lower()
+        V, alt, start, target, D = q["vinf"], q["alt"], q["start"], q["target"], "86400.0"
         calls = {
-            "Resonance hopping": f"res = tours.pump_sequence(moon, {V!r}, {self.p_start.value()!r} * {D}, "
-                                 f"{self.p_target.value()!r} * {D}, alt_min={alt!r}, planet_radius=system.radius)",
-            "Cranking": f"n, m = tours.nearest_resonance({self.p_start.value()!r} * {D}, moon.period, tol=0.5) or (1, 1)\n"
+            "Resonance hopping": f"res = tours.pump_sequence(moon, {V!r}, {start!r} * {D}, "
+                                 f"{target!r} * {D}, alt_min={alt!r}, planet_radius=system.radius)",
+            "Cranking": f"n, m = tours.nearest_resonance({start!r} * {D}, moon.period, tol=0.5) or (1, 1)\n"
                         f"res = tours.crank_sequence(moon, {V!r}, n, m, 0.0, np.pi, alt_min={alt!r})",
             "Non-resonant returns": f"res = tours.pi_transfers(moon, {V!r})",
-            "Multi-moon tour": f"res = tours.multi_moon_tour(system, {self._sequence(self.system())!r}, {V!r}, "
-                               f"{self.p_start.value()!r} * {D}, alt_min={alt!r})",
-            "Planet capture with flyby": f"res = tours.capture(moon, {V!r}, 0.5 * moon.sma, {self.p_target.value()!r} * {D}, "
+            "Multi-moon tour": f"res = tours.multi_moon_tour(system, {q['sequence']!r}, {V!r}, "
+                               f"{start!r} * {D}, alt_min={alt!r})",
+            "Planet capture with flyby": f"res = tours.capture(moon, {V!r}, 0.5 * moon.sma, {target!r} * {D}, "
                                          f"alt_min={alt!r}, rp_min=1.05 * system.radius)   # scan the arrival periapsis",
             "Endgame (leveraging)": f"steps = tours.endgame_steps(moon, {V!r}, alt_min={alt!r})\n"
                                     f"res = tours3b.low_energy_endgame(moon, {V!r}, steps, altitude={alt!r})",
-            "Distant flyby kick (3-body)": f"a = ({self.p_start.value()!r} * {D} / moon.period) ** (2.0 / 3.0)\n"
-                                           f"res = tours3b.kick_function(moon, a, tisserand={self.jacobi.value()!r})",
-            "Ballistic capture (3-body)": f"res = tours3b.capture_map(moon, {self.jacobi.value()!r}, alt_min={alt!r})",
-            "Manifold transfer (3-body)": f"res = tours3b.tube_transfer(system, {m!r}, {self.moon2.currentText().lower()!r})",
+            "Distant flyby kick (3-body)": f"a = ({start!r} * {D} / moon.period) ** (2.0 / 3.0)\n"
+                                           f"res = tours3b.kick_function(moon, a, tisserand={q['jacobi']!r})",
+            "Ballistic capture (3-body)": f"res = tours3b.capture_map(moon, {q['jacobi']!r}, alt_min={alt!r})",
+            "Manifold transfer (3-body)": f"res = tours3b.tube_transfer(system, {m!r}, {q['moon2'].lower()!r})",
         }
-        return "\n".join([f"# {self.method.currentText()}, with the Halo library", "import numpy as np",
+        return "\n".join([f"# {q['method']}, with the Halo library", "import numpy as np",
                           "from halo import tours, tours3b", "", f"system = tours.MoonSystem.system({pl!r})",
-                          f"moon = system[{m!r}]", calls[self.method.currentText()], "print(res)"]) + "\n"
+                          f"moon = system[{m!r}]", calls[q["method"]], "print(res)"]) + "\n"
 
     def _three_body(self, sysm, moon, method, alt):
         R, C = sysm.radius, self.jacobi.value()
@@ -634,7 +640,7 @@ class MoonToursPage(Page):
         self.kpis.set_metrics(kp)
         self.out_txt.setHtml(f"<b>{method}</b> at {moon.name.title()}.<br>{note}")
         self.tabs.setCurrentWidget(p)
-        self.result = dict(method=method, rows=rows, total_time=float("nan"))
+        self.result = dict(method=method, inputs=self.inputs(), rows=rows, total_time=float("nan"))
 
     def _draw(self, sysm, moon, V, path, connect):
         R = sysm.radius

@@ -314,7 +314,7 @@ def pump_sequence(moon: Moon, vinf: float, period_start: float, period_target: f
         for j in range(1, N):
             if j == i or abs(pumps[j] - pumps[i]) > dmax:
                 continue
-            nd = d + res[j - 1]["time"] + time_per_flyby
+            nd = d + res[j - 1]["time"] + time_per_flyby + 1e-3     # 1 ms: of two chains that take equally long, the one with fewer flybys
             if nd < dist[j]:
                 dist[j], prev[j] = nd, i
                 heapq.heappush(heap, (nd, j))

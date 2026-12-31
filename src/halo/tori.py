@@ -1,7 +1,9 @@
 """Quasi-periodic invariant tori (2-D) of the CR3BP by the GMOS method
 (Gomez and Mondelo 2001; Olikara and Scheeres 2012), and by solving the
 invariance equation on the whole torus (solve_surface; Schilder, Osinga and
-Vogt 2005; Baresi, Olikara and Scheeres 2018).
+Vogt 2005; Baresi, Olikara and Scheeres 2018), and by the phased form of GMOS,
+which finds the torus of a given frequency and energy from a given point on it
+(solve_phased; Henry and Scheeres 2024).
 
 A torus is represented by an invariant circle u(theta) of the stroboscopic
 map with time T, sampled at N (odd) points:
@@ -535,6 +537,129 @@ def torus_about(po: PeriodicOrbit, amplitude: float, *, N: int = 25, segments: i
         except (RuntimeError, np.linalg.LinAlgError):
             break
     return out
+
+
+# ------------------------------------------------- the torus of a given frequency, from a given point on it
+def mean_square(u):
+    """Mean squared distance of the positions of a curve from their middle: the measure of the size of a torus."""
+    d = u[:, :3] - u[:, :3].mean(0)
+    return float(np.mean(np.sum(d * d, 1)))
+
+
+def linear_spread(po: PeriodicOrbit, mode: str = "max", N: int = 25):
+    """Root of mean_square of the linear curve whose largest distance from the centre is 1: it turns a size asked for into the condition."""
+    return float(np.sqrt(mean_square(linear_circles(po, 1.0, N, 1, mode)[0][0])))
+
+
+def at_phase(circle: InvariantCircle, U, theta0: float = 0.0, theta1: float = 0.0):
+    """The curves of the same torus with both angles advanced by theta0 (along) and theta1 (around): the map Q of Henry and
+    Scheeres (2024), Eq. 22, flown from the last of the curves U (M, N, 6) before the angle. Curve k of the result is met k T/M after the
+    first, and its first point has the angles (theta0 + 2 pi k/M, theta1 + rho k/M)."""
+    M, N, _ = U.shape
+    grid, out = 2 * np.pi * np.arange(N) / N, []
+    for k in range(M):
+        s = theta0 / (2 * np.pi) * M + k
+        j = int(np.floor(s + 1e-12))
+        rest = max(s - j, 0.0)                                                 # what is left to fly, in pieces of T/M
+        on = InvariantCircle(circle.model, U[j % M], circle.T, circle.rho)
+        x = on.evaluate(theta1 + grid + circle.rho * (k - rest - j % M) / M)
+        out.append(propagate_batch(circle.model, x, 0.0, rest * circle.T / M).xf if rest > 1e-12 else x)
+    return np.array(out)
+
+
+def solve_phased(circle: InvariantCircle, U, w1: float, *, C: float | None = None, theta=(0.0, 0.0), start=None, tol: float = 1e-10,
+                 maxiter: int = 25):
+    """The torus with the frequency w1 around the tube and the Jacobi constant C, on the curves that start at the angles theta
+    (Henry and Scheeres 2024, Eqs. 13 to 26). The angles are those of the torus `circle`, `U` found before, which must be near:
+    the new curve is the closest to the old one that a shift can give. start: (curves, T, rho) for Newton's method.
+    Returns (InvariantCircle, curves, history of the largest gap, (dU, dT, drho)): the last is the derivative of the first
+    curve, of T and of rho with respect to w1 (their Eqs. 38 to 43)."""
+    model, C = circle.model, circle.jacobi if C is None else C
+    R = at_phase(circle, U, *theta) if any(theta) else np.array(U, float)
+    M, N, _ = R.shape
+    ref, (v0, v1) = R[0], circle.frequencies()
+    around = _spectral(N) @ ref                                                # Eq. 24
+    along = (np.array([model.f(0.0, x) for x in ref]) - v1 * around) / v0      # Eq. 25
+    U, T, rho = (R, circle.T, circle.rho) if start is None else (np.array(start[0], float), start[1], start[2])
+    history = []
+    for _ in range(maxiter + 1):
+        gap, phi, rate, J, c, K, e = _pieces(model, U, T, rho, 0.0, C)
+        history.append(float(np.abs(gap).max()))
+        given = np.zeros((4, 6 * N + 2))                                       # Jacobi constant, frequency, the two phases (Eqs. 18, 23)
+        given[0], given[1, -2:] = K[1], (-rho / T**2, 1.0 / T)
+        given[2, :-2], given[3, :-2] = along.ravel() / N, around.ravel() / N
+        miss = np.r_[e[1], rho / T - w1, given[2:, :-2] @ (U[0] - ref).ravel()]
+        rows = np.vstack([J, given])
+        if max(history[-1], np.abs(miss).max()) < tol:
+            unit = np.zeros(len(rows))
+            unit[6 * N + 1] = 1.0                                              # one unit more of w1, the other equations unchanged
+            d = np.linalg.lstsq(rows, unit, rcond=1e-13)[0]
+            return InvariantCircle(model, U[0], float(T), float(rho), history[-1]), U, history, (d[:-2].reshape(N, 6), float(d[-2]), float(d[-1]))
+        if len(history) > 4 and history[-1] > 0.5 * max(history[-4], 1e-2) or not np.isfinite(history[-1]):
+            break
+        d = np.linalg.lstsq(rows, -np.concatenate([c, miss]), rcond=1e-13)[0]
+        du, U = d[:-2].reshape(N, 6), U.copy()
+        for j in range(M):
+            U[j] += du
+            du = np.einsum("nij,nj->ni", phi[j], du) + rate[j] * d[-2] + gap[j]
+        T, rho = T + d[-2], rho + d[-1]
+    raise RuntimeError(f"no torus with this frequency was found (gap {history[-1]:.1e})")
+
+
+def phased_about(po: PeriodicOrbit, amplitude: float, *, theta=(0.0, 0.0), N: int = 25, segments: int = 8, mode: str = "max", tol: float = 1e-10,
+                 between: float = 1e-8, partial: bool = False):
+    """torus_about by solve_phased, on the curve that starts at the angles theta. A torus of three quarters of the size (GMOS) is
+    the reference for the angles. The frequency that belongs to the size asked for follows from Newton's method with the
+    derivative of the torus with respect to its frequency.
+    Returns (InvariantCircle, curves, history, info); info has the reference, the frequencies tried, the derivative and the
+    curve at the angles (0, 0)."""
+    goal = (amplitude * linear_spread(po, mode, N)) ** 2
+    ref, R, _ = torus_about(po, 0.75 * amplitude, N=N, segments=segments, mode=mode, tol=tol, between=between, partial=partial)
+
+    def refined(c, U, n):
+        th = 2 * np.pi * np.arange(n) / n
+        fine = np.array([InvariantCircle(po.model, u, c.T, c.rho).evaluate(th) for u in U])
+        return InvariantCircle(po.model, fine[0], c.T, c.rho, c.residual), fine
+    now = solve_phased(ref, R, ref.rho / ref.T, C=po.jacobi, tol=10 * tol)
+    tried, halved = [], 0
+    while True:
+        c, U, history, (dU, dT, drho) = now
+        have, w = mean_square(U[0]), c.rho / c.T
+        tried.append(dict(w1=w, size2=have, iterations=len(history) - 1, T=c.T, rho=c.rho))
+        if abs(have / goal - 1) < 1e-9 or len(tried) > 30:
+            if _off_grid(U, c) > between and c.N < 65:                         # more points on the curves
+                ref, R = refined(ref, R, c.N + 20)
+                fine = refined(c, U, c.N + 20)
+                now = solve_phased(ref, R, w, C=po.jacobi, tol=10 * tol, start=(fine[1], c.T, c.rho))
+                tried.pop()
+                continue
+            break
+        d = U[0][:, :3] - U[0][:, :3].mean(0)
+        slope = 2 * float(np.mean(np.sum(d * dU[:, :3], 1)))                   # change of the mean square with the frequency
+        step = (min(goal, 1.7 * have) - have) / slope * 0.5**halved
+        try:
+            if abs(step) > 0.3 * abs(w):
+                raise RuntimeError("the frequency changes too little with the size")
+            guess = U.copy()
+            guess[0] = U[0] + step * dU
+            h = c.T / len(U)
+            for j in range(1, len(U)):
+                guess[j] = propagate_batch(po.model, guess[j - 1], 0.0, h + step * dT / len(U)).xf
+            now, halved = solve_phased(ref, R, w + step, C=po.jacobi, start=(guess, c.T + step * dT, c.rho + step * drho), tol=tol), max(halved - 1, 0)
+        except (RuntimeError, np.linalg.LinAlgError):
+            halved += 1
+            if halved > 5:
+                if partial:
+                    break
+                raise RuntimeError(f"tori were found up to {np.sqrt(have / goal) * amplitude * po.model.lstar:,.0f} km, not further") from None
+    base, U0 = now[0], now[1]
+    c, U, history, rates = base, U0, now[2], now[3]
+    w = base.rho / base.T
+    try:                                                                       # the same frequency at the angles asked for, from the reference
+        c, U, history, rates = solve_phased(ref, R, w, C=po.jacobi, theta=theta, tol=tol)
+    except (RuntimeError, np.linalg.LinAlgError):
+        c, U, history, rates = solve_phased(ref, R, w, C=po.jacobi, theta=theta, tol=tol, start=(at_phase(base, U0, *theta), base.T, base.rho))
+    return c, U, history, dict(reference=ref, reference_curves=R, tried=tried, rates=rates, base=base, base_curves=U0, theta=tuple(theta))
 
 
 def torus_picture(circle: InvariantCircle, U, revolutions: int = 40, n_theta: int = 48, per_piece: int = 9,

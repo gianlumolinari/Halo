@@ -4,7 +4,7 @@ BCR4BP, the DE440 ephemeris, and DE440 with J2 and sunlight pressure.
 compare_models(mode="open_loop"): the same initial state in every model; distance
     and velocity difference from a reference model, change of the Jacobi constant.
 compare_models(mode="transition"): the trajectory is corrected in each model by
-    multiple shooting; residual, distance and the correction Δv.
+    multiple shooting, without burns; residual and distance.
 sweep_model_parameter: one parameter of the ER3BP or BCR4BP over a range.
 """
 from __future__ import annotations

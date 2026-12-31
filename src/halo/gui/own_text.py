@@ -70,7 +70,7 @@ def own_html(r, theme="dark"):
     T.par("Whether this is small depends on how much the path bends on the way. Without any force the spacecraft would go straight on. The part of the bending that the model does "
           "not explain is therefore")
     T.eq(r"q=\frac{|\delta\mathbf{r}|}{|\mathbf{r}_{k+1}-\mathbf{r}_k-\mathbf{v}_k\,(t_{k+1}-t_k)|}")
-    T.par("It is 0 for the right model, and about 1 if the frame, the units or the times are not what the file says. The middle value over some 200 pieces of the file:")
+    T.par("It is 0 for the right model, and about 1 or more if the units, the scale of the time or the central body are not what the file says. Wrong axes or a wrong date show less: next to one dominant body $q$ stays small, near the Moon or a Lagrange point it comes close to 1. The middle value over some 200 pieces of the file (in a long file a piece spans several states, and its end takes the place of $k+1$):")
     T.lines([rf"\text{{{SHORT[k]}}}:&\quad q={_small(m['unexplained'])}" for k, m in models.items()])
     q = models[best]["unexplained"]
     if not q < OWN.WRONG:
@@ -98,7 +98,7 @@ def _burns(T, own, iv, best):
     B = iv["burns"]
     T.head("Velocity changes", False)
     m = iv["models"][best]
-    T.par(rf"Gravity changes the velocity by the same amount in the model and in the file. Where $|\delta\mathbf{{v}}|$ stands out from its middle value, {_small(np.nanmedian(m['ms']) * 1e3)} mm/s in this file, "
+    T.par(rf"Gravity changes the velocity by the same amount in the model and in the file. Where $|\delta\mathbf{{v}}|$ stands out from its middle value, {_small(np.nanmedian(m['ms']) * 1e3)} mm/s in this file, and is larger than 0.02 m/s, "
           "something else has acted: an engine, or a force that is not in the model.")
     if not B:
         T.par("Halo finds no such place in this file.")

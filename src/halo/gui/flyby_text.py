@@ -8,7 +8,7 @@ from .frames_text import Text, _paren, dot, number, numbers, power
 
 STEPS = ("The velocity seen from the planet", "The path past the planet", "How far it turns", "Where to aim: the B-plane", "How close is allowed",
          "Which way it turns", "Back to the Sun", "The next meeting")
-SOURCES = ("Kizner, Planetary and Space Science 7 (1961), pages 125 to 131, for the B-plane. Vallado, Fundamentals of Astrodynamics and Applications, chapter 12. "
+SOURCES = ("Kizner, Planetary and Space Science 7 (1961), pages 125 to 131, for the B-plane. Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), section 8.9, for the flyby. "
            "Strange and Longuski, Journal of Spacecraft and Rockets 39 (2002), pages 9 to 16, for the graph of Tisserand's parameter.")
 NAME = {"EARTH": "the Earth", "VENUS": "Venus", "MARS": "Mars", "JUPITER": "Jupiter", "SATURN": "Saturn", "MERCURY": "Mercury", "URANUS": "Uranus",
         "NEPTUNE": "Neptune"}
@@ -143,10 +143,10 @@ def _way(T, b):
     T.head("In front of the planet or behind it?", False)
     T.par("The change of the energy about the Sun is, as the next step shows,")
     T.eq(rf"\Delta E={V_P}\cdot\left({VO}-{VI}\right)={VINF}\left[(\cos\delta-1)\ {V_P}\cdot\hat{{\mathbf{{S}}}}-\sin\delta\ {V_P}\cdot\hat{{\mathbf{{B}}}}\right]")
-    vb = float(b["v_planet"] @ b["Bh"])
-    T.par(rf"Only the last term depends on $\theta$. It is positive if $\mathbf{{B}}$ points against the motion of the planet, ${V_P}\cdot\hat{{\mathbf{{B}}}}&lt;0$: the spacecraft passes "
-          rf"<b>behind</b> the planet and is pulled along. In front of it, it is held back. Here ${V_P}\cdot\hat{{\mathbf{{B}}}}={number(vb, 2)}$ km/s, so it passes "
-          f"{'behind' if vb < 0 else 'in front of'} {NAME[b['planet']]}. At this altitude the change of energy can be anything between")
+    dE = float(b["v_planet"] @ (b["vinf_out"] - b["vinf_in"]))
+    T.par(rf"Only the last term depends on $\theta$. It is positive if $\mathbf{{B}}$ points against the motion of the planet. The sign of the whole change follows from the closest point: ${VO}-{VI}$ "
+          rf"points from there to the planet. If the closest point lies <b>behind</b> the planet, the spacecraft is pulled along and gains energy. In front of it, it is held back. Here $\Delta E={number(dE, 1)}\ \mathrm{{km^2/s^2}}$, so it passes "
+          f"{'behind' if dE > 0 else 'in front of'} {NAME[b['planet']]}. At this altitude the change of energy can be anything between")
     T.eq(rf"\Delta E_{{\min}}={number(b['dE_min'], 1)}\ \mathrm{{km^2/s^2}}\quad(\theta={number(np.degrees(b['theta_worst']), 0)}^\circ)\,,\qquad"
          rf"\Delta E_{{\max}}={number(b['dE_max'], 1)}\ \mathrm{{km^2/s^2}}\quad(\theta={number(np.degrees(b['theta_best']), 0)}^\circ)")
 

@@ -239,3 +239,78 @@ def test_whole_torus_agrees_with_gmos():
         f, A = tori._rates(m.mu, po.x0[None])
         d = np.array([(np.array(m.f(0.0, po.x0 + 1e-6 * e)) - np.array(m.f(0.0, po.x0 - 1e-6 * e))) / 2e-6 for e in np.eye(6)]).T
         assert np.abs(f[0] - m.f(0.0, po.x0)).max() < 1e-13 and np.abs(A[0] - d).max() < 1e-6
+
+
+# ------------------------------------------------- the torus of a given frequency, from a chosen point (Henry and Scheeres 2024)
+@pytest.fixture(scope="module")
+def phased():
+    po, theta = _halo(), (np.radians(60.0), np.radians(145.0))
+    size = 4000.0 / EM.lstar
+    return po, size, theta, tori.phased_about(po, size, theta=theta), tori.torus_about(po, size)
+
+
+def test_phased_method_finds_the_torus_of_gmos(phased):
+    po, size, theta, (c, U, history, info), (g, _, _) = phased
+    assert abs(c.T - g.T) < 1e-10 and abs(c.rho - g.rho) < 1e-9
+    assert abs(tori.mean_square(info["base"].U) / tori.mean_square(g.U) - 1) < 1e-8
+    assert abs(c.jacobi - po.jacobi) < 1e-10
+    assert c.residual < 1e-9 and history[-1] < 1e-9
+    assert len(info["tried"]) < 9                                   # Newton's method for the frequency
+
+
+def test_the_phase_map_moves_along_the_torus(phased):
+    """Henry and Scheeres, Eq. 22: the identity after a whole turn of either angle, and two shifts add up."""
+    _, _, theta, (c, U, _, info), _ = phased
+    ref, R = info["reference"], info["reference_curves"]
+    for a in ((0.0, 0.0), (2 * np.pi, 0.0), (0.0, 2 * np.pi), (2 * np.pi, 2 * np.pi)):
+        assert np.abs(tori.at_phase(ref, R, *a) - R).max() < 1e-9
+    once = tori.at_phase(ref, R, 1.3, 0.7)
+    twice = tori.at_phase(ref, tori.at_phase(ref, R, 0.4, 1.1), 0.9, -0.4)
+    assert np.abs(once - twice).max() < 1e-9
+    # flying for the time t adds (w0 t, w1 t) to the angles
+    from halo.propagate import propagate_batch
+    t = 0.05 * ref.T
+    w0, w1 = ref.frequencies()
+    assert np.abs(propagate_batch(EM, R[0], 0.0, t).xf - tori.at_phase(ref, R, w0 * t, w1 * t)[0]).max() < 1e-9
+
+
+def test_the_phase_conditions_choose_the_closest_curve(phased):
+    """Eqs. 19 to 23: no turn of the new curve brings it closer to the reference."""
+    _, _, theta, (c, U, _, info), _ = phased
+    near = tori.at_phase(info["reference"], info["reference_curves"], *theta)[0]
+    distance = lambda b: np.sum((c.evaluate(2 * np.pi * np.arange(c.N) / c.N + b) - near)**2) / c.N  # noqa: E731
+    d = [distance(b) for b in (-1e-3, 0.0, 1e-3)]
+    assert d[1] < d[0] and d[1] < d[2] and abs(d[2] - d[0]) / 2e-3 < 1e-7 * max(1.0, d[1] / 1e-6)
+    # the same frequency again gives the reference itself
+    same = tori.solve_phased(info["reference"], info["reference_curves"], info["reference"].rho / info["reference"].T, theta=theta, tol=1e-9)
+    assert len(same[2]) == 1 and np.abs(same[1][0] - near).max() < 1e-12
+
+
+def test_the_derivative_with_respect_to_the_frequency(phased):
+    """Eqs. 38 to 43 against differences: the error falls with the square of the step."""
+    _, _, theta, (c, U, _, info), _ = phased
+    ref, R, (dU, dT, drho) = info["reference"], info["reference_curves"], info["rates"]
+    w, errors = c.rho / c.T, []
+    for h in (2e-4, 1e-4):
+        a, b = (tori.solve_phased(ref, R, w + s * h, theta=theta, start=(U, c.T, c.rho), C=c.jacobi) for s in (-1, 1))
+        errors.append(np.abs((b[1][0] - a[1][0]) / (2 * h) - dU).max())
+        assert abs((b[0].T - a[0].T) / (2 * h) - dT) < 1e-3 * abs(dT) + 1e-4
+        assert abs((b[0].rho - a[0].rho) / (2 * h) - drho) < 1e-3 * abs(drho) + 1e-4
+    assert 3.0 < errors[0] / errors[1] < 5.0
+
+
+def test_growing_and_shrinking_directions_are_inverse(phased):
+    """The flight keeps the symplectic form, so the two factors of the bundles multiply to 1."""
+    c = phased[3][0]
+    (ls, _), (lu, _) = tori.hyperbolic_bundle(c, True), tori.hyperbolic_bundle(c, False)
+    assert abs(lu) > 1 and abs(ls * lu - 1) < 1e-6
+
+
+@pytest.mark.parametrize("mode", ["vertical", "planar"])
+def test_phased_method_on_a_stable_planar_orbit(mode):
+    v = [float(s) for s in CAT["dro-None-None"]["data"][10]]
+    po = cr3bp.correct_symmetric(EM, np.array(v[:6]), v[7] / 2, fix="jacobi", jacobi=v[6])
+    size = 2500.0 / EM.lstar
+    c, *_ = tori.phased_about(po, size, mode=mode, theta=(3.6, 5.0))
+    g, *_ = tori.torus_about(po, size, mode=mode)
+    assert abs(c.T - g.T) < 1e-9 and abs(c.rho - g.rho) < 1e-9

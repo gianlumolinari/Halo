@@ -16,7 +16,7 @@ The unit of length is the distance L of the moment and the unit of time is 1/ome
 (-mu, 0, 0) and (1 - mu, 0, 0) although their real distance changes (rotating and pulsating axes). In the circular
 problem A.z and L' are zero and L, h are constant; what remains is one turn about z at a constant rate.
 
-Sources: D. A. Dei Tos and F. Topputo, Adv. Space Res. 59 (2017) 2117, eqs. (1), (2), (4); T. A. Pavlak, PhD thesis,
+Sources: D. A. Dei Tos and F. Topputo, Adv. Space Res. 59 (2017) 2117, eqs. (1)-(4); T. A. Pavlak, PhD thesis,
 Purdue University (2013), eqs. (2.53)-(2.62), without the term A.z; W. S. Koon et al., Dynamical Systems, the
 Three-Body Problem and Space Mission Design, eqs. (5.3.15)-(5.3.21), and K. K. Boudad, PhD thesis, Purdue University
 (2022), eqs. (2.13)-(2.15), for two synodic frames on circular orbits.

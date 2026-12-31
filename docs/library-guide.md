@@ -73,6 +73,7 @@ print("Jacobi constant kept to", abs(m.jacobi(sol.x[-1]) - m.jacobi(np.array(x0)
 ## The quasi-periodic orbits around an orbit
 
 ```python
+import numpy as np
 from halo import manifold_links, tori
 from halo.models import CR3BP
 
@@ -85,7 +86,15 @@ print("largest gap", history[-1])
 
 surface, residuals = tori.surface_about(orbit, 3000 / m.lstar)          # the same torus from its partial differential equation
 print("difference in the revolution [s]", (surface.T - circle.T) * m.tstar)
+
+# the same torus from its frequency, on the curve that starts at the angles 60° along the orbit and 145° around the tube
+theta = np.radians([60, 145])
+there, curves, history, info = tori.phased_about(orbit, 3000 / m.lstar, theta=theta)
+print("state at these angles", there.U[0])
+print("change of the revolution with the frequency", info["rates"][1])
 ```
+
+`phased_about` finds the frequency that belongs to a size. If the frequency is given, use `solve_phased` with a torus found before: it takes the frequency, the Jacobi constant and the two angles, and also returns the derivative of the torus with respect to the frequency.
 
 ## Integrators compared
 

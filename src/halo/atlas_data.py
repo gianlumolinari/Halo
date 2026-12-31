@@ -671,7 +671,7 @@ def _build_catalog() -> list[AtlasBody]:
             "S-Type Stony Composition",
             (("Silicate Rock (Olivine/Pyroxene)", 65.0, (164, 154, 138)), ("Internal Porosity", 28.0, (80, 88, 104)),
              ("Iron-Nickel Metal Grains", 7.0, (176, 178, 188))),
-            "Rapidly spinning top-shaped stony asteroid spinning right at the structural breakup limit (2.26 hr period), orbited at 1.19 km by its 160 m moonlet Dimorphos.",
+            "Rapidly spinning top-shaped stony asteroid spinning right at the structural breakup limit (2.26 hr period), orbited at 1.15 km by its 160 m moonlet Dimorphos (1.19 km before the DART impact).",
             "NASA DART (2022 kinetic impactor) & LICIACube, ESA Hera (launched Oct 2024, arriving late 2026 for post-impact survey).",
             (
                 "Rotates so fast (2 h 15 m) that centrifugal force at its equator nearly cancels gravity — likely how its moon Dimorphos originally spun off.",
@@ -683,7 +683,7 @@ def _build_catalog() -> list[AtlasBody]:
         AtlasBody(
             "dimorphos", "Dimorphos (Didymos I)", "Asteroids & Comets", "NEO binary moonlet (S-type)", "Didymos", "minor",
             0.080, 3.2e-10, 2.1, 11.37, 0.0, 0.15, "250 K",
-            1.19, 0.03, 0.0, 0.0, 0.0, 0.474,
+            1.152, 0.027, 0.0, 0.0, 0.0, 0.47364,             # after the DART impact: Naidu et al., Planet. Sci. J. 5, 74 (2024), and JPL, 19 March 2024
             "S-Type Rubble-Pile Composition",
             (("Silicate Boulders & Cobbles", 62.0, (158, 150, 138)), ("Internal Voids", 32.0, (78, 86, 102)),
              ("Fe-Ni Grains", 6.0, (174, 176, 186))),

@@ -8,9 +8,10 @@ ascending node of that equator on the J2000 equator, the IAU convention).
 `Body.R_eq` rotates equator-frame vectors into J2000.
 
 References
-    Vallado, *Fundamentals of Astrodynamics and Applications*, 4th ed. (2013):
-        §2.4-2.5 (elements <-> state), eq. 9-41 (secular J2 rates),
-        §11.4 (Sun-synchronous, repeat ground track), §5.3 (shadow, β angle).
+    Curtis, *Orbital Mechanics for Engineering Students*, 3rd ed. (2014): ch. 4 (elements <-> state), eqs. (4.52),
+        (4.53) (secular J2 rates), §7.4 (Clohessy-Wiltshire).
+    Walter, *Astronautics*, 3rd ed. (2018), eq. (12.3.23) (secular J2 rates of Ω, ω and M).
+    Vallado, *Fundamentals of Astrodynamics and Applications* (Sun-synchronous and repeat orbits, shadow, β angle).
     Montenbruck and Gill, *Satellite Orbits* (2000), §3.4.2 (conical shadow).
     Meeus, *Astronomical Algorithms*, 2nd ed. (1998), ch. 47 (mean lunar
         arguments), ch. 54 (eclipses).
@@ -232,7 +233,8 @@ def derived(el: Elements, body: Body):
 
 # ============================================================ secular J2
 def secular_rates(a, e, i, body: Body):
-    """Secular rates of Ω, ω, M (rad/s) from J2 (Vallado eq. 9-41)."""
+    """Secular rates of Ω, ω, M (rad/s) from J2: Curtis, 3rd ed., eqs. (4.52), (4.53); Walter, 3rd ed.,
+    eq. (12.3.23), first order, also for M."""
     n = np.sqrt(body.mu / a**3)
     p = a * (1 - e * e)
     k = n * body.J2 * (body.R_ref / p) ** 2
@@ -274,7 +276,7 @@ CRITICAL_INCLINATIONS = (np.arccos(np.sqrt(0.2)), np.pi - np.arccos(np.sqrt(0.2)
 
 def frozen_eccentricity(a, i, body: Body):
     """J2-J3 frozen orbit: (e, ω) with de/dt = dω/dt = 0 to first order in e
-    (Vallado §11.4.4): e = -(J3 R / (2 J2 a)) sin i at ω = 90°; a negative
+    : e = -(J3 R / (2 J2 a)) sin i at ω = 90°; a negative
     value means ω = 270°."""
     if not body.J2:
         return float("nan"), float("nan")
@@ -521,7 +523,7 @@ def _covered(inside, f, level):
 
 def cylindrical_eclipse_minutes(a, beta_deg, body: Body):
     """Eclipse duration (min) of a circular orbit in a cylindrical shadow:
-    T/π · acos(sqrt(h² + 2Rh) / (a cos β)) (Vallado §5.3)."""
+    T/π · acos(sqrt(h² + 2Rh) / (a cos β))."""
     h = a - body.R
     period = TWO_PI * np.sqrt(a**3 / body.mu)
     c = np.sqrt(h * h + 2 * body.R * h) / (a * np.cos(np.radians(beta_deg)))
@@ -1335,7 +1337,7 @@ def relative_ric(xc, xd):
 def cw_propagate(x0, n, t):
     """Clohessy–Wiltshire (Hill) solution about a circular chief orbit of mean
     motion n; x0 = (x radial, y in-track, z cross-track, and their rates).
-    Vallado eq. 6-66. Returns (len(t), 6)."""
+    Curtis, 3rd ed., eqs. (7.51a), (7.51b), with x radial. Returns (len(t), 6)."""
     x, y, z, xd, yd, zd = np.asarray(x0, float)
     t = np.atleast_1d(np.asarray(t, float))
     s, c = np.sin(n * t), np.cos(n * t)
@@ -1456,9 +1458,10 @@ def geo_east_west(lon_deg, a=42164.17):
 def edelbaum(r1, r2, di, mu):
     """Edelbaum's low-thrust transfer between circular orbits with a plane
     change di (rad), constant acceleration with optimal yaw:
-    Δv = sqrt(v1² + v2² − 2 v1 v2 cos(π/2 · di)) (Edelbaum 1961)."""
+    Δv = sqrt(v1² + v2² − 2 v1 v2 cos(π/2 · di)); T. N. Edelbaum, ARS Journal 31 (1961) 1079. From di = 2 rad (114.6°)
+    on it is cheapest to go through infinity, and Δv stays at v1 + v2."""
     v1, v2 = np.sqrt(mu / r1), np.sqrt(mu / r2)
-    return float(np.sqrt(v1 * v1 + v2 * v2 - 2 * v1 * v2 * np.cos(0.5 * np.pi * di)))
+    return float(np.sqrt(v1 * v1 + v2 * v2 - 2 * v1 * v2 * np.cos(min(0.5 * np.pi * di, np.pi))))
 
 
 def earth_moon_transfer(r_park, rp_moon, ra_moon=None, d_moon=384400.0):

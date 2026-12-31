@@ -323,6 +323,9 @@ def test_edelbaum_low_thrust():
     assert 5.7 < dv < 6.1                                              # textbook LEO(28.5°)–GEO: about 5.9 km/s
     v = np.sqrt(E0.mu / r1)
     assert O.edelbaum(r1, r1, np.radians(30.0), E0.mu) == pytest.approx(v * np.sqrt(2 - 2 * np.cos(np.pi**2 / 12)))   # cos(π/2 · π/6)
+    # beyond 2 rad of plane change the way through infinity costs less: Δv stays at v1 + v2 and does not fall again
+    both = np.sqrt(E0.mu / r1) + np.sqrt(E0.mu / r2)
+    assert O.edelbaum(r1, r2, 2.0, E0.mu) == pytest.approx(both) and O.edelbaum(r1, r2, np.pi, E0.mu) == pytest.approx(both)
 
 
 def test_earth_moon_patched_conic():

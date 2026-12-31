@@ -1150,10 +1150,19 @@ def _into_ephemeris(m, x0, T, system, revs, mjd, patches_per_rev, progress=print
     return last
 
 
+def _distance_from(curve, points):
+    """Distance of each point from a curve that is straight between its samples."""
+    from scipy.spatial import cKDTree
+    i = cKDTree(curve).query(points)[1].clip(1, len(curve) - 2)              # the nearest sample, then the two pieces next to it
+    d = np.full(len(points), np.inf)
+    for a, b in ((curve[i - 1], curve[i]), (curve[i], curve[i + 1])):
+        s = np.clip(np.sum((points - a) * (b - a), 1) / np.sum((b - a)**2, 1), 0.0, 1.0)
+        d = np.minimum(d, np.linalg.norm(points - a - s[:, None] * (b - a), axis=1))
+    return d
+
+
 def _ephemeris_path(m, res, system, base, samples=24):
     """The corrected arcs as one path: in the turning frame, and about the larger body with its companion, with their gaps."""
-    from scipy.spatial import cKDTree
-
     from . import ephemeris_system as E
     from .propagate import propagate
     eph = res.info["eph"]
@@ -1163,7 +1172,7 @@ def _ephemeris_path(m, res, system, base, samples=24):
     late = max([float(q) for q in np.abs(res.epochs[:-1] + res.durations[:-1] - res.epochs[1:])] or [0.0]) * eph.tstar
     X, t = np.vstack([s.x for s in sols]), np.concatenate([s.t for s in sols])
     syn, et = E.rotating(eph, X, t, p1, p2, m.mu), eph.et(t)
-    dev = cKDTree(base[:, :3]).query(syn)[0] * m.lstar
+    dev = _distance_from(base[:, :3], syn) * m.lstar
     # heights in km, with the distance of the two bodies at that time
     at = {p: (np.zeros((len(t), 3)) if p == eph.center else spice.state(p, et, eph.center, eph.frame)[:, :3]) for p in (p1, p2)}
     r = eph.to_dim(X)[:, :3]
@@ -1188,13 +1197,14 @@ def ephemeris_orbit(po, system, *, revs=4, epoch_mjd=10000.0, patches_per_rev=8,
     et0 = float(spice.mjd2000_to_et(epoch_mjd))
     E.prepare(system, et0 - 2 * C.DAY, et0 + revs * po.period * m.tstar + 0.1 * revs * po.period * m.tstar + 3 * C.DAY, progress)
     progress(f"{system}: {revs} revolutions, {revs * patches_per_rev} patch points, epoch {mjd2000_to_date(epoch_mjd)}")
-    base = po.states(1500).x
+    fine = po.states(20001).x                                # for the distance from it; every tenth point is drawn
+    base = fine[::10]
     with E.planet_centres(system):
         got = _into_ephemeris(m, po.x0, po.period, system, revs, epoch_mjd, patches_per_rev, progress)
         if got is None:
             raise ValueError("the orbit could not be carried into the ephemeris model at this date")
         res, used = got
-        path = _ephemeris_path(m, res, system, base, 40)
+        path = _ephemeris_path(m, res, system, fine, 40)
     ok = bool(res.converged and res.info["eph"].eps == 1.0)
     progress(f"{'converged' if ok else 'not converged'} ({used}) in {res.iterations} iterations, "
              f"residual {res.residuals[-1]:.1e}; largest departure from the CR3BP orbit {path['max_dev_km']:,.0f} km")
@@ -1232,7 +1242,8 @@ def cycler_ephemeris_job(model, x0, period, system, *, revs=3, epoch_mjd=10000.0
     days = int(revs) * T * m.tstar / 86400.0
     first = float(spice.mjd2000_to_et(epoch_mjd))
     E.prepare(system, first - 0.03 * days * C.DAY - 2 * C.DAY, first + (month + 1.06 * days + 3) * C.DAY, progress)
-    base = propagate(m, x0, 0.0, T, t_eval=np.linspace(0.0, T, 3000)).x
+    fine = propagate(m, x0, 0.0, T, t_eval=np.linspace(0.0, T, 20001)).x      # for the distance from it; every fifth point is drawn
+    base = fine[::5]
     trials, best = [], None
     for k in range(int(dates)):
         if cancel():
@@ -1242,7 +1253,7 @@ def cycler_ephemeris_job(model, x0, period, system, *, revs=3, epoch_mjd=10000.0
         with E.planet_centres(system):
             got = _into_ephemeris(m, x0, T, system, revs, mjd, patches_per_rev, progress)
             if got is not None and got[0].converged and got[0].info["eph"].eps == 1.0:
-                q = _ephemeris_path(m, got[0], system, base)
+                q = _ephemeris_path(m, got[0], system, fine)
                 row.update(ok=q["gap_km"] < 1.0 and q["gap_s"] < 1.0 and min(q["altitude_km"]) > 0, gap_km=q["gap_km"], gap_s=q["gap_s"],
                            dev_km=q["max_dev_km"], altitude_km=q["altitude_km"])
                 if row["ok"] and (best is None or q["max_dev_km"] < best["max_dev_km"]):
@@ -1754,27 +1765,42 @@ def orbit_transfer_job(system="earth-moon", target="NRHO in 9:2 resonance (south
     return r
 
 
-def torus_job(po=None, amplitude_km=1000.0, mode="max", revolutions=40, method="gmos", progress=print):
-    """The quasi-periodic orbits about a periodic orbit, for the page Periodic orbits."""
+def torus_job(po=None, amplitude_km=1000.0, mode="max", revolutions=40, method="gmos", phase=(0.0, 0.0), progress=print):
+    """The quasi-periodic orbits about a periodic orbit, for the page Periodic orbits. phase: the angles [deg] of the first point, for the method "phased"."""
     from . import tori
     m = po.model
     lam = po.eig()[0]
     alpha, w = tori.center_mode(po, mode)
     progress(f"looking for the torus of {amplitude_km:,.0f} km about the orbit")
-    t0, grid = _time.perf_counter(), None
+    t0, grid, info = _time.perf_counter(), None, None
     if method == "surface":
         grid, history = tori.surface_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
         circle, U = grid.circles(8)
         unknowns = grid.U.size + 2
+    elif method == "phased":
+        circle, U, history, info = tori.phased_about(po, amplitude_km / m.lstar, theta=tuple(np.radians(phase)), mode=mode, partial=True)
+        unknowns = circle.U.size + 2
     else:
         circle, U, history = tori.torus_about(po, amplitude_km / m.lstar, mode=mode, partial=True)
         unknowns = circle.U.size + 2
     seconds = _time.perf_counter() - t0
     picture = tori.torus_picture(circle, U, revolutions, per_piece=21, full=True)
-    lin, _ = tori.linear_circles(po, circle.amplitude, circle.N, 1, mode)
+    base = info["base"] if info else circle                                    # the curve at the angles (0, 0), where the size is measured
+    away = [tori.hyperbolic_bundle(circle, stable) for stable in (True, False)] if po.stability > 1.5 else None
+    theta = info["theta"] if info else (0.0, 0.0)
+    if info:
+        info["reference_at"] = tori.at_phase(info["reference"], info["reference_curves"], *theta)[0]
+    centre, stm = po.x0, np.eye(6)
+    if theta[0]:
+        from .propagate import propagate
+        s = propagate(m, po.x0, 0.0, theta[0] / (2 * np.pi) * po.period, stm=True)
+        centre, stm = s.xf, s.stm
+    e = np.exp(1j * 2 * np.pi * np.arange(96) / 96)                            # the ellipse of the linear motion at the same angle along the orbit
+    lin = centre + base.amplitude * np.real(np.outer(e, stm @ w)) / np.linalg.norm(np.real(np.outer(e, w))[:, :3], axis=1).max()
     return dict(orbit=po, circle=circle, circles=U, history=history, surface=picture["mesh6"][..., :3], path=picture["track6"][..., :3], **picture, multipliers=lam, alpha=alpha,
-                vector=w / np.linalg.norm(w[:3]), asked_km=amplitude_km, size_km=circle.amplitude * m.lstar, between=tori._off_grid(U, circle), growth=po.stability,
-                linear=lin[0], mode=mode, method=method, seconds=seconds, unknowns=unknowns, grid=None if grid is None else grid.U)
+                vector=w / np.linalg.norm(w[:3]), asked_km=amplitude_km, size_km=base.amplitude * m.lstar, between=tori._off_grid(U, circle), growth=po.stability,
+                linear=lin, centre=centre, mode=mode, method=method, seconds=seconds, unknowns=unknowns, grid=None if grid is None else grid.U,
+                found_km=float(np.sqrt(tori.mean_square(base.U)) / tori.linear_spread(po, mode)) * m.lstar, theta=theta, base=base, info=info, away=away)
 
 
 def station_keeping_job(po=None, burns_per_rev=None, look_ahead=None, position_km=1.0, velocity_cms=1.0, burn_percent=1.0, smallest_cms=0.0,
@@ -1821,7 +1847,7 @@ def connections_two_systems(system_a="earth-moon", system_b="sun-earth", orbit_a
 
 
 def connections_klmr_benchmark(max_crossings=2, n=160, progress=print):
-    """Exact Koon–Lo–Marsden–Ross (2000) Fig. 3.13(b) / (2022) Fig. 3.5.1(b) Sun–Jupiter benchmark.
+    """Exact Koon–Lo–Marsden–Ross (2000) Fig. 22(b) / (2022) Fig. 3.5.1(b) Sun–Jupiter benchmark.
 
     Uses KLMR's μ = 9.537e-4 and C_KLMR = 3.037, converted to Halo's Jacobi convention:
     ``C_Halo = C_KLMR - μ(1 - μ)``.

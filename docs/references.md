@@ -5,6 +5,8 @@ The works Halo's methods and checks come from. Each page of the application list
 **Orbits and transfers**
 
 - Curtis, H. D. *Orbital Mechanics for Engineering Students*, 3rd ed., Butterworth-Heinemann, 2014.
+- Walter, U. *Astronautics: The Physics of Space Flight*, 3rd ed., Springer, 2018.
+- Edelbaum, T. N. Propulsion requirements for controllable satellites. *ARS Journal* 31, 1079–1089, 1961.
 - Vallado, D. A. *Fundamentals of Astrodynamics and Applications*, Microcosm Press.
 - Izzo, D. Revisiting Lambert's problem. *Celestial Mechanics and Dynamical Astronomy* 121, 1–15, 2015.
 - Sims, J. A., Flanagan, S. N. Preliminary design of low-thrust interplanetary missions. AAS 99-338, 1999.
@@ -21,8 +23,10 @@ The works Halo's methods and checks come from. Each page of the application list
 - Parker, J. S., Anderson, R. L. *Low-Energy Lunar Trajectory Design*. JPL Deep Space Communications and Navigation Series, 2013.
 - Gómez, G., Llibre, J., Martínez, R., Simó, C. *Dynamics and Mission Design Near Libration Points*, Vol. I. World Scientific, 2001.
 - Howell, K. C., Barden, B. T., Lo, M. W. Application of dynamical systems theory to trajectory design for a libration point mission. *Journal of the Astronautical Sciences* 45(2), 161–178, 1997.
+- Dei Tos, D. A., Topputo, F. Trajectory refinement of three-body orbits in the real solar system model. *Advances in Space Research* 59, 2117–2132, 2017.
+- Pavlak, T. A. PhD thesis, Purdue University, 2013, and Boudad, K. K. PhD thesis, Purdue University, 2022, for rotating frames that follow the bodies.
 - Muralidharan, V. *Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design*. PhD thesis, Purdue University, 2021.
-- Ueda, S. Temporal deep unrolling-based global search for Earth-Moon L2 NRHO transfer trajectories. IAC-26-C1.7.1, 2026.
+- Ueda, S. Temporal deep unrolling-based global search for Earth-Moon L2 NRHO transfer trajectories and identification of new solution families. IAC-26-C1.7.1, 2026.
 - JPL Three-Body Periodic Orbit Catalog, <https://ssd.jpl.nasa.gov/tools/periodic_orbits.html>.
 
 **Moon tours**
@@ -44,6 +48,7 @@ The works Halo's methods and checks come from. Each page of the application list
 - Wisdom, J., Holman, M. Symplectic maps for the N-body problem. *Astronomical Journal* 102, 1528–1538, 1991.
 - Stoer, J., Bulirsch, R. *Introduction to Numerical Analysis*, Springer.
 - Hénon, M. Numerical exploration of the restricted problem. V. Hill's case: periodic orbits and their stability. *Astronomy and Astrophysics* 1, 223–238, 1969.
+- Hénon, M. Numerical exploration of the restricted problem. VI. Hill's case: non-periodic orbits. *Astronomy and Astrophysics* 9, 24–36, 1970.
 - Ross, S. D., Scheeres, D. J. Multiple gravity assists, capture, and escape in the restricted three-body problem. *SIAM Journal on Applied Dynamical Systems* 6(3), 576–596, 2007.
 - Nocedal, J., Wright, S. J. *Numerical Optimization*, 2nd ed., Springer, 2006.
 - Storn, R., Price, K. Differential evolution: a simple and efficient heuristic for global optimization over continuous spaces. *Journal of Global Optimization* 11, 341–359, 1997.
@@ -58,5 +63,9 @@ The works Halo's methods and checks come from. Each page of the application list
 - Olikara, Z. P., Scheeres, D. J. Numerical method for computing quasi-periodic orbits and their stability in the restricted three-body problem. *Advances in the Astronautical Sciences* 145, 911–930, 2012.
 - Schilder, F., Osinga, H. M., Vogt, W. Continuation of quasi-periodic invariant tori. *SIAM Journal on Applied Dynamical Systems* 4(3), 459–488, 2005.
 - Baresi, N., Olikara, Z. P., Scheeres, D. J. Fully numerical methods for continuing families of quasi-periodic invariant tori in astrodynamics. *The Journal of the Astronautical Sciences* 65, 157–182, 2018.
+- Henry, D. B., Scheeres, D. J. Fully numerical computation of heteroclinic connection families in the spatial three-body problem. *Communications in Nonlinear Science and Numerical Simulation* 130, 107780, 2024.
+- Olikara, Z. P. *Computation of Quasi-Periodic Tori and Heteroclinic Connections in Astrodynamics Using Collocation Techniques*. PhD thesis, University of Colorado Boulder, 2016.
+- Jorba, À. Numerical computation of the normal behaviour of invariant curves of n-dimensional maps. *Nonlinearity* 14, 943–976, 2001.
+- Jorba, À., Nicolás, B. Transport and invariant manifolds near L3 in the Earth–Moon bicircular model. *Communications in Nonlinear Science and Numerical Simulation* 89, 105327, 2020.
 
 The payload figures of the rockets have their source next to each entry, in the application and in `halo.launch_vehicles`.

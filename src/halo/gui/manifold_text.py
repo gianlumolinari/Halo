@@ -123,10 +123,10 @@ def _offset(T, b):
           rf"one period, {'backwards' if b['stable'] else 'forwards'}. A straight manifold would end exactly at $\varepsilon\,\mathbf{{d}}$. The difference, divided by $\varepsilon$:")
     rows = [[rf"{number(k, 0)}\ \mathrm{{km}}", power(q, 1)] for k, q in zip(b["offsets_km"], b["offset_error"])]
     T.eq(r"\begin{aligned}" + r"\\".join(rf"\varepsilon={a}:&\quad{c}" for a, c in rows) + r"\end{aligned}")
-    T.par("Large offsets leave the straight line. Very small ones are disturbed by the error of the orbit itself, which is known to about ten digits. The plot is lowest in between.")
+    T.par("Large offsets leave the straight line. Very small ones can be disturbed by the error of the orbit itself, which is known to about ten digits. Where both effects show, the plot is lowest in between.")
     T.head("Why the Jacobi constant stays the same")
     g = b["gradient"]
-    T.par(rf"The Jacobi constant stays that of the orbit. The reason: $C$ is the same before and after a period, so $\nabla C\cdot\Phi(T)\,\mathbf{{v}}=\nabla C\cdot\mathbf{{v}}$. With "
+    T.par(rf"To first order in $\varepsilon$ the Jacobi constant stays that of the orbit. The reason: $C$ is the same before and after a period, so $\nabla C\cdot\Phi(T)\,\mathbf{{v}}=\nabla C\cdot\mathbf{{v}}$. With "
           rf"$\Phi(T)\,\mathbf{{v}}=\lambda\mathbf{{v}}$ this reads $(\lambda-1)\,\nabla C\cdot\mathbf{{v}}=0$, and $\lambda\neq1$ leaves")
     k = [j for j in range(6) if abs(d[j]) > 1e-12]
     T.eq(rf"\nabla C\cdot\mathbf{{d}}={dot(g[k], d[k], 5, 5)}={number(g @ d, 4)}\,,\qquad\Delta C=O(\varepsilon^2)={power(b['dC'], 1)}")
@@ -189,7 +189,8 @@ def _cut(T, b):
     if b["planar"]:
         T.par("All phases together draw a closed curve, the cut through the tube. A state inside it, with the same $C$, belongs to a trajectory that "
               f"{'will go' if b['stable'] else 'has come'} through the gap at {b['point']} from one side to the other; a state outside does not.")
-    T.par("Draw the unstable manifold of one orbit and the stable manifold of another on the same section: where the two curves cross, the state belongs to both. That trajectory leaves the first "
+    T.par("Draw the unstable manifold of one planar orbit and the stable manifold of another with the same $C$ on the same section: where the two curves cross, and the missing speed has the same sign, "
+          "the state belongs to both. In space the other two numbers must agree too. That trajectory leaves the first "
           "orbit and arrives on the second without a burn. The page Manifolds & connections looks for these points.")
     T.par(f"<b>Sources.</b> {SOURCES}")
 

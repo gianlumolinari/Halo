@@ -18,7 +18,7 @@ def ephemeris_theory(r, theme):
     from .frames_text import Text
     T = Text(theme)
     T.head("From the CR3BP to the real bodies", False)
-    T.par("The CR3BP keeps the two bodies on circles and has no other mass. In the ephemeris model the bodies are where JPL's tables say, and all of them pull. "
+    T.par("The CR3BP keeps the two bodies on circles and has no other mass. In the ephemeris model the bodies are where the ephemerides say, and those that matter in this system pull. "
           "In axes that do not turn, with the larger body (or the planet of the moons) at the origin:")
     T.eq(r"\ddot{\mathbf{r}}=-\frac{\mu_0}{r^3}\,\mathbf{r}-\sum_k\mu_k\left(\frac{\mathbf{r}-\mathbf{r}_k(t)}{|\mathbf{r}-\mathbf{r}_k(t)|^3}+\frac{\mathbf{r}_k(t)}{r_k(t)^3}\right)")
     T.par("The last term is there because the origin falls towards the other bodies too. For Jupiter, Saturn and Neptune the flattening of the planet is added. "

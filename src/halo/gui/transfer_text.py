@@ -147,7 +147,7 @@ def _method(T, t):
         T.par("Sixty thousand states close to the second body, taken at random, are followed back in time and forward in time. Those that come close to the parking orbit on one side and "
               r"to the target orbit on the other are first guesses. The unknowns are then the state at the flyby $\mathbf{x}_f$, the burn there, the time $t_2$ to the orbit and $\tau$:")
         T.eq(r"\min\ \sum_k|\Delta\mathbf{v}_k|\qquad\text{with}\quad r_p(\mathbf{x}_f)=R+h\,,\quad\mathbf{r}(t_2)=\mathbf{r}_o(\tau)\,,\quad h_f\geq h_{\min}\,,\quad t\leq t_{\max}")
-        T.par("It is solved by sequential quadratic programming (SciPy's SLSQP) with derivatives by central differences. The best solution found is a local minimum: another one may be cheaper.")
+        T.par("If the inclination of the parking orbit is given, $i=i_0$ is one more condition. The problem is solved by sequential quadratic programming (SciPy's SLSQP) with derivatives by central differences. The best solution found is a local minimum: another one may be cheaper.")
         return
     T.par(r"For 60 values of $\tau$ and 48 times spent on the manifold, a burn of size $s$ along the velocity is taken off at the end of the path, and the path is followed back to its closest "
           r"point to the home body. Its distance is a function of one number, and the size wanted is a root of it:")

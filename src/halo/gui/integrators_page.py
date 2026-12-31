@@ -33,7 +33,7 @@ class IntegratorsPage(Page):
         self.revs = _ispin(1000, 1, 20000, 100)
         self.cost = _ispin(500, 30, 20000, 100)
         self.cost.setToolTip("How often the force is computed in one revolution. A method that needs four evaluations for a step gets steps four times as long, "
-                             "so that all methods do the same work.")
+                             "so that all methods with a fixed step do the same work. DOP853 follows its tolerance.")
         self.tol = QtWidgets.QComboBox()
         for k in (6, 8, 10, 12, 13):
             self.tol.addItem(f"1e-{k}", 10.0**-k)
@@ -191,7 +191,7 @@ def text_html(p, runs, errors, n, cost, theme):
     T.par("The orbit has no formula once a third body pulls. A computer therefore goes from one point to the next in small steps $h$. Every step makes a small error, "
           "and what matters after many revolutions is how the errors add up.")
     T.head("Two motions that are known exactly")
-    T.par("Let $\\mathbf{q}$ be the position and $\\mathbf{p}$ the velocity" + (", both along axes that turn; $\\mathbf{p}$ is the velocity in space, not the one seen in the turning frame" if p.w else "")
+    T.par("Let $\\mathbf{q}$ be the position and $\\mathbf{p}$ the velocity" + (", both along axes that turn; $\\mathbf{p}$ is the velocity relative to the larger body, seen from axes that do not turn" if p.w else "")
           + ". The energy is a sum of two parts:")
     if p.gm2:
         T.eq(r"H=H_{\mathrm{drift}}+H_{\mathrm{kick}}\,,\qquad H_{\mathrm{drift}}=\frac{\mathbf{p}^2}{2}-(x\,p_y-y\,p_x)")
@@ -216,10 +216,10 @@ def text_html(p, runs, errors, n, cost, theme):
     T.eq(rf"\mathbf{{F}}(\mathbf{{q}}_{{1/2}})={numbers(F[:2], d)}\ \ \rightarrow\ \ \mathbf{{p}}_{{1}}={numbers(b[1][:2], d)},\ \ \mathbf{{q}}_{{1}}={numbers(b[0][:2], d)}")
     T.par("Only $x$ and $y$ are written." if not np.any(q0[2:]) else "The components $x$ and $y$ are written; $z$ goes the same way.")
     T.head("Why the energy stays", False)
-    T.par("A step made of exact motions of energies is <b>symplectic</b>: it keeps areas in the space of $\\mathbf{q}$ and $\\mathbf{p}$, as the true motion does. Such a method follows, almost exactly, "
+    T.par("A step made of exact motions of energies is <b>symplectic</b>: it keeps the sum of the areas in the planes of $q_i$ and $p_i$, as the true motion does. Such a method follows, almost exactly, "
           "the motion of a slightly different energy. For leapfrog")
     T.eq(r"\tilde{H}=H+h^2H_2+h^4H_4+\dots")
-    T.par("$\\tilde{H}$ is kept, so $H$ can only swing around its first value and does not drift away. Classical Runge–Kutta has no such energy: the small losses or gains of the steps add up.")
+    T.par("If the step is small enough, $\\tilde{H}$ is kept almost exactly, so $H$ stays within a narrow band and does not drift away. With too few steps in a revolution this is lost. Classical Runge–Kutta has no such energy: the small losses or gains of the steps add up.")
     lf, rk = runs["leapfrog"], runs["rk4"]
     if not (lf.failed or rk.failed) and len(lf.x) > 20 and len(rk.x) > 20:
         i = lambda r, f: r.energy_error[: max(1, int(f * len(r.energy_error)))].max()                      # noqa: E731
@@ -249,7 +249,7 @@ def text_html(p, runs, errors, n, cost, theme):
     else:
         T.par(f"With {cost:,} evaluations per revolution the position after {n:,} revolutions is best with <b>{S.METHODS[best].name}</b> (error {errors[best][-1]:.1e})" + (
         ", where the tolerance set the number of evaluations" if best == "dop853" else "") + ". In general:")
-    T.out.append("<ul style='margin-top:0;'><li>For one flight, from hours to years: a method of high order that chooses its steps, such as DOP853. Halo uses it on all its pages, "
+    T.out.append("<ul style='margin-top:0;'><li>For one flight, from hours to years: a method of high order that chooses its steps, such as DOP853. Halo uses it wherever it integrates an orbit, "
                  "because the step must become short near a planet.</li><li>For very many revolutions of an orbit that keeps away from the bodies: a symplectic method with a fixed step.</li>"
                  "<li>A symplectic method loses its advantage when the step is changed along the way.</li></ul>")
     T.par("The view <b>Cost</b> shows the error against the work. The steeper the line, the higher the order. At the bottom the lines end where the rounding of the numbers begins.")

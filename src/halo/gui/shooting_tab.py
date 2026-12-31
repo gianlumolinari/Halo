@@ -130,7 +130,7 @@ def shooting_html(run, one, k, theme):
         T.head("Done" if run["converged"] else "No way on", False)
         if run["converged"]:
             T.par(rf"$\|F\|={power(it['residual'])}$: the {n} arcs are one closed orbit. The period changed from {run['period0'] * m.tstar / K.DAY:.5f} to {it['T'] * m.tstar / K.DAY:.5f} days: the method found "
-                  "the periodic orbit that is closest to the guess, not the one that the guess was made from.")
+                  "a periodic orbit near the guess, not the one that the guess was made from.")
         else:
             T.par("No part of the step makes the gaps smaller, or the largest number of iterations is reached. Take more arcs or a better guess.")
         T.head("Where it is used")
@@ -146,9 +146,11 @@ def shooting_html(run, one, k, theme):
     T.eq(rf"\Phi_1={numbers(it['phi'][0], 3)}")
     T.eq(rf"\mathbf{{F}}_1={numbers(it['gaps'][0], 6)}")
     T.head("The step", False)
-    T.par(rf"There are {6 * n + 1} unknowns and only {6 * n} equations $DF\,\Delta X=-F$, because every orbit of the family and every shift along the orbit is a solution. Of all steps the shortest is taken. "
+    T.par(rf"There are {6 * n + 1} unknowns and {6 * n} equations $DF\,\Delta X=-F$. Every orbit of the family and every shift along the orbit is a solution, so at a solution one equation follows from the others: "
+          r"the Jacobi constant is the same at both ends of an arc. Of all steps the shortest is taken. "
           r"The shortest $\Delta X$ has no part that $DF$ does not see, so it is a combination of the rows of $DF$:")
-    T.lines([r"\Delta X&=DF^{T}\lambda", r"DF\,DF^{T}\lambda&=-F", r"\Delta X&=-DF^{T}(DF\,DF^{T})^{-1}F"])
+    T.lines([r"\Delta X&=DF^{T}\lambda", r"DF\,DF^{T}\lambda&=-F", r"\Delta X&=-DF^{+}F"])
+    T.par(r"$DF^{+}$ is the pseudo-inverse. Where the rows of $DF$ are independent it is $DF^{T}(DF\,DF^{T})^{-1}$. At a solution that inverse does not exist, so the step is computed by least squares.")
     s, d = it["step"], its[k + 1]
     T.par("In numbers, for the first start and the period:")
     T.eq(rf"\Delta\mathbf{{x}}_1={numbers(s[:6], 6)}\,,\qquad\Delta T={number(s[-1], 6)}")

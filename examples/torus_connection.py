@@ -11,12 +11,15 @@ quasi-halo tori at C = 3.10.
    whichever keeps the branch with the lowest Delta-v) until the patched
    Delta-v is below 10 mm/s; with --target KA KB, toward the given sizes.
    Crossings are tracked by time and the hyperbolic bundles are oriented by
-   the previous member. The greedy descent stops at 0.094 m/s (24,948 /
-   18,309 km).
+   the previous member. The greedy descent stops near 0.1 m/s (about 24,948 /
+   18,400 km).
 3b. With --follow KB, the valley of near-natural connections is followed
    from there: the L2 torus steps member by member toward KB and the L1
    member with the lowest patched Delta-v is re-picked at each step.
-   --follow 21591 ends at 21,446 / 21,591 km, the stored connection.
+   Along the valley the Delta-v is a few mm/s or less for several L1 members,
+   so round-off decides which one is picked. With --follow 21591 the stored
+   connection was found at 21,446 / 21,591 km; another run ended at 24,948 /
+   21,646 km, with the same transfer time to 0.01 days.
 4. At Delta-v ~ 0, the full (y, z, vy, vz) match by least squares; the result
    is compared with the stored fixture (sizes, patch state, transfer time).
 
@@ -260,7 +263,7 @@ if __name__ == "__main__":
                     help="march the torus sizes (km) to these values instead of the greedy Delta-v descent")
     ap.add_argument("--follow", type=float, metavar="KB", default=None,
                     help="after the greedy descent, follow the near-natural connections to this L2 torus size (km); "
-                         "21591 reproduces the stored connection")
+                         "21591 ends near the size of the stored connection")
     ap.add_argument("--search", action="store_true", help="search the connection from the start (about 50 minutes)")
     a = ap.parse_args()
     if a.search or a.fixture or a.target or a.follow:

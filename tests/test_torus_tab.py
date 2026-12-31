@@ -105,3 +105,43 @@ def test_linked_tori(window, method):
         lab.resize(width, 1400)
         lab.resizeEvent(QtGui.QResizeEvent(lab.size(), old))    # Qt sends none to a hidden widget
         assert lab.grid.getItemPosition(lab.grid.indexOf(lab.cut))[:2] == place
+
+
+def test_torus_from_chosen_angles(window):
+    """The method with a given frequency and phase: the angles have their own fields, and the first state is the one at these angles."""
+    from halo import tori
+    p, t = _open(window, "halo-S", 0.6)
+    assert t.angles_box.isHidden()
+    t.compute()
+    gmos = t._r
+    t.method.setCurrentIndex(t.method.findData("phased"))
+    assert not t.angles_box.isHidden()
+    for w, a in zip(t.angles, (60, 145)):
+        w.setValue(a)
+    t.compute()
+    r = t._r
+    assert np.allclose(r["theta"], np.radians([60, 145])) and [q["method"] for q in r["others"]] == ["gmos"]
+    assert abs(r["size_km"] - gmos["size_km"]) < 1e-3 and abs(r["circle"].T - gmos["circle"].T) < 1e-9
+    assert abs(r["found_km"] / t.size.value() - 1) < 1e-8                # the size that the library needs for the same torus
+    # the first state lies on the torus of the base curve, at almost the same angles (the link of the angles is made on another curve)
+    from scipy.optimize import least_squares
+    gap = lambda a: (tori.at_phase(r["base"], r["info"]["base_curves"], *a)[0][0] - r["circle"].U[0]) * 1e3      # noqa: E731
+    best = least_squares(gap, r["theta"], xtol=1e-14, ftol=1e-14, gtol=1e-14)
+    assert np.abs(best.fun).max() < 1e-5 and np.abs(best.x - r["theta"]).max() < 0.05
+    text = t.text.toPlainText()
+    assert "Henry and Scheeres" in text and "phase" in text and "nan" not in t.text.source()
+
+
+@pytest.mark.parametrize("method", ["gmos", "phased", "surface"])
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_the_theory_numbers_its_equations(window, method, theme):
+    """Every equation number is used once, in order, and every reference points at one of them."""
+    import re
+    from halo.gui.torus_text import torus_html
+    p, t = _open(window, "halo-S", 0.6)
+    t.method.setCurrentIndex(t.method.findData(method))
+    t.compute()
+    s = torus_html(t._r, theme)
+    n = [int(k) for k in re.findall(r"\\qquad\((\d+)\)", s)]
+    assert n == list(range(1, len(n) + 1)) and len(n) >= 10
+    assert "nan" not in s and "None" not in s and "KeyError" not in s

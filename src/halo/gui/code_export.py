@@ -158,7 +158,8 @@ print(sorted(season) if isinstance(season, dict) else season)
 
 def _model_parts(m):
     p1, p2 = (_name(p) for p in m.primaries)
-    return dict(p1=p1, p2=p2, mu=m.mu, lstar=m.lstar, tstar=m.tstar)
+    both = p2 == "Earth" and m.mu > 3.02e-6                  # Sun–Earth: the smaller mass is that of the Earth and the Moon
+    return dict(p1=p1, p2=p2, p2_all="Earth and Moon" if both else p2, mu=m.mu, lstar=m.lstar, tstar=m.tstar)
 
 
 def periodic_orbit(m, x0, period, title, n_plot=1500):
@@ -237,8 +238,9 @@ def into_ephemeris(page, r, title):
     flat = r["center"] in E.OBLATENESS
     kw.update(title=title, x0=r["x0_cr3bp"], period=float(r["period"]), revs=int(r["revs"]), per_rev=int(r["patches_per_rev"]), et0=float(first),
               date=S_date(r["epoch"]), centre=code[r["center"]], first=code[p1], second=code[p2], gm=float(eph.gm[r["center"]]), mu_real=float(mu_real),
-              others_names=", ".join(_name(b) for b in r["bodies"]), samples=int(r["samples"]), base=int(len(r["cr3bp"])),
+              others_names=", ".join(_name(b) for b in r["bodies"]), samples=int(r["samples"]), base=20001,
               radius1=float(K.RADIUS.get(p1, 0.0)), radius2=float(K.RADIUS.get(p2, 0.0)), centre_name=_name(r["center"]),
+              centre_alone=", without the Moon" if r["center"] == "EARTH" else ", without its moons" if r["center"] in ("JUPITER", "SATURN", "URANUS", "NEPTUNE", "PLUTO") else "",
               j2_value=float(eph.j2), j2_radius=float(eph.j2_radius), pole=np.asarray(eph.pole, float))
     steps = [0.0, 0.25, 0.5, 0.75, 1.0] if r["method"] == "homotopy" else [1.0]
     py = fill(TE.EPHEMERIS_PY, **kw, kernel_note=note, kernels=repr(files), others=repr({code[b]: float(eph.gm[b]) for b in r["bodies"]}),
@@ -251,21 +253,30 @@ def into_ephemeris(page, r, title):
 import numpy as np
 from halo import workflows as W
 from halo.cr3bp import PeriodicOrbit
+from halo.models import CR3BP
 
-m = W.cr3bp_model({system!r})
+m = CR3BP(mu={float(m.mu)!r}, lstar={float(m.lstar)!r}, tstar={float(m.tstar)!r}, primaries={tuple(m.primaries)!r})
 orbit = PeriodicOrbit(m, np.array({[float(q) for q in r["x0_cr3bp"]]!r}), {float(r["period"])!r})
 out = W.ephemeris_orbit(orbit, {system!r}, revs={int(r["revs"])}, epoch_mjd={float(r["epoch"])!r}, patches_per_rev={int(r["patches_per_rev"])})
+if not out["ok"]:
+    print("No path without gaps was found; the numbers are those of the last iteration.")
 print(f"flight_days = {{out['days']:.6f}}")
 print(f"farthest_from_cr3bp_km = {{out['max_dev_km']:.2f}}")
 print(f"largest_gap_m = {{out['gap_km'] * 1e3:.6f}}")
 # out["synodic"]: the path in the turning frame; out["inertial"]: about the larger body [km]; out["t"]: dates
 '''
     alt, dev = r["altitude_km"], r["max_dev_km"]
-    expect = dict(flight_days=(r["days"], 1e-4 * r["days"]), farthest_from_cr3bp_km=(dev, max(2e-3 * dev, 1.0)),
-                  lowest_over_first_km=(alt[0], max(2e-3 * abs(alt[0]), 1.0)), lowest_over_second_km=(alt[1], max(2e-3 * abs(alt[1]), 1.0)),
+    # there are more unknowns than conditions, so paths without gaps lie side by side; from a poor first guess round-off decides which one is found
+    far = r["method"] == "homotopy"
+    part = 1e-2 if far else 2e-3
+    expect = dict(flight_days=(r["days"], 1e-4 * r["days"]), farthest_from_cr3bp_km=(dev, max(part * dev, 1.0)),
+                  lowest_over_first_km=(alt[0], max(part * abs(alt[0]), 1.0)), lowest_over_second_km=(alt[1], max(part * abs(alt[1]), 1.0)),
                   largest_gap_m=(0.0, 1.0))
-    c = Code(title, py, ml, halo, expect=expect, note="The MATLAB version needs Mice, the SPICE toolkit of NAIF.")
-    return c
+    note = "The MATLAB version needs Mice, the SPICE toolkit of NAIF."
+    if far:
+        note += (" The real bodies are far from the first guess here. Many paths without gaps lie close to each other, and which one is found depends on round-off: "
+                 "distances can differ from the page by some tenths of a percent. The scripts can take some minutes.")
+    return Code(title, py, ml, halo, expect=expect, note=note)
 
 
 def S_date(mjd):
@@ -390,6 +401,7 @@ print(f"jacobi_constant = {{m.jacobi(last['X'][0]):.10f}}")
 
 def torus(tab):
     """The torus on the page, from the periodic orbit."""
+    from .. import tori
     r = tab._r
     if r is None:
         raise NothingToShow("Press “Find the torus” first.")
@@ -400,6 +412,11 @@ def torus(tab):
     title = f"Quasi-periodic orbits around a periodic orbit, {kw['p1']}–{kw['p2']}"
     kw.update(title=title, x0=po.x0, T0=float(po.period), alpha=float(r["alpha"]), N=int(c.N), M=int(r["circles"].shape[0]), steps=6,
               size_km=float(np.sqrt(np.mean(np.sum(d * d, 1))) * m.lstar))
+    asked = f"{r['found_km']!r} / m.lstar, mode={r['mode']!r}"                # the size of the linear motion, as on the page
+    find = {"gmos": f"circle, circles, history = tori.torus_about(orbit, {asked})",
+            "surface": f"grid, history = tori.surface_about(orbit, {asked})\ncircle, circles = grid.circles(8)",
+            "phased": f"theta = np.radians({[round(float(q), 9) for q in np.degrees(r['theta'])]!r})\ncircle, circles, history, info = tori.phased_about(orbit, {asked}, theta=theta)"}[r["method"]]
+    state = "x, y, z = circle.U[0, :3] * m.lstar                             # the state at the angles theta\nprint(f\"x_km = {x:.4f}\\ny_km = {y:.4f}\\nz_km = {z:.4f}\")\n" if r["method"] == "phased" else ""
     halo = f'''# {title}, with the Halo library
 import numpy as np
 from halo import tori
@@ -409,14 +426,13 @@ from halo.models import CR3BP
 m = CR3BP.system({"-".join(q.lower().replace("_barycenter", "") for q in m.primaries)!r})
 orbit = PeriodicOrbit(m, np.array({[float(q) for q in po.x0]!r}), {float(po.period)!r})
 alpha, w = tori.center_mode(orbit, {r["mode"]!r})
-{f"""grid, history = tori.surface_about(orbit, {r["size_km"]!r} / m.lstar, mode={r["mode"]!r}, partial=True)
-circle, circles = grid.circles(8)""" if r["method"] == "surface" else f"""circle, circles, history = tori.torus_about(orbit, {r["size_km"]!r} / m.lstar, mode={r["mode"]!r}, partial=True)"""}
+{find}
 print(f"revolution_days = {{circle.T * m.tstar / 86400:.8f}}")
 print(f"periodic_orbit_days = {{orbit.period * m.tstar / 86400:.8f}}")
 print(f"alpha_deg = {{np.degrees(alpha):.6f}}")
 print(f"rho_deg = {{np.degrees(circle.rho):.6f}}")
-print(f"size_km = {{circle.amplitude * m.lstar:.4f}}")
-surface, path, crossings = tori.torus_picture(circle, circles)          # to draw them
+print(f"size_km = {{{"info['base']" if r["method"] == "phased" else "circle"}.amplitude * m.lstar:.4f}}")
+{state}surface, path, crossings = tori.torus_picture(circle, circles)          # to draw them
 '''
     day, size = m.tstar / DAY, r["size_km"]
     expect = dict(revolution_days=(c.T * day, 1e-4 * c.T * day), periodic_orbit_days=(po.period * day, 1e-9 * po.period * day), alpha_deg=(np.degrees(r["alpha"]), 1e-3),
@@ -426,6 +442,17 @@ surface, path, crossings = tori.torus_picture(circle, circles)          # to dra
         expect["size_km"] = (float(np.linalg.norm(u - u.mean(0), axis=1).max() * m.lstar), 0.01 * size)
         kw.update(N0=int(r["grid"].shape[0]), N1=int(r["grid"].shape[1]))
         return Code(title, fill(TT.SURFACE_PY, model=T.CR3BP_PY, **kw), fill(TT.SURFACE_M, True, model=T.CR3BP_M, **kw), halo, expect=expect)
+    if r["method"] == "phased":
+        ref, info, w = r["info"]["reference"], r["info"], tori.center_mode(po, r["mode"])[1]
+        d = ref.U[:, :3] - ref.U[:, :3].mean(0)
+        kw.update(size_km=float(np.sqrt(np.mean(np.sum(d * d, 1))) * m.lstar), w1=float(c.rho / c.T), wr=np.real(w), wi=np.imag(w),
+                  theta0=float(np.degrees(r["theta"][0])), theta1=float(np.degrees(r["theta"][1])))
+        rates_ = info["rates"]
+        del expect["size_km"]                                    # the scripts print the state at the two angles instead
+        for name, q in zip(("x_km", "y_km", "z_km"), c.U[0, :3]):
+            expect[name] = (float(q * m.lstar), 0.5)
+        expect.update(dT_dw1=(float(rates_[1]), 1e-4 * abs(float(rates_[1])) + 1e-5), drho_dw1=(float(rates_[2]), 1e-4 * abs(float(rates_[2])) + 1e-5))
+        return Code(title, fill(TT.PHASED_PY, model=T.CR3BP_PY, **kw), fill(TT.PHASED_M, True, model=T.CR3BP_M, **kw), halo, expect=expect)
     return Code(title, fill(T.TORUS_PY, model=T.CR3BP_PY, **kw), fill(T.TORUS_M, True, model=T.CR3BP_M, **kw), halo, expect=expect)
 
 
@@ -508,10 +535,10 @@ print("back again:", two.back(new, theta))
 
 def _synodic_frames(page):
     """From one frame to another on the date of the page, with the vectors of the bodies written into the script."""
-    return _frame_change(page.conversion(), page.date.date().toString("yyyy-MM-dd"))
+    return _frame_change(page.conversion(), page.date.date().toString("yyyy-MM-dd"), clock=", 00:00 UTC")
 
 
-def _frame_change(c, date, halo=None, title=None):
+def _frame_change(c, date, halo=None, title=None, clock=""):
     """Scripts for one state taken from one frame to another: `c` is a `synodic.Conversion`."""
     title = title or f"{c.old.name} to {c.new.name}"
 
@@ -525,7 +552,7 @@ def _frame_change(c, date, halo=None, title=None):
             from ..rotations import OBLIQUITY
             turn = 0.0 if c.old.axes == c.new.axes else float(np.degrees(OBLIQUITY)) * (1 if c.new.axes == "ECLIPJ2000" else -1)
             s += fill(pick("INERTIAL"), ml, name=_name(c.new.centre), first=c.first_b, angle=turn)
-        return fill(T.SYNODIC_M if ml else T.SYNODIC_PY, ml, title=title, date=date, steps=s)
+        return fill(T.SYNODIC_M if ml else T.SYNODIC_PY, ml, title=title, date=date + clock, steps=s)
     size = np.repeat([max(1.0, np.abs(c.result[:3]).max()), max(1.0, np.abs(c.result[3:]).max())], 3)
     halo = halo or f'''# {title}, with the Halo library
 from halo import spice, synodic
@@ -549,7 +576,7 @@ def cyclers(page):
         r = page.eph.r
         if r is None:
             raise NothingToShow("Press “Fly it with the real bodies” first; the code is for the path it finds.")
-        return _corrected_flight(into_ephemeris(page, r, f"{h['label']} of {_name(m.primaries[0])}–{_name(m.primaries[1])} among the real bodies"), r)
+        return _corrected_flight(into_ephemeris(page, r, f"{h['label']}{'' if ' of ' in h['label'] else f' of {_name(m.primaries[0])}–{_name(m.primaries[1])}'} among the real bodies"), r)
     sym, po = h.get("sym"), h.get("po")
     x0, T_ = (sym.state, sym.period) if sym is not None else (po.x0, po.period)
     c = periodic_orbit(m, x0, T_, f"Periodic orbit {h['label']}, {_name(m.primaries[0])}–{_name(m.primaries[1])}", n_plot=4000)
@@ -560,19 +587,26 @@ def connections(page):
     lr = page._last_res
     if not lr:
         raise NothingToShow("Press “Find connections” first; the code is for the connection you select.")
-    i = lr["ids"].index(page._selected_id) if page._selected_id in lr["ids"] else 0
-    name, kw_ = page._job()
-    halo = _call_library("manifold_links", {"connections_search": "search", "connections_two_systems": "search_systems"}[name], kw_,
-                         "Connections between periodic orbits", extra='''
+    name, kw_ = lr["job"]                                    # the search that gave this result, not the settings of now
+    module, function = {"connections_search": ("manifold_links", "search"), "connections_two_systems": ("manifold_links", "search_systems"),
+                        "connections_klmr_benchmark": ("workflows", "connections_klmr_benchmark")}[name]
+    halo = _call_library(module, function, kw_, "Connections between periodic orbits", extra='''
+r = out["res"]
+if r["found"]:
+    print(f"{(r['tof_a'] + r['tof_b']) / 86400:.3f} days, manoeuvre {r['dv'] * 1000:.3f} m/s, {r['r_patch']:.0f} km from {r['body'].title()}")
+else:
+    print(r["message"])
+''' if name == "connections_two_systems" else '''
 for c in out["res"]["connections"]:
     m = out["po_a"].model
     print(f"{c.tof * m.tstar / 86400:.3f} days, manoeuvre {c.dv * 1000:.3f} m/s")
-''' if name == "connections_search" else "print(out['res'])\n")
+''')
     if lr["kind"] == "two systems":
         return Code("Connection between two systems", halo=halo,
                     note="Two different three-body systems are joined here. This is long to write out, so there is only the version that uses the Halo library.")
     if not lr["res"]["connections"]:
         raise NothingToShow("No connection was found, so there is nothing to write as code.")
+    i = lr["ids"].index(page._selected_id) if page._selected_id in lr["ids"] else 0
     return connection(lr, i, halo)
 
 
@@ -714,19 +748,24 @@ def interplanetary(page):
         dm = f"for k = {_val([j + 1 for j in joints], True)}\n    dv = norm(v1(:, k+1) - v2(:, k));\n    onboard = onboard + dv;\n    fprintf('deep_space_manoeuvre_km_s = %.5f\\n', dv);\nend\n"
     else:
         dp, dm = "# none in this solution\n", "% none in this solution\n"
+    lp = lm = ""
+    if sol["encoding"] == "mga":                            # the launcher gives a limited excess speed; the page counts what is above it as a manoeuvre
+        free = sol["launch_vinf"] - nodes[0]["dv"] if nodes[0]["dv"] > 0 else spec.vinf_max
+        lp = f"\nallowance = {_num(round(free, 6), False)}      # excess speed that the launcher gives [km/s]; the spacecraft adds what is above it\nonboard += max(0.0, np.linalg.norm(v_inf) - allowance)"
+        lm = f"\nallowance = {_num(round(free, 6), True)};      % excess speed that the launcher gives [km/s]; the spacecraft adds what is above it\nonboard = onboard + max(0, norm(v_inf) - allowance);"
     names = [nm(q["body"]) for q in nodes]
     title = " – ".join(names) + f", launch {nodes[0]['date'][:10]}"
     note_d = " or places of a manoeuvre" if joints else ""
     kw = dict(title=title, mu_sun=mu, or_dsm=note_d)
     bodies = "\n".join(f"    ({n!r}, np.array({_val(q['r_planet'], False)}),\n     np.array({_val(q['v_planet'], False)})),      # {q['date'][:10]}"
                        for n, q in zip(names, nodes))
-    py = fill(T.TRANSFER_PY, lambert=T.LAMBERT_PY, bodies=bodies, arcs="\n".join(py_arcs), first=str(first), last=str(last), dsm=dp, arrival=ap,
-              flybys="[" + ", ".join(f"({_name(q['body'])!r}, {_num(q['mu'], False)}, {_num(q['radius'], False)})" for q in fly) + "]", **kw)
+    py = fill(T.TRANSFER_PY, lambert=T.LAMBERT_PY, bodies=bodies, arcs="\n".join(py_arcs), first=str(first), last=str(last), launch=lp, dsm=dp, arrival=ap,
+              flybys="[" + ", ".join(f"({_name(q['body'])!r}, {_num(q['mu'], False)}, {_num(q['radius'], False)}, {_num(q['safe_radius'], False)})" for q in fly) + "]", **kw)
     M = np.array([[*a[0], *a[1], a[2], a[3], a[4]] for a in arcs])
     ml = fill(T.TRANSFER_M, True, lambert=T.LAMBERT_M, names="[" + ", ".join(f'"{n}"' for n in names) + "]",
               r_body=np.array(r), v_body=np.array([q["v_planet"] for q in nodes]), arcs=M, first=[q + 1 for q in first], last=[q + 1 for q in last],
-              dsm=dm, arrival=am, mu_flyby="[" + ", ".join(_num(q["mu"], True) for q in fly) + "]",
-              rad_flyby="[" + ", ".join(_num(q["radius"], True) for q in fly) + "]", **kw)
+              launch=lm, dsm=dm, arrival=am, mu_flyby="[" + ", ".join(_num(q["mu"], True) for q in fly) + "]",
+              rad_flyby="[" + ", ".join(_num(q["radius"], True) for q in fly) + "]", low_flyby="[" + ", ".join(_num(q["safe_radius"], True) for q in fly) + "]", **kw)
     expect = dict(C3_km2_s2=(sol["c3"], 0.02 + 2e-3 * sol["c3"]), onboard_dv_km_s=(sol["dv_total"], 0.005 + 2e-3 * sol["dv_total"]),
                   arrival_v_inf_km_s=(tgt["vinf_in"], 0.005 + 1e-3 * tgt["vinf_in"]))
     for k, q in enumerate(fly, 1):
@@ -797,7 +836,7 @@ def integrators(page):
         raise NothingToShow("Open the page first.")
     n, cost = min(page.revs.value(), 100), page.cost.value()              # loops in Python are slow
     title = f"{p.name}: {n} revolutions"
-    kw = dict(title=title, gm1=p.gm1, gm2=p.gm2, w=p.w, x0=p.x0, period=p.period, revs=n, evals=cost)
+    kw = dict(title=title, gm1=p.gm1, gm2=p.gm2, w=p.w, x0=p.x0, period=p.period, revs=n, evals=cost, per_rev=[max(1, round(cost / q)) for q in (1, 3, 4)])
     expect = {}
     for k in ("leapfrog", "yoshida4", "rk4"):
         r = S.run(p, k, n, cost)
@@ -837,7 +876,7 @@ def poincare(page):
             expect["coordinate_1_of_point_5"] = (float(U[0][k]), 2e-4 if kind == "periapsis" else 1e-5)
         expect["coordinate_2_of_point_5"] = (float(V[0][k]), 1e-5)
     if c["period"]:
-        nu = next(o["nu"] for o in page.res["orbits"] if np.allclose(o["x0"], c["x0"]))
+        nu = c["nu"]
         expect.update(period_days=(c["period"] * m.tstar / DAY, 1e-6), stability_index=(nu, 1e-5 * max(1.0, abs(nu))))
     pq = c["resonant"] or (3, 1)
     halo = f'''# {title}, with the Halo library
@@ -887,11 +926,12 @@ def moon_tours(page):
     halo = page.library_code()
     if method != "Resonance hopping":
         return Code(method, halo=halo, note="For this method there is only the version that uses the Halo library. Resonance hopping also has a full Python and MATLAB script.")
-    sysm = page.system()
-    moon = sysm[page.moon.currentText()]
-    kw = dict(title=f"Resonance hopping at {moon.name.title()}", planet=sysm.planet.title(), moon=moon.name.title(), mu_p=sysm.gm, R_p=sysm.radius, mu_m=moon.gm,
-              R_m=moon.radius, a_m=moon.sma, vinf=page.vinf.value(), p0=page.p_start.value(), p1=page.p_target.value(), alt=page.alt_min.value())
     from .. import tours
+    q = page.result["inputs"]                               # those of the result, not the settings of now
+    sysm = tours.MoonSystem.system(q["planet"].lower())
+    moon = sysm[q["moon"]]
+    kw = dict(title=f"Resonance hopping at {moon.name.title()}", planet=sysm.planet.title(), moon=moon.name.title(), mu_p=sysm.gm, R_p=sysm.radius, mu_m=moon.gm,
+              R_m=moon.radius, a_m=moon.sma, vinf=q["vinf"], p0=q["start"], p1=q["target"], alt=q["alt"])
     q = tours.pump_sequence(moon, kw["vinf"], kw["p0"] * DAY, kw["p1"] * DAY, alt_min=kw["alt"], planet_radius=sysm.radius)
     expect = dict(largest_turn_deg=(np.degrees(q["max_turn"]), 1e-3), flybys=(q["flybys"], 0.1))
     if q["found"]:
@@ -938,8 +978,9 @@ def atlas(page):
     if not 0 <= b.e < 1:
         raise NothingToShow(f"{b.name} is on an open orbit and leaves the Solar System; the script is for closed orbits.")
     mu_p, gm = _PARENT_GM[b.parent], b.gm_km3s2
-    per = 2 * math.pi * math.sqrt(b.a_km**3 / mu_p)
-    v = [math.sqrt(mu_p / b.a_km * (1 + s * b.e) / (1 - s * b.e)) for s in (1, -1)]
+    mu = mu_p + gm                                         # both bodies fall towards each other
+    per = 2 * math.pi * math.sqrt(b.a_km**3 / mu)
+    v = [math.sqrt(mu / b.a_km * (1 + s * b.e) / (1 - s * b.e)) for s in (1, -1)]
     expect = dict(period_days=(per / DAY, 1e-6 * per / DAY), fastest_km_s=(v[0], 1e-5), slowest_km_s=(v[1], 1e-5))
     sp = sm = gp = gmtl = ""
     if gm > 0:
@@ -953,7 +994,7 @@ def atlas(page):
                       escape_speed_m_s=(math.sqrt(2 * gm / b.radius_km) * 1e3, 1e-4 * math.sqrt(2 * gm / b.radius_km) * 1e3))
     title = f"The orbit of {b.name}"
     the = {"Sun": "the Sun", "Earth": "the Earth"}.get(b.parent, b.parent)
-    kw = dict(title=title, body=b.name, parent=the, mu_p=mu_p, a=float(b.a_km), e=float(b.e), angles=[b.inc_deg, b.raan_deg, b.argp_deg], R=float(b.radius_km))
+    kw = dict(title=title, body=b.name, parent=the, mu_p=mu_p, total=" + GM" if gm > 0 else "", why="both masses count in the relative motion" if gm > 0 else "its own mass is too small to matter", a=float(b.a_km), e=float(b.e), angles=[b.inc_deg, b.raan_deg, b.argp_deg], R=float(b.radius_km))
     halo = f'''# {title}, with the Halo library
 from halo.atlas_data import ATLAS_BY_KEY
 from halo import route
@@ -1006,7 +1047,7 @@ def papers(page):
     key, c = r["key"], r["code"]
     if key == "klmr":
         lr = c["connection"]
-        return connection(lr, lr["index"], f'''# {page.paper().title}: Fig. 3.13(b), with the Halo library
+        return connection(lr, lr["index"], f'''# {page.paper().title}: Fig. 22(b), with the Halo library
 from halo import manifold_links as ML
 from halo.models import CR3BP
 

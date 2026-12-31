@@ -645,7 +645,8 @@ def intervals(own: Own, *, j2=None) -> dict:
 
     Returns dict(best, models): for each model `ms` = |dv| [m/s], `km` = |dr| and `unexplained`. For this the file is cut into about
     200 pieces, and |dr| at the end of a piece is divided by the distance from a straight line, |x_end - x_start - v_start dt|; the
-    median is 0 if the model bends the path exactly as the file does, and about 1 if frame, units or times are wrong. `best` is the key of the model with the smallest value; `burns` are found with it."""
+    median is 0 if the model bends the path exactly as the file does, and about 1 or more if the units, the scale of the time or the
+    central body are wrong. Wrong axes or a wrong date show less where one body dominates (1e-5 on a geostationary orbit). `best` is the key of the model with the smallest value; `burns` are found with it."""
     n = len(own)
     et = np.stack([own.et[:-1], own.et[1:]], axis=1)
     dt = et[:, 1] - et[:, 0]

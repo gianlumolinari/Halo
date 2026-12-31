@@ -75,8 +75,8 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             Eq("2.5", "Jacobi integral", r"$C(x,y,\dot{x},\dot{y})=-(\dot{x}^2+\dot{y}^2)+2\,\Omega(x,y)=-2E$"),
             Eq("3.3", "Symmetry: the mirror image of a trajectory, flown backwards, is a trajectory",
                r"$s:(x,y,\dot{x},\dot{y},t)\rightarrow(x,{-}y,{-}\dot{x},\dot{y},{-}t)$"),
-            Eq("", "The section on which the tubes are compared (Sec. 3.5); the last velocity follows from Eq. 2.5",
-               r"$x=1-\mu\,,\qquad \dot{x}=\sqrt{2\,\Omega(1-\mu,y)-C-\dot{y}^2}$"),
+            Eq("", "The section on which the tubes are compared (Sec. III E); the last velocity follows from Eq. 2.5, with plus at the first crossing and minus at the second",
+               r"$x=1-\mu\,,\qquad \dot{x}=\pm\sqrt{2\,\Omega(1-\mu,y)-C-\dot{y}^2}$"),
         ),
         symbols=_CR3BP_SYMBOLS + (
             (r"$\Omega_x,\ \Omega_y$", r"partial derivatives of $\Omega$"),
@@ -94,8 +94,8 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             r"point $y$, $\dot{y}$ and, because $C$ is the same, $\dot{x}$ agree: this is a (2, 2) connection.",
             "Integrate from the point backwards to the L1 orbit and forwards to the L2 orbit to draw the connection.",
         ),
-        figure=r"Top: the section $x=1-\mu$, as in Fig. 3.13(b) of the paper; the rings are the two points read from that figure. Bottom: one of the two "
-               "connections around Jupiter, as in Fig. 3.14.",
+        figure=r"Top: the section $x=1-\mu$, as in Fig. 22(b) of the paper (Fig. 3.13(b) of the authors' preprint); the rings are the two points read from that figure. Bottom: one of the two "
+               "connections around Jupiter, as in Fig. 23 (Fig. 3.14 of the preprint).",
         further=("The paper uses $C=3.03$ for Oterma. A lower $C$ means larger orbits: how do the curves on the section change when you raise the size?",
                  "Use the symmetry of Eq. 3.3 to get the way back from L2 to L1 without a new computation."),
         checks=("klmr_2000",),
@@ -165,7 +165,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
                  "far from the moon are combined with flybys?",
         background=(
             r"A flyby turns the velocity relative to a moon, $V_\infty$, but does not change its size. To arrive at a moon slowly, $V_\infty$ must become smaller. A small burn at "
-            r"the far end of an orbit that returns to the moon does this: it changes $V_\infty$ by several times the size of the burn. This is "
+            r"the apse opposite to the encounter, on an orbit that returns to the moon, does this: it changes $V_\infty$ by several times the size of the burn. This is "
             r"$V_\infty$ leveraging, and the last part of a moon tour, where it is used, is called the endgame.",
             "The paper uses the simplest model: the moon moves on a circle, and its gravity acts only during the flyby, which takes no time. All speeds are divided by the speed of the moon. One "
             r"function, $\Gamma$, then describes the gain of the burn for every moon and planet.",
@@ -191,7 +191,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         ),
         symbols=(
             (r"$V_{\infty L},\ V_{\infty H}$", "the smaller and the larger speed relative to the moon, divided by the speed of the moon"),
-            (r"$r_A,\ V_A$", "distance from the planet and speed at the far end of the orbit, where the burn is made"),
+            (r"$r_A,\ V_A$", "distance from the planet and speed at the apse opposite to the encounter, where the burn is made"),
             ("$V_c$", "speed of the circular orbit about the moon"),
             (r"$V_\pi$", "speed at the closest point to the moon; a bar marks the root of Eq. 9"),
             (r"$a_{M1},\ a_{M2}$", "size of the orbit of the other moon, divided by that of the moon in question"),
@@ -282,7 +282,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             Eq("8", "Distances to the two bodies", r"$r_1^2=(x-x_1)^2+y^2\,,\qquad r_2^2=(x-x_2)^2+y^2$"),
             Eq("9", "Equations of motion",
                r"$\frac{d^2x}{dt^2}-2\frac{dy}{dt}-x=-\frac{\partial V}{\partial x}\,,\qquad \frac{d^2y}{dt^2}+2\frac{dx}{dt}-y=-\frac{\partial V}{\partial y}$"),
-            Eq("", "Potential of the two bodies", r"$V=-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
+            Eq("5", "Potential of the two bodies", r"$V=-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
             Eq("47", "Energy, conserved; the Jacobi constant of Halo is $C=-2E$",
                r"$E=\frac{1}{2}(\dot{x}^2+\dot{y}^2)-\frac{1}{2}(x^2+y^2)-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
             Eq("", "Characteristic equation of the linear motion at L1 (printed with these numbers in Sec. V.A)",
@@ -292,7 +292,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         ),
         symbols=(
             (r"$x_1,\ x_2$", r"positions of the Earth ($-\mu$) and of the Moon ($1-\mu$) on the $x$-axis"),
-            (r"$\mu$", "0.012155099 in the text, 0.012155092 in the tables"),
+            (r"$\mu$", "0.012155099 for L1 in the text, 0.012155092 for the three lines of the tables used here"),
             ("$R(T)$", r"state transition matrix over one period $T$, of the planar motion: $4\times4$"),
             (r"$\lambda,\ 1/\lambda$", "its two eigenvalues that are not 1"),
         ),
@@ -349,7 +349,7 @@ def _klmr(progress):
     y = np.array([q.x_patch_a[[1, 4]] for q in c])
     pub = np.array(ref["digitised"]["points"])
     sec = _plot("Section x = 1 − μ", "y", "ẏ", lines,
-                [_points(y[:, 0], y[:, 1], "connections (2, 2)", "path", "o", 9), _points(pub[:, 0], pub[:, 1], "read from Fig. 3.13(b)", "published", "ring", 13)])
+                [_points(y[:, 0], y[:, 1], "connections (2, 2)", "path", "o", 9), _points(pub[:, 0], pub[:, 1], "read from Fig. 22(b)", "published", "ring", 13)])
     A, B = c[0].arcs(1500)
     oa, ob = a.states(400).x, b.states(400).x
     way = _plot("One of the connections", "x", "y",

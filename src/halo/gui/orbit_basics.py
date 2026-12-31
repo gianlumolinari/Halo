@@ -286,7 +286,7 @@ class OrbitBasicsPage(Page):
                 (self.argp, "Argument of periapsis: from the ascending node to periapsis, in the orbit plane."),
                 (self.anom, "Position on the orbit at the epoch: true anomaly ν (angle from periapsis) or mean "
                             "anomaly M (time from periapsis × mean motion)."),
-                (self.zonal, "Secular J2 drift of Ω, ω and M (mean elements, Vallado eq. 9-41). Off: two-body orbit."),
+                (self.zonal, "Secular J2 drift of Ω, ω and M (mean elements; Curtis, eqs. 4.52 and 4.53; Walter, eq. 12.3.23). Off: two-body orbit."),
                 (self.span, "Time span of the β angle, the eclipse season and the export."),
                 (self.b_pin, "Keep this orbit as a reference: drawn in the views and used as the departure orbit in "
                              "Manoeuvres.")):
@@ -552,7 +552,7 @@ class OrbitBasicsPage(Page):
         self.readout.setText("<table>" + "".join(f"<tr><td><b>{k}</b>&nbsp;&nbsp;</td><td>{v}</td></tr>"
                                                  for k, v in rows) + "</table>")
         self.drift_text.setText(
-            (f"Secular J2 (mean elements, Vallado eq. 9-41): Ω̇ = {dr['raan_dot']:+.6f}°/day, "
+            (f"Secular J2 (mean elements; Curtis, eqs. 4.52 and 4.53): Ω̇ = {dr['raan_dot']:+.6f}°/day, "
              f"ω̇ = {dr['argp_dot']:+.6f}°/day, nodal period {dr['nodal_period_orbit']:.3f} min. "
              f"J2 = {body.J2:.6e}, R = {body.R_ref} km.") if body.J2 else
             "J2 drift is off (two-body orbit). Tick the J2 box to see the secular drift.")
@@ -636,7 +636,7 @@ class OrbitBasicsPage(Page):
         sun, d = self.body_name() == "SUN", np.degrees
         plane = "ecliptic" if sun else "equator"
         axes = ("the equinox of J2000" if sun or self.body_name() == "EARTH"
-                else "the point where the body's equator crosses the Earth's equator of J2000")
+                else "the ascending node of the body's equator on the Earth's equator of J2000")
         r = el.a * (1 - el.e**2) / (1 + el.e * np.cos(el.nu)) * np.array([np.cos(el.nu), np.sin(el.nu), 0.0])
         head = f"<p style='margin:14px 0 4px 0; color:{tokens()['accent']};'><b>{{}}</b></p>".format
         par = "<p style='margin:0 0 6px 0; line-height:20px;'>{}</p>".format
@@ -644,7 +644,7 @@ class OrbitBasicsPage(Page):
         turns = "".join(rf"$${t.tex()}={R.matrix_tex([[R.tex(p) for p in row] for row in R.symbolic_elementary(t.axis, t.name)])}$$" for t in seq.turns)
         self.frames_text.set_math("".join((
             head("The angles"),
-            angle(r"\Omega", d(el.raan) % 360, f"right ascension of the ascending node: in the {plane}, from {axes} to the point where the orbit "
+            angle(r"\Omega", d(el.raan) % 360, f"{'longitude' if sun else 'right ascension'} of the ascending node: in the {plane}, from {axes} to the point where the orbit "
                                                f"crosses the {plane} northward"),
             angle("i", d(el.i), f"inclination: from the {plane} to the orbit plane, about the line of nodes"),
             angle(r"\omega", d(el.argp) % 360, "argument of periapsis: in the orbit plane, from the ascending node to the periapsis"),
@@ -969,7 +969,7 @@ class OrbitBasicsPage(Page):
         self.man_text.setHtml(self._arrival_html(body) + "<table cellpadding=4>" + "".join(
                               f"<tr><td><b>{k}</b></td><td>{v}</td></tr>"
                                                                 for k, v in rows) + "</table>"
-                              "<p style='color:#9aa3b2'>Impulsive two-body manoeuvres (Vallado §6.3–6.4); the "
+                              "<p style='color:#9aa3b2'>Two-body manoeuvres with impulses (Curtis, §6.3, 6.4 and 6.9) and with low thrust (Edelbaum, ARS Journal 31, 1961, 1079); the "
                               "eccentricities are ignored. The drift wait uses the secular J2 rates of both orbits.</p>")
         di = np.radians(t["di_deg"])
         if di > 1e-9:

@@ -304,13 +304,13 @@ def _jpl_catalogue():
 
 # ------------------------------------------------------------------ connections
 def klmr_reference():
-    """μ, C and the points read from Fig. 3.13(b) of Koon et al. (2000)."""
+    """μ, C and the points read from Fig. 22(b) of Koon et al. (2000)."""
     return json.loads((DATA / "klmr_sun_jupiter_c3037.json").read_text(encoding="utf-8"))
 
 
 @check("klmr_2000", "ConnectionsPage", "Heteroclinic connection, Sun–Jupiter",
        "Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial "
-       "mechanics, Chaos 10(2), 427–469 (2000), Fig. 3.13(b)",
+       "mechanics, Chaos 10(2), 427–469 (2000), Fig. 22(b)",
        "Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\\mu(1-\\mu)$). The points on "
        "the section $x = 1-\\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\\dot y$.")
 def _klmr():
@@ -330,7 +330,7 @@ def _klmr():
     tol = ref["digitised"]["uncertainty"]
     for i, ((y, yd), (yr, ydr)) in enumerate(zip(got, sorted(map(tuple, ref["digitised"]["points"]))), 1):
         out += [Row(f"Connection {i}: y", yr, y, "", 4, tol["y"]), Row(f"Connection {i}: ẏ", ydr, yd, "", 3, tol["ydot"])]
-    out[0] = replace(out[0], note="The paper draws these points without printing their coordinates; they were read from Fig. 3.13(b).")
+    out[0] = replace(out[0], note="The paper draws these points without printing their coordinates; they were read from Fig. 22(b).")
     return out
 
 
@@ -346,7 +346,7 @@ def _parker_transfers():
     from . import orbit_transfer as ot
     from .models import CR3BP
     from .propagate import propagate
-    gm, mu, L = 398600.433, 0.0121505843, 384400.0
+    gm, mu, L = 398600.433, 0.0121505856, 384400.0
     m = CR3BP(mu=mu, lstar=L, tstar=np.sqrt(L**3 * (1.0 - mu) / gm))
     out = []
     cases = {("L1", "N"): ((320569, 0.543, 0.7, 3670.3, 30.0), (335440, 0.566, 0.8, 3624.5, 47.7), (350325, 0.500, 1.3, 4073.9, 8.6),
@@ -371,7 +371,7 @@ def _parker_transfers():
 
 
 @check("ueda_flyby", "OrbitTransferPage", "To the Gateway orbit with a burn at the Moon",
-       "Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories, IAC-26-C1.7.1 (2026), Table 6, transfer 7",
+       "Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories and Identification of New Solution Families, IAC-26-C1.7.1 (2026), Table 6, transfer 7",
        "From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to "
        "the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; "
        "the paper also weighs the flight time, so the two need not be equal.")

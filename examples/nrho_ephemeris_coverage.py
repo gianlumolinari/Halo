@@ -1,6 +1,6 @@
 """Unification + Scenario C: the Earth-Moon L2 southern NRHO (6.56 d) moved
 from the CR3BP to the Earth-Moon-Sun ephemeris model (DE440) by multiple
-shooting, then lunar south pole access (elevation >= 10 deg) over 30 days."""
+shooting, then lunar south pole access (elevation >= 10 deg) over 33 days."""
 import matplotlib.pyplot as plt
 import numpy as np
 

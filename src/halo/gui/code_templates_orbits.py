@@ -12,7 +12,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]
 DAY = 86400 / T_s                        # one day in units of time
@@ -128,7 +128,7 @@ REACH_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]
 DAY = 86400/T_s;                         % one day in units of time
@@ -244,7 +244,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]
 
@@ -322,7 +322,7 @@ MANIFOLD_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]
 
@@ -403,7 +403,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>      # unit of time [s]
 V_cms = L_km / T_s * 1e5                 # unit of speed [cm/s]
@@ -493,7 +493,7 @@ STATION_M = '''%% <<title>>
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
 T_s = <<tstar>>;     % unit of time [s]
 V_cms = L_km/T_s*1e5;                    % unit of speed [cm/s]

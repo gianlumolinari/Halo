@@ -14,7 +14,7 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
 # 1. The orbit of the CR3BP: one state on it and its period ("Animation" gives the script that finds them)
-mu = <<mu>>          # mass of <<p2>> over the total mass
+mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L = <<lstar>>        # unit of length [km]
 T_s = <<tstar>>      # unit of time of the CR3BP [s]
 state = np.array(<<x0>>)
@@ -27,7 +27,7 @@ for file in <<kernels>>:
     spice.furnsh(file)
 et0 = <<et0>>        # start, <<date>> [seconds after J2000, TDB]
 centre, first, second = "<<centre>>", "<<first>>", "<<second>>"        # NAIF codes of the origin, <<p1>> and <<p2>>
-GM = <<gm>>          # [km^3/s^2] of the origin, <<p1>>'s system
+GM = <<gm>>          # [km^3/s^2] of the origin, <<centre_name>><<centre_alone>>
 others = <<others>>  # code: GM of <<others_names>>
 mu_real = <<mu_real>>        # mass ratio with these GM
 TU = np.sqrt(L**3 / GM)      # unit of time of the correction [s]
@@ -65,8 +65,11 @@ def gravity(t, r):
     I = np.eye(3)[:, :, None]
     d = np.sqrt((r * r).sum(0))
     a, G = -r / d**3, 3 * r[:, None] * r[None] / d**5 - I / d**3
-    for code, gm in others.items():
-        s = body(code, et0 + t * TU).T / L
+    et = et0 + t * TU
+    rest = t * TU - (et - et0)                                      # a date is rounded to 1e-7 s; the bodies move on over the rest,
+    for code, gm in others.items():                                 # or their places jump and the integrator takes tiny steps
+        y = np.array(spice.spkezr(code, et, "J2000", "NONE", centre)[0]).T
+        s = (y[:3] + y[3:] * rest) / L
         q, m = r - s, strength.get(code, 1.0) * gm / GM
         d = np.sqrt((q * q).sum(0))
         a = a - m * (q / d**3 + s / np.sqrt((s * s).sum(0))**3)     # the second part: the origin falls towards the body too
@@ -74,11 +77,19 @@ def gravity(t, r):
 <<j2_centre>>    return a, G
 
 
+count, limit = 0, np.inf       # evaluations of the forces in one flight, and how many are allowed
+
+
 def fly(X, t, T, points=2):
     """All the arcs, each from t[i] for a time T[i]; the time runs from 0 to 1 on every one."""
-    n = len(T)
+    global count
+    n, count = len(T), 0
 
     def rate(s, y):
+        global count
+        count += 1
+        if count > limit:
+            raise OverflowError("an arc comes too close to a body")
         y = y.reshape(6, 7, n)                                      # first column the state, the others Phi
         a, G = gravity(t + s * T, y[:3, 0])
         dy = np.empty_like(y)
@@ -110,7 +121,10 @@ T = np.full(N, period / per_rev * T_s / TU)                         # its durati
 # 6. Newton's method. Unknown: all states, durations and dates (the first date stays).
 #    Conditions: the end of an arc is the start of the next one, in position, velocity and time.
 def gaps(X, t, T):
-    end = fly(X, t, T)[..., -1]
+    try:
+        end = fly(X, t, T)[..., -1]
+    except OverflowError:
+        return None, None, np.inf                                   # such a step is not taken
     F = np.column_stack([end[:, 0, :-1].T - X[1:], t[:-1] + T[:-1] - t[1:]])
     return end, F, np.sqrt((F * F).sum())
 
@@ -138,6 +152,7 @@ def matrix(X, t, T, end):
 for step in <<steps>>:                                              # strength of the bodies that the CR3BP does not have
     strength = dict.fromkeys(<<extra>>, step)
     end, F, size = gaps(X, t, T)
+    limit = min(limit, 10 * count)                                  # ten times the work of the first guess
     for iteration in range(40):
         print(f"  iteration {iteration}: gap {size:.1e}")
         if size < 1e-9:
@@ -149,13 +164,23 @@ for step in <<steps>>:                                              # strength o
             Xn = X + part * change[:6 * N].reshape(N, 6)
             Tn, tn = T + part * change[6 * N:7 * N], t + part * change[7 * N:]
             end, F, new = gaps(Xn, tn, Tn)
-            if new < (1 - 1e-4 * part) * size or part < 1 / 64:
+            if new < (1 - 1e-4 * part) * size or (part < 1 / 64 and np.isfinite(new)):
                 break
             part /= 2
         X, t, T, size = Xn, tn, Tn, new
 
+def distance(points, curve):
+    """Distance of each point from a curve that is straight between its samples."""
+    i = cKDTree(curve).query(points)[1].clip(1, len(curve) - 2)     # the nearest sample, then the two pieces next to it
+    d = np.full(len(points), np.inf)
+    for a, b in ((curve[i - 1], curve[i]), (curve[i], curve[i + 1])):
+        s = np.clip(((points - a) * (b - a)).sum(1) / ((b - a)**2).sum(1), 0, 1)
+        d = np.minimum(d, np.linalg.norm(points - a - s[:, None] * (b - a), axis=1))
+    return d
+
+
 # 7. The path, seen in fixed directions and in the turning frame (distances over that of the two bodies)
-samples = <<samples>>
+samples, limit = <<samples>>, np.inf
 path = fly(X, t, T, samples)[:, 0]                                  # (6, arcs, points)
 et = (et0 + TU * (t[:, None] + T[:, None] * np.linspace(0, 1, samples))).ravel()
 r = path[:3].reshape(3, -1).T * L
@@ -165,7 +190,7 @@ for i, e in enumerate(et):
     C, s, _ = turning_axes(e)
     turning[i] = to_1[i] @ C / np.linalg.norm(s[:3]) - [mu, 0, 0]
 ideal = orbit(np.linspace(0, period, <<base>>))[:3].T
-away = cKDTree(ideal).query(turning)[0] * L
+away = distance(turning, ideal) * L
 joints = np.linalg.norm(path[:3, :-1, -1] - path[:3, 1:, 0], axis=0)
 print(f"flight_days = {(et[-1] - et[0]) / 86400:.6f}")
 print(f"farthest_from_cr3bp_km = {away.max():.2f}")
@@ -214,7 +239,7 @@ clear; close all
 addpath('mice/src/mice', 'mice/lib')          % where Mice is
 
 %% 1. The orbit of the CR3BP: one state on it and its period ("Animation" gives the script that finds them)
-mu = <<mu>>;         % mass of <<p2>> over the total mass
+mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L = <<lstar>>;       % unit of length [km]
 T_s = <<tstar>>;     % unit of time of the CR3BP [s]
 state = <<x0>>';
@@ -227,7 +252,7 @@ files = <<kernels>>;
 for k = 1:numel(files), cspice_furnsh(files{k}); end
 p.et0 = <<et0>>;     % start, <<date>> [seconds after J2000, TDB]
 p.centre = '<<centre>>';  p.first = '<<first>>';  p.second = '<<second>>';      % NAIF codes of the origin, <<p1>> and <<p2>>
-p.GM = <<gm>>;       % [km^3/s^2] of the origin, <<p1>>'s system
+p.GM = <<gm>>;       % [km^3/s^2] of the origin, <<centre_name>><<centre_alone>>
 p.codes = <<codes>>;   % <<others_names>>
 p.gms = <<gms>>;     % their GM
 p.extra = <<extra_mask>>;              % 1 for the bodies that the CR3BP does not have
@@ -249,10 +274,13 @@ T = ones(1, N)*period/per_rev*T_s/p.TU;        % its duration
 
 %% 4. Newton's method. Unknown: all states, durations and dates (the first date stays).
 %  Conditions: the end of an arc is the start of the next one, in position, velocity and time.
+global count limit                              % evaluations of the forces in one flight, and how many are allowed
+limit = inf;
 gm_full = p.gms;
 for step = <<steps>>                            % strength of the bodies that the CR3BP does not have
     p.gms = gm_full.*(1 - p.extra + step*p.extra);
     [last, Phi, F] = gaps(X, t, T, p);
+    limit = min(limit, 10*count);               % ten times the work of the first guess
     for iteration = 0:39
         fprintf('  iteration %d: gap %.1e\\n', iteration, norm(F(:)));
         if norm(F(:)) < 1e-9, break, end
@@ -263,7 +291,7 @@ for step = <<steps>>                            % strength of the bodies that th
             Xn = X + part*reshape(change(1:6*N), 6, N);
             Tn = T + part*change(6*N+1:7*N)';  tn = t + part*change(7*N+1:8*N)';
             [last, Phi, Fn] = gaps(Xn, tn, Tn, p);
-            if norm(Fn(:)) < (1 - 1e-4*part)*norm(F(:)) || part < 1/64, break, end
+            if norm(Fn(:)) < (1 - 1e-4*part)*norm(F(:)) || (part < 1/64 && all(isfinite(Fn(:)))), break, end
             part = part/2;
         end
         X = Xn;  T = Tn;  t = tn;  F = Fn;
@@ -271,7 +299,7 @@ for step = <<steps>>                            % strength of the bodies that th
 end
 
 %% 5. The path, seen in fixed directions and in the turning frame (distances over that of the two bodies)
-samples = <<samples>>;
+samples = <<samples>>;  limit = inf;
 path = fly(X, t, T, samples, p);               % 6 x arcs x points
 et = p.et0 + p.TU*(t' + T'.*linspace(0, 1, samples));
 r = reshape(path(1:3, :, :), 3, [])*L;
@@ -286,7 +314,9 @@ end
 ideal = deval(orbit, linspace(0, period, <<base>>));  ideal = ideal(1:3, :);
 away = 0;
 for i = 1:numel(et)
-    away = max(away, sqrt(min(sum((ideal - turning(:, i)).^2, 1)))*L);
+    a = ideal(:, 1:end-1);  b = diff(ideal, 1, 2);                 % the orbit in straight pieces
+    s = min(max(sum((turning(:, i) - a).*b, 1)./sum(b.^2, 1), 0), 1);
+    away = max(away, min(vecnorm(turning(:, i) - a - s.*b))*L);
 end
 joints = vecnorm(path(1:3, 1:end-1, end) - path(1:3, 2:end, 1));
 fprintf('flight_days = %.6f\\n', (max(et) - min(et))/86400);
@@ -334,8 +364,11 @@ end
 function [a, G] = gravity(t, r, p)
 % Accelerations at the positions r (3 x N) and times t (1 x N), and how they change with the position (3 x 3 x N)
 [a, G] = point(r);
-for k = 1:numel(p.codes)
-    s = cspice_spkpos(p.codes{k}, p.et0 + t*p.TU, 'J2000', 'NONE', p.centre)/p.L;
+et = p.et0 + t*p.TU;
+rest = t*p.TU - (et - p.et0);                                      % a date is rounded to 1e-7 s; the bodies move on over the rest,
+for k = 1:numel(p.codes)                                           % or their places jump and the integrator takes tiny steps
+    s = cspice_spkezr(p.codes{k}, et, 'J2000', 'NONE', p.centre);
+    s = (s(1:3, :) + s(4:6, :).*rest)/p.L;
     m = p.gms(k)/p.GM;
     [b, H] = point(r - s);
     a = a + m*(b + point(s));                                      % the second part: the origin falls towards the body too
@@ -361,6 +394,9 @@ G = -k*(I./d.^5 - 5*c.*q./d.^7 - 5*z.^2.*I./d.^7 - 10*z.*c.*w'./d.^7 + 35*z.^2.*
 end
 
 function dy = rates(s, y, t, T, p)
+global count limit
+count = count + 1;
+if count > limit, error('fly:close', 'An arc comes too close to a body.'); end
 n = numel(T);
 y = reshape(y, 6, 7, n);                                           % first column the state, the others Phi
 [a, G] = gravity(t + s*T, reshape(y(1:3, 1, :), 3, n), p);
@@ -375,13 +411,20 @@ function [path, Phi] = fly(X, t, T, points, p)
 % All the arcs, each from t(i) for a time T(i); the time runs from 0 to 1 on every one
 n = numel(T);
 y0 = zeros(6, 7, n);  y0(:, 1, :) = X;  y0(:, 2:7, :) = repmat(eye(6), 1, 1, n);
-[~, Y] = ode89(@(s, y) rates(s, y, t, T, p), linspace(0, 1, max(points, 3)), y0(:), odeset('RelTol', 1e-12, 'AbsTol', 1e-12));
+[~, Y] = ode89(@(s, y) rates(s, y, t, T, p), linspace(0, 1, max(points, 3)), y0(:), odeset('RelTol', 1e-11, 'AbsTol', 1e-11));
 Z = reshape(Y', 6, 7, n, []);
 path = reshape(Z(:, 1, :, :), 6, n, []);  Phi = Z(:, 2:7, :, end);
 end
 
 function [last, Phi, F] = gaps(X, t, T, p)
-[path, Phi] = fly(X, t, T, 3, p);
+global count
+count = 0;
+try
+    [path, Phi] = fly(X, t, T, 3, p);
+catch problem
+    if ~strcmp(problem.identifier, 'fly:close'), rethrow(problem), end
+    last = [];  Phi = [];  F = inf;  return                        % such a step is not taken
+end
 last = path(:, :, end);
 F = [last(:, 1:end-1) - X(:, 2:end); t(1:end-1) + T(1:end-1) - t(2:end)];
 end

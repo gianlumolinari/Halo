@@ -133,3 +133,18 @@ def test_orbits_that_hit_a_body_are_left_out():
 def test_diagnostics_hide_the_home_folder(window):
     txt = window.copy_diagnostics()
     assert str(Path.home()) not in txt and "Halo version" in txt
+
+
+def test_periods_of_the_atlas_follow_from_distance_and_mass():
+    """Kepler's third law with the mass of both bodies. Charon needs its own mass: without it the period is 5.9 % too long."""
+    import math
+
+    from halo.atlas_data import _PARENT_GM, ATLAS_BODIES
+    seen = 0
+    for b in ATLAS_BODIES:
+        if not b.a_km or b.parent not in _PARENT_GM or not 0 <= b.e < 1 or b.period_days <= 0:
+            continue
+        days = 2 * math.pi * math.sqrt(b.a_km**3 / (_PARENT_GM[b.parent] + b.gm_km3s2)) / 86400
+        assert abs(days / b.period_days - 1) < (0.01 if b.key in ("dimorphos", "miranda") else 0.002), (b.name, days, b.period_days)
+        seen += 1
+    assert seen > 50

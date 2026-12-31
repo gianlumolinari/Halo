@@ -488,6 +488,7 @@ class SolarSystemAtlasPage(Page):
             return
 
         mu_p = _PARENT_GM[b.parent]
+        mu = mu_p + b.gm_km3s2                                # the relative motion has the mass of both bodies
         use_au = (b.parent == "Sun")
         unit = "AU" if use_au else ("km" if b.a_km < 5000.0 else "10³ km")
         times = "× " if unit.startswith("10") else ""
@@ -595,12 +596,12 @@ class SolarSystemAtlasPage(Page):
         # Vis-viva velocity profile v(ν) [km/s] — works identically for elliptic (a > 0) AND hyperbolic (a < 0)!
         r_km = r_vals * scale
         a_signed = -abs(b.a_km) if is_hyp else b.a_km
-        v_kms = np.sqrt(np.maximum(mu_p * (2.0 / r_km - 1.0 / a_signed), 0.0))
+        v_kms = np.sqrt(np.maximum(mu * (2.0 / r_km - 1.0 / a_signed), 0.0))
         nu_deg = np.degrees(nu)
         self.vel_plot.plot(nu_deg, v_kms, pen=pen((255, 198, 86), 2.4))
         v_p = float(v_kms[idx_peri])
-        v_inf = math.sqrt(mu_p / abs(a_signed)) if is_hyp else float(v_kms[len(v_kms) // 2])
-        v_mean = v_inf if is_hyp else math.sqrt(mu_p / b.a_km)
+        v_inf = math.sqrt(mu / abs(a_signed)) if is_hyp else float(v_kms[len(v_kms) // 2])
+        v_mean = v_inf if is_hyp else math.sqrt(mu / b.a_km)
         self.vel_plot.getPlotItem().setTitle(
             f"Hyperbolic speed v(ν): v_p = {v_p:.2f} km/s · v_∞ = {v_inf:.2f} km/s" if is_hyp
             else f"Orbital speed v(ν):  v_p = {v_p:.3f} km/s  ·  v_a = {v_inf:.3f} km/s",

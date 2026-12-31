@@ -275,7 +275,7 @@ def _velocity(T, C, w, r0, v0, r1, old, new, turn, angle):
     T.par(r"The first row of $\dot{C}$ is $\omega$ times the second row of $C$, the second row is $-\omega$ times the first. As a product:")
     T.eq(r"\dot{C}=\begin{bmatrix}0&\omega&0\\-\omega&0&0\\0&0&0\end{bmatrix}C=-[\omega]_\times C\,,\qquad"
          r"[\omega]_\times=\begin{bmatrix}0&-\omega&0\\\omega&0&0\\0&0&0\end{bmatrix}")
-    T.par(rf"$[\omega]_\times$ times a column is the cross product with the vector $\omega=(0,0,\omega)$. Since $C\,{old}={new}$,")
+    T.par(rf"$[\omega]_\times$ times a column is the cross product with the vector $\omega=(0,0,\omega_z)$, whose third component $\omega_z$ is written $\omega$ in the matrix. Since $C\,{old}={new}$,")
     T.eq(rf"\dot{{C}}\,{old}=-[\omega]_\times\,{new}=-\omega\times{new}=-\begin{{bmatrix}}0\cdot z_1-\omega\,y_1\\\omega\,x_1-0\cdot z_1\\0\cdot y_1-0\cdot x_1\end{{bmatrix}}"
          r"=\begin{bmatrix}\omega\,y_1\\-\omega\,x_1\\0\end{bmatrix}")
     T.par("A point at rest in the old axes drifts backwards when it is seen from axes that turn forwards: that is the minus sign. The result:")
@@ -345,7 +345,7 @@ def _one_rotation(T, C):
         T.par(r"The axis is not moved by the turn, $C\,\hat{\mathbf{e}}=\hat{\mathbf{e}}$, so it has the same components in the old and in the new axes.")
     else:
         T.par(r"Here $\sin\Phi=0$" + (": the matrix is the identity, and there is no axis to find." if angle < 1 else
-                                     rf". The matrix is then $2\,\hat{{\mathbf{{e}}}}\,\hat{{\mathbf{{e}}}}^T-I$, and its diagonal gives $\hat{{\mathbf{{e}}}}=({listed(axis)})$."))
+                                     rf". The matrix is then $2\,\hat{{\mathbf{{e}}}}\,\hat{{\mathbf{{e}}}}^T-I$, and its diagonal gives the squares of the components of $\hat{{\mathbf{{e}}}}$, the other elements their signs: $\hat{{\mathbf{{e}}}}=({listed(axis)})$."))
     T.par(r"A quaternion stores the same turn with four numbers, the scalar part first:")
     T.eq(rf"q=\begin{{bmatrix}}\cos(\Phi/2)\\\hat{{\mathbf{{e}}}}\,\sin(\Phi/2)\end{{bmatrix}}=\begin{{bmatrix}}{number(np.cos(angle / 2))}\\"
          + r"\\".join(rf"{_paren(number(e))}\cdot{number(np.sin(angle / 2))}" for e in axis) + rf"\end{{bmatrix}}={numbers(q)}")
@@ -782,7 +782,7 @@ def date_html(c, date, theme, clock="00:00"):
         T.par(rf"Now an index tells the two frames apart. From the axes of the first to those of the second: back with ${A}^T$, then on with ${B}$. Each element is the dot product of an axis of the second frame with one of the first:")
         T.eq(rf"C={B}\,{A}^T={numbers(c.C, 9)}")
         _angles_of(T, c.C, "The picture makes these three turns.")
-        T.par("With it the position takes one line. The last term is the distance between the two barycentres:")
+        T.par("With it the position takes one line. The last term is the vector from the second barycentre to the first, along the new axes and in the new unit of length:")
         T.eq(rf"\xi_{{\mathrm{{{tb}}}}}=\frac{{1}}{{{_sub('L', tb)}}}\left[{_sub('L', ta)}\,C\,\xi_{{\mathrm{{{ta}}}}}+{B}\left({_sub(chr(92) + 'mathbf{b}', ta)}-{_sub(chr(92) + 'mathbf{b}', tb)}\right)\right]")
     else:
         T.head("The turn in the picture")
@@ -802,7 +802,7 @@ def date_html(c, date, theme, clock="00:00"):
           r"Some authors keep the mean motion as the unit of time instead of $\omega_z$; then $\xi'$ differs by the factor $\omega_z/\bar{n}$.")
     if "SE" in (c.old.key, c.new.key):
         T.par("The second body of the frame Sun–Earth synodic is the barycentre of the Earth and the Moon, as in the circular problem of this app. In the frame Sun–Earth alone it is the Earth itself, which is 4300 to "
-              "4900 km away from that point and moves around it once a month.")
+              "4950 km away from that point and moves around it once a month.")
     T.head("Sources")
     T.par(DATE_SOURCES["two" if two else "one"])
     return T.html()
@@ -834,23 +834,23 @@ def _inertial(T, c):
 
 
 DATE_SOURCES = {
-    "one": "Dei Tos and Topputo, Adv. Space Res. 59 (2017) 2117: barycentre, axes and distance are eqs. (1) and (2), with the mean motion as the unit of time in eq. (4). Pavlak, PhD thesis, Purdue "
+    "one": "Dei Tos and Topputo, Adv. Space Res. 59 (2017) 2117: the transformation is eq. (1), barycentre and distance are eq. (2), the axes eq. (3), and eq. (4) has the mean motion as the unit of time. Pavlak, PhD thesis, Purdue "
            "University (2013): eqs. (2.53)–(2.62), which leave out $\\omega_x$. The axes and the velocity are tested against the frames of SPICE that are defined by two vectors.",
     "two": "Koon, Lo, Marsden and Ross, Dynamical Systems, the Three-Body Problem and Space Mission Design: from one rotating frame to another through inertial axes, eqs. (5.3.15)–(5.3.21), for circular "
-           "orbits. Dei Tos and Topputo, Adv. Space Res. 59 (2017) 2117: axes and distance from the ephemeris, eqs. (1) and (2). The axes and the velocity are tested against the frames of SPICE that are "
+           "orbits. Dei Tos and Topputo, Adv. Space Res. 59 (2017) 2117: distance and axes from the ephemeris, eqs. (2) and (3). The axes and the velocity are tested against the frames of SPICE that are "
            "defined by two vectors.",
     "inertial": "NAIF, SPICE Frames Required Reading: J2000 and ECLIPJ2000. Tested against SPICE.",
 }
 BOOK = "Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014)"
 KOON = "Koon, Lo, Marsden and Ross, Dynamical Systems, the Three-Body Problem and Space Mission Design"
 WHERE = {
-    "perifocal": "the product is eq. (4.47) and its elements eq. (4.49)",
-    "rsw": r"the same matrix as eqs. (4.47) and (4.49), with $u=\omega+\nu$ in place of $\omega$",
+    "perifocal": "the product is eq. (4.47) and its elements eq. (4.48); eq. (4.49) is the transpose",
+    "rsw": r"the same matrix as eqs. (4.47) and (4.48), with $u=\omega+\nu$ in place of $\omega$",
     "enu": "the matrix is eq. (5.62a)",
     "earthfixed": "velocity in a moving frame: eq. (1.66)",
     "rotating": f"velocity in a moving frame: eq. (1.66). {KOON}: position and velocity in the rotating frame are eqs. (2.3.1)–(2.3.3), written there from the rotating to the inertial frame",
     "em_se": f"velocity in a moving frame: eq. (1.66). {KOON}: from one rotating frame to another, eqs. (5.3.15)–(5.3.21). Boudad, PhD thesis, Purdue University (2022): Earth–Moon to Sun–Earth, "
-             "eqs. (2.12)–(2.15), with the angle of the Sun instead of that of the Moon",
+             "eqs. (2.13)–(2.15); the angle of the Moon there, $\\pi$ minus the angle of the Sun by eq. (2.12), is the $\\theta$ used here",
     "euler": "3-1-3 is the classical Euler sequence, eq. (4.37); 3-2-1 is yaw, pitch and roll, eq. (4.40)",
 }
 

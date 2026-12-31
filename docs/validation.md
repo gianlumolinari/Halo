@@ -176,7 +176,7 @@ Correct a rounded copy of the catalogue's initial state (three decimals) and com
 
 ## Heteroclinic connection, Sun–Jupiter
 
-Page: Manifolds & connections. Source: Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics, Chaos 10(2), 427–469 (2000), Fig. 3.13(b).
+Page: Manifolds & connections. Source: Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics, Chaos 10(2), 427–469 (2000), Fig. 22(b).
 
 Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\mu(1-\mu)$). The points on the section $x = 1-\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\dot y$.
 
@@ -214,7 +214,7 @@ Two burns: from a circular orbit at 185 km, and onto the stable manifold of a no
 
 ## To the Gateway orbit with a burn at the Moon
 
-Page: Reaching an orbit. Source: Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories, IAC-26-C1.7.1 (2026), Table 6, transfer 7.
+Page: Reaching an orbit. Source: Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories and Identification of New Solution Families, IAC-26-C1.7.1 (2026), Table 6, transfer 7.
 
 From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; the paper also weighs the flight time, so the two need not be equal.
 
@@ -422,6 +422,17 @@ GMAT and Halo use the same bodies, gravitational parameters and starting state. 
 planets from an SPK file with a small rotation that changes with time, so the comparison uses its own DE421 file; it leaves out the pull of the Moon and the
 Sun on the Earth's oblateness, 0.6 m in ten days on a geostationary orbit, which Halo and GODOT include; it stops within a few microseconds of the time
 asked for; and it counts the rotation of a turning gravity field in atomic time, 32 s behind TDB.
+
+## The equations in the theory texts
+
+The equations of every theory text were compared with the sources that are named next to them, or derived again where the text gives a derivation. The programs under **Code** are run by `tests/test_code_export.py`, which compares the numbers they print with those on the page: the
+Python programs, the ones that use Halo and, where it is installed, the MATLAB ones.
+
+Compared with the source itself, at the equations, sections and figures that the texts name: Curtis (2014), Walter (2018), Izzo (2015), Campagnola and Russell (2010, both parts), Ross and Scheeres (2007), Broucke (1968), Szebehely (1967), Koon and others (2000, and the 2022 edition of the book),
+Parker and Anderson (2013), Zimovan-Spreen and others (2020), Gómez and Mondelo (2001), Schilder and others (2005), Baresi and others (2018), Henry and Scheeres (2024), Olikara (2016), Muralidharan (2021), Dei Tos and Topputo (2017), Boudad (2022), Hénon (1969) and Wisdom and Holman (1991).
+
+These are cited, but their text was not available for the comparison: Vallado; Hairer, Lubich and Wanner; Yoshida (1990); Howell (1984), beyond its first page; Keller (1977); Stoer and Bulirsch; Olikara and Scheeres (2012); Jorba (2001); Edelbaum (1961); Nocedal and Wright; Storn and
+Price (1997); Addis and others (2011); and CCSDS 502.0-B. Their methods were checked by derivation, against another of the sources, or by the numbers they give.
 
 ## Limits
 

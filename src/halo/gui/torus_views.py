@@ -103,7 +103,7 @@ class SpaceView(_View):
     # ---- drawing
     def place(self, states, time):
         if self.kind == 2:
-            return donut(TAU * time, self.lab.rho * time)
+            return donut(self.lab.theta[0] + TAU * time, self.lab.theta[1] + self.lab.rho * time)
         x = np.asarray(states)[..., self.axes]
         return x if self.kind == 0 else (x - self.middle) / self.scale
 
@@ -169,8 +169,8 @@ class SpaceView(_View):
             self.mark.setData(pos=p[-1:])
         self.head_dot.setData(pos=now[None])
         if self.kind == 2:
-            a, b = np.degrees([TAU * lab.t, lab.rho * lab.t]) % 360
-            self.numbers.setText(f"θ₁ {a:.0f}°   θ₂ {b:.0f}°")
+            a, b = np.degrees([lab.theta[0] + TAU * lab.t, lab.theta[1] + lab.rho * lab.t]) % 360
+            self.numbers.setText(f"θ₀ {a:.0f}°   θ₁ {b:.0f}°")
 
 
 class SectionView(_View):
@@ -220,7 +220,7 @@ class SectionView(_View):
         p.getPlotItem().setTitle(None)
         m, every = r["orbit"].model, self.mode.currentIndex() == 0
         self.unit = np.r_[[m.lstar] * 3, [1000.0 * m.vstar] * 3]
-        point = r["orbit"].x0 if every else self._orbit_point(float(s[0, 1]), s.mean(0))
+        point = r.get("centre", r["orbit"].x0) if every else self._orbit_point(float(s[0, 1]), s.mean(0))
         self.zero = np.asarray(s.mean(0) if point is None else point, float)
         width = np.ptp(s, axis=0)
         curve = r["circle"].evaluate(np.linspace(0, TAU, 201)) if every else None
@@ -306,6 +306,10 @@ class TorusLab(QtWidgets.QWidget):
         for w, colour in ((self.wire, CYAN), (self.reference, GOLD), (self.history, WHITE), (self.marks, CORAL)):
             square = QtGui.QPixmap(10, 10)                      # the colours, as in the legends of the other views
             square.fill(QtGui.QColor(*colour))
+            painter = QtGui.QPainter(square)
+            painter.setPen(QtGui.QColor(128, 140, 160))              # an outline, so that white is seen on a light background
+            painter.drawRect(0, 0, 9, 9)
+            painter.end()
             w.setIcon(QtGui.QIcon(square))
             w.setChecked(True)
             w.toggled.connect(self.refresh)
@@ -348,7 +352,7 @@ class TorusLab(QtWidgets.QWidget):
 
     def load(self, r):
         self.play.setChecked(False)
-        self.result, self.rho = r, r["circle"].rho
+        self.result, self.rho, self.theta = r, r["circle"].rho, r.get("theta", (0.0, 0.0))
         self.days = r["circle"].T * r["orbit"].model.tstar / K.DAY
         self.limit, self.steps = r["track6"].shape[:2]
         self.path = np.vstack([r["track6"].reshape(-1, 6), r["crossings"][-1]])
