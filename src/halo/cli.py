@@ -10,10 +10,10 @@ import argparse
 import hashlib
 import json
 import sys
-import urllib.request
 from pathlib import Path
 
 from . import __version__, spice
+from .net import open_url
 
 KERNEL_URLS = {
     "naif0012.tls": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
@@ -60,7 +60,7 @@ def fetch_kernels(names, dest=None, progress=None) -> list[Path]:
         dst.parent.mkdir(parents=True, exist_ok=True)
         part = dst.with_name(dst.name + ".part")
         try:
-            with urllib.request.urlopen(KERNEL_URLS[name], timeout=60) as r, part.open("wb") as f:
+            with open_url(KERNEL_URLS[name]) as r, part.open("wb") as f:
                 total, done = int(r.headers.get("Content-Length") or 0), 0
                 while chunk := r.read(1 << 18):
                     f.write(chunk)
@@ -119,7 +119,11 @@ def _cmd_kernels(args) -> int:
                 print(f"Already present: {kdir / name}")
                 continue
             print(f"Downloading {KERNEL_URLS[name]}")
-            fetch_kernels([name], kdir)
+            try:
+                fetch_kernels([name], kdir)
+            except OSError as e:
+                print(f"{name} could not be downloaded: {e}", file=sys.stderr)
+                return 1
         return 0
     return 1
 

@@ -23,3 +23,5 @@ kernels/eigen-6s.gfc
 !src/halo/data/spk/*.bsp
 docs/halo_showcase.mp4
 results/
+/env/
+/.tools/

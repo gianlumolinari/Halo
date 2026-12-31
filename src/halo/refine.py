@@ -1,4 +1,4 @@
-"""Scenario A step 5: refine a patched-conic MGA / MGA-1DSM solution in the
+"""Refine a patched-conic MGA / MGA-1DSM solution in the
 ephemeris N-body model by multiple shooting.
 
 Patch points (heliocentric, ECLIPJ2000):

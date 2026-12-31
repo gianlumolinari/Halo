@@ -30,11 +30,38 @@ Launch anytime from your Applications menu or run:
 
 ### macOS (Apple Silicon & Intel)
 
+Open Terminal and paste:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_macos.sh | bash
+```
+
+It needs neither Conda nor Homebrew, and it changes no Python and no compiler that is already on the Mac. It was tested on Apple silicon with macOS 27; for Intel Macs it takes the corresponding files, which was not tested. What `install_macos.sh` does:
+
+1. Downloads Halo from GitHub.
+2. Checks for Apple's Command Line Tools, which contain the C compiler. If they are missing, macOS opens a window that offers to install them, and the script waits. This step is the only one that may ask for a password.
+3. Downloads [GNU Fortran](https://github.com/isuruf/gcc/releases/tag/gcc-11.3.0-2) (about 25 MB) and compares its checksum. If the download is not possible, a `gfortran` of Homebrew or of the R project is used.
+4. Gets Python 3.12 and the packages with [uv](https://docs.astral.sh/uv/).
+5. Compiles the Fortran kernels, installs Halo and downloads the SPICE kernels (DE440 ephemeris, 32 MB) into `~/Library/Application Support/halo`.
+6. Creates `~/Applications/Halo.app`.
+
+This takes a few minutes, downloads about 350 MB and needs about 800 MB on the disk. Everything except the application and the SPICE kernels is in the folder `~/Halo`: the environment in `env`, the compiler and Python in the hidden folder `.tools`, and copies of the examples and notebooks. The application needs this folder. Running the command again updates Halo; examples and notebooks that are already there are not overwritten.
+
+For your own scripts, use `~/Halo/env/bin/python`, or activate the environment:
+
+```bash
+source ~/Halo/env/bin/activate
+```
+
+From a copy of the repository the same script installs that copy. With `--editable`, changes in `src/halo` take effect at once:
+
 ```bash
 git clone https://github.com/gianlumolinari/Halo.git
 cd Halo
-bash install_macos.sh --make-app
+bash install_macos.sh --editable
 ```
+
+To remove Halo, move `~/Halo`, `~/Applications/Halo.app` and `~/Library/Application Support/halo` to the Trash.
 
 ### Windows 10/11
 
@@ -58,7 +85,7 @@ The shortcut starts `Halo.bat`, which activates the environment and keeps a mini
 
 ## Option C: the Python library alone
 
-For scripts and notebooks, without the application and without Qt.
+For scripts and notebooks, without the application and without Qt. On macOS the command above already includes the library; with Conda, on every system:
 
 ```bash
 conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py requests requests-cache meson meson-python ninja pkg-config gfortran pip git
@@ -71,8 +98,16 @@ The ephemeris goes to the folder that `halo kernels status` prints; the environm
 
 ---
 
+The optimiser of `lowthrust.MGALowThrust.solve` also needs [IPOPT](https://coin-or.github.io/Ipopt/) with `cyipopt`, which `conda install -c conda-forge cyipopt` provides. The application does not use it.
+
+---
+
 ## Troubleshooting (Linux / macOS / Windows)
 
+- **macOS: "Apple's compiler does not start":**
+  An installed Xcode waits for its licence to be accepted: `sudo xcodebuild -license accept`. After an update of macOS, `xcode-select --install` installs missing Command Line Tools again.
+- **macOS: the application does not open:**
+  Read the end of `~/Library/Logs/halo.log`, or start Halo in Terminal with `~/Halo/env/bin/halo-gui`. The first start takes some seconds longer than the next ones.
 - **Windows: the shortcut opens and closes, or the 3D views are black:**
   Run `Halo.bat` from `%USERPROFILE%\Halo` and read the console message. Black 3D views usually mean an old or generic graphics driver: install the vendor's driver (Intel, AMD or NVIDIA).
 - **Linux Wayland black 3D viewport or Qt platform error:**

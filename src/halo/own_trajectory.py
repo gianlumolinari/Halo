@@ -250,7 +250,7 @@ def _guess(t: Table) -> Table:
     elif big < 20.0:
         t.length = "LU"
     if t.length == "LU":
-        t.frame = "EM"
+        t.frame = _which_pair(t) if t.time == "TU" else "EM"
     g = re.search(r"(earth|luna|moon|sun)mj2000(eq|ec)", h_x)               # GMAT: Sat.EarthMJ2000Eq.X
     if g:
         t.frame = f"{'J2000' if g.group(2) == 'eq' else 'ECLIPJ2000'}/{'MOON' if g.group(1) in ('luna', 'moon') else g.group(1).upper()}"
@@ -258,6 +258,22 @@ def _guess(t: Table) -> Table:
     if g:
         t.scale = g.group(1).upper()
     return t
+
+
+def _which_pair(t: Table) -> str:
+    """The pair whose circular problem the states follow from one to the next, for a table in units of a pair."""
+    X = t.x
+    if X.shape[1] < 6 or len(X) < 3:
+        return "EM"
+    tau = np.array([float(s.replace("D", "E").replace("d", "e")) for s in t.times])
+    k = np.unique(np.linspace(0, len(X) - 2, 200).astype(int))
+    k = k[tau[k + 1] != tau[k]]
+    miss = {}
+    for key, name in SYSTEMS.items():
+        r = propagate_batch(CR3BP.system(name), X[k], tau[k], tau[k + 1])
+        miss[key] = float(np.median(np.where(r.status >= 0, np.linalg.norm(r.xf[:, :3] - X[k + 1, :3], axis=1), np.inf))) if len(k) else np.inf
+    best = min(miss, key=miss.get)
+    return best if miss[best] < 0.1 * miss["EM"] else "EM"
 
 
 def _of_scale(sec, scale):

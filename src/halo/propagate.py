@@ -319,6 +319,19 @@ def _kepler_split(r0, v0, dt, mu, depth=0, max_depth=8):
     return r, v, ierr
 
 
+def lambert(r1, r2, tof, mu, maxrev=0, cw=False):
+    """All orbits from the position r1 to r2 in the time tof (Izzo 2015): velocities (n, 3) at r1 and at r2.
+
+    maxrev  largest number of whole turns; with M of them possible there are n = 2 M + 1 orbits: the one without a whole
+            turn, then two for each number of turns
+    cw      True: clockwise, seen from the positive z axis
+    Units: any consistent ones. r1 and r2 on one line through the centre leave the plane open: ValueError."""
+    v1, v2, n, ierr = K.md_lambert(np.asarray(r1, float), np.asarray(r2, float), float(tof), float(mu), int(bool(cw)), int(maxrev))
+    if ierr or n < 1:
+        raise ValueError("Lambert's problem needs a positive time and two positions that are not on one line with the centre")
+    return v1[:, :n].T.copy(), v2[:, :n].T.copy()
+
+
 def kepler(r0, v0, dt, mu, *, return_err: bool = False):
     """Universal-variable Kepler propagation, vectorised over rows.
     Pass `return_err=True` to receive `(r, v, ierr)`; otherwise emits a warning

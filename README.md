@@ -111,34 +111,33 @@ Open PowerShell and run the [Windows source installer](install_windows.ps1), whi
 irm https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_windows.ps1 | iex
 ```
 
-### macOS (Apple silicon and Intel) and Linux
+### macOS (Apple silicon and Intel)
 
-Install Git and Conda, then open a terminal and clone the repository.
+Open Terminal and run the [macOS source installer](install_macos.sh). It needs neither Conda nor Homebrew:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_macos.sh | bash
+```
+
+It puts Halo with a Python 3.12 of its own and a Fortran compiler into `~/Halo`, compiles the Fortran kernels, fetches the DE440 SPICE kernels, and creates **Halo** in the Applications folder of your home folder. If Apple's Command Line Tools are missing, macOS asks to install them first. Run the same command again to update.
+
+### Linux
+
+Install Git, clone the repository, run the installer and open **Halo** from the applications menu. Keep the cloned directory in place after the installation.
 
 ```bash
 git clone https://github.com/gianlumolinari/Halo.git
 cd Halo
-```
-
-On macOS, run the installer and open **Halo** in your user Applications folder.
-
-```bash
-bash install_macos.sh --make-app
-```
-
-On Linux, run the installer and open **Halo** from the applications menu.
-
-```bash
 bash install_linux.sh
 ```
 
-Keep the cloned directory in place after installation (the app uses an editable install linked to the compiled Fortran module). See [docs/INSTALL_GUIDE.md](docs/INSTALL_GUIDE.md) for platform-specific troubleshooting.
+See [docs/INSTALL_GUIDE.md](docs/INSTALL_GUIDE.md) for what the installers do, for installing from a copy of the repository, and for troubleshooting.
 
 ---
 
 ## Python Library
 
-Use the core library without a display from Python or a Jupyter notebook.
+Use the core library without a display from Python or a Jupyter notebook. The macOS installer has set it up already: its Python is `~/Halo/env/bin/python`. With Conda, on every system:
 
 ```bash
 conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py requests requests-cache meson meson-python ninja pkg-config gfortran pip git
@@ -164,7 +163,7 @@ for c in out["res"]["connections"]:
 35.01 days, Δv = 0.0000 m/s
 ```
 
-Full API documentation and standalone scripts are provided in [docs/library-guide.md](docs/library-guide.md), [examples/](examples), and [notebooks/](notebooks).
+Short examples are in [docs/library-guide.md](docs/library-guide.md), [examples/](examples) and [notebooks/](notebooks). The [guide to the library](docs/api/README.md) contains the equations of motion, theorems and derivations behind the functions, and the [reference](docs/api/reference.md) lists all functions.
 
 ---
 

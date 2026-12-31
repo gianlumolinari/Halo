@@ -24,6 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .net import open_url
+
 BASE = "https://scifleet.esa.int/downloads"
 CREDIT = "3D model: ESA SciFleet"
 
@@ -76,7 +78,7 @@ def fetch(key: str, progress=None, dest=None) -> Path | None:
         for n in (f"{name}.{kind}", f"{name}_textures.zip")[:1 if key in NO_ZIP else 2]:
             f = Path(tmp) / n
             req = urllib.request.Request(f"{BASE}/{name}/{n}", headers={"User-Agent": "halo"})
-            with urllib.request.urlopen(req, timeout=60) as r, f.open("wb") as w:
+            with open_url(req) as r, f.open("wb") as w:
                 total, done = int(r.headers.get("Content-Length") or 0), 0
                 while chunk := r.read(1 << 18):
                     w.write(chunk)

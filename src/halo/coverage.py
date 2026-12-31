@@ -1,4 +1,4 @@
-"""Scenario C: coverage and access for any trajectory against ground targets,
+"""Coverage and access for any trajectory against ground targets,
 bodies or other spacecraft.
 
 Each constraint is a scalar visibility function g_k(t) >= 0; access is the

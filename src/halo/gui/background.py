@@ -7,7 +7,7 @@ BACKGROUND = {
                     "not computed. Flybys are the closest points to each body along it.",
     "PapersPage": "Explore the equations and reproduce selected figures. Four examples compare computed quantities with reference values. The Earth–Moon cycler example plots three representative orbits.",
     "OwnTrajectoryPage": "A trajectory from a file, computed by any program. Its states are read and turned into other frames. For the comparison, "
-                         "Halo flies the first state again in its own models and measures the distance to the file.",
+                         "Halo flies the first state again in its own models and measures the distance to the file. Refine finds the nearest trajectory of another model.",
     "OrbitBasicsPage": "A bound Keplerian orbit is an ellipse. Six orbital elements describe its size, shape, orientation and orbital phase. The gravity term J₂ causes secular precession of the node and periapsis.",
     "TransferPage": "A flight between planets is made of arcs round the Sun. Lambert's problem gives the arc between two positions in a given time. "
                     "A search over the dates finds the smallest total of launch energy and burns; flybys bend the path for free.",

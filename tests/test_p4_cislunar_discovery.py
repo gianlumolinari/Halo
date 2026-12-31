@@ -3,6 +3,7 @@ inertial-velocity cycler fix + interplanetary cyclers + break-even, and Orbit Di
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from halo import cislunar as cl, cr3bp as C3, cyclers, discovery as disc, time as mdtime
 from halo.models import CR3BP
@@ -33,6 +34,27 @@ def test_cislunar_catalog_resonance_eclipse_sk_and_elfo():
     elfo = cl.elfo_design()
     assert elfo["safe"] and 10.0 < elfo["period_hr"] < 30.0
     assert 0.5 < elfo["south_pole_cov_frac"] <= 1.0
+
+
+@pytest.mark.parametrize("p,q", [(9, 2), (4, 1), (3, 1), (5, 1)])
+def test_synodic_resonance_has_the_period_asked_for(p, q):
+    r = cl.find_synodic_resonance(p, q)
+    po = r["orbit"]
+    assert p * po.period / (2 * np.pi) * 27.321661 == pytest.approx(q * 29.530588853, rel=1e-9)
+    assert po.periodicity_error() * po.model.lstar < 1e-3 and r["metrics"]["synodic_ratio"] == pytest.approx(p / q, rel=1e-9)
+    assert po.states(50).x[:, 2].min() < -0.1                    # it reaches far below the plane of the Moon's orbit
+
+
+def test_listed_resonant_orbits_have_the_period_of_their_name():
+    for name, ratio in (("NRHO L2 S 9:2", 4.5), ("NRHO L2 S 4:1", 4.0), ("NRHO L2 S 3:1", 3.0)):
+        assert cl.orbit_metrics(cl.get_catalog_orbit(name))["synodic_ratio"] == pytest.approx(ratio, rel=2e-3)
+
+
+def test_synodic_resonance_in_a_family():
+    from halo import manifold_links
+    fam = manifold_links.family(CR3BP.system("earth-moon"), "L2", "halo (south)")
+    r = cl.find_synodic_resonance(5, 2, fam)
+    assert abs(fam.period - r["target_period"]).argmin() == r["index"] and r["period_error_days"] < 0.15
 
 
 def test_homoclinic_and_connect_orbits():

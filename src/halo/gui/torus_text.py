@@ -218,10 +218,10 @@ def _newton(T, r):
     T.tags("pieces", [r"\varphi_{T/M}\left(\mathbf{v}^{(q)}(\theta)\right)&=\mathbf{v}^{(q+1)}(\theta)\,,\qquad q=0,\ldots,M-2", r"\varphi_{T/M}\left(\mathbf{v}^{(M-1)}(\theta)\right)&=\mathbf{v}^{(0)}(\theta+\rho)"])
     T.par(rf"({GM}, Eq. 14.) The changes of the curves $1$ to $M-1$ follow from the one of the first curve, so the size of the system stays the same. See also the page Differential correction.")
     if r["method"] == "gmos":
-        T.par("The start is the ellipse of the linear motion, enlarged in steps. The largest gap in the last of them, in km:")
+        T.par("The start is the ellipse of the linear motion, enlarged in steps. The largest gap of a component in the last of them, in units of the model:")
     else:
-        T.par("The start is the curve of the reference. The first gap is small because the reference is itself a torus; it only has another frequency. The largest gap from step to step, in km:")
-    T.eq(r"\;\rightarrow\;".join(power(h * m.lstar) if h * m.lstar < 0.01 else number(h * m.lstar, 2) for h in r["history"]))
+        T.par("The start is the curve of the reference. The first gap is small because the reference is itself a torus; it only has another frequency. The largest gap of a component from step to step, in units of the model:")
+    T.eq(r"\;\rightarrow\;".join(power(max(h, 1e-16)) for h in r["history"]))
 
 
 # ------------------------------------------------- the method of Henry and Scheeres
@@ -326,7 +326,7 @@ def _result(T, r):
         T.par("The state at the angles asked for, in the units of the problem:")
         T.eq(rf"\mathbf{{u}}(\theta_0^*,\theta_1^*)={numbers(c.U[0], 8)}")
     where = "surface" if r["method"] == "surface" else "curve"
-    T.par(rf"Check: states between the points of the {where}, flown for $T$ piece by piece, arrive within ${power(max(r['between'], 1e-16) * m.lstar)}$ km of where the {where} says.")
+    T.par(rf"Check: states between the points of the {where}, flown for $T$ piece by piece, arrive where the {where} says, with differences of at most ${power(max(r['between'], 1e-16))}$ in each component, in units of the model.")
 
 
 def _away(T, r):

@@ -180,11 +180,13 @@ class MainWindow(QtWidgets.QMainWindow):
             if group:
                 head = QtWidgets.QListWidgetItem(group)
                 head.setFlags(QtCore.Qt.NoItemFlags)
-                head.setSizeHint(QtCore.QSize(160, 34))
                 self.nav.addItem(head)
-                name = QtWidgets.QLabel(group)                 # over the item: larger than the pages, with a line above
-                name.setObjectName("nav_head")
+                name = QtWidgets.QLabel(group)                 # over the item, larger than the names of the pages
+                name.setObjectName("nav_head")                 # its colours are in theme.py; the font is set here, because
+                name.setStyleSheet("font-size: 14px; font-weight: 700; padding: 9px 0 1px 0;")      # the height follows from it
                 self.nav.setItemWidget(head, name)
+                name.ensurePolished()
+                head.setSizeHint(QtCore.QSize(160, name.sizeHint().height() + 10))                  # 10: the padding of an item
             for cls in classes:
                 idx = len(self._page_specs)
                 self.stack.addWidget(QtWidgets.QWidget())

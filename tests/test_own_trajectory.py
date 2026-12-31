@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from halo import checks, export, spice, synodic
+from halo import checks, export, model_change, spice, synodic
 from halo import own_trajectory as OWN
 from halo.models import EphemerisNBody
 from halo.propagate import propagate
@@ -334,8 +334,12 @@ def test_page(window, tmp_path, monkeypatch):
     p.scale.setCurrentIndex(p.scale.findData("TAI"))
     p.frame.setCurrentIndex(p.frame.findData("SE"))
     assert p.result["follows"] is None and "No model explains" in p.hint
-    p.frame.setCurrentIndex(p.frame.findData("J2000/EARTH"))            # units of the frame need a synodic frame
-    assert "cannot be read" in p.what.text() and p.own is None and not p.b_run.isEnabled()
+    # units of the frame need a synodic frame: the setting is taken back and the trajectory stays
+    before = p.own
+    assert not p.frame.model().item(p.frame.findData("J2000/EARTH")).isEnabled()
+    p.frame.setCurrentIndex(p.frame.findData("J2000/EARTH"))
+    assert p.own is before and p.frame.currentData() == "SE" and "taken back" in p.hint and p.b_run.isEnabled()
+    assert p.length.model().item(p.length.findData("LU")).isEnabled()
     assert p.selection() == out
     bad = tmp_path / "bad.csv"
     bad.write_text("1,2\n3,4\n")
@@ -346,6 +350,61 @@ def test_page(window, tmp_path, monkeypatch):
     p.play.setChecked(False)
     p.open(SHOWN)
     assert p.result["follows"] == "nbody"
+
+
+def _nrho(path, turns=1, n=300):
+    from halo.cislunar import get_catalog_orbit
+    o = get_catalog_orbit("NRHO L2 S 9:2")
+    t = np.linspace(0, turns * o.period, n)
+    return text(path, np.c_[t, propagate(o.model, o.x0, 0.0, t[-1], t_eval=t).x], "t,x,y,z,vx,vy,vz\n")
+
+
+def test_the_orbit_stays_in_every_frame(window, tmp_path):
+    """Neither the frame that is shown nor the settings of the table may make the trajectory disappear."""
+    w = window
+    p = w.page["OwnTrajectoryPage"]
+    w.show_page(p)
+    p.open(_nrho(tmp_path / "o.csv"))
+    assert p.result["follows"] == "circular" and p.frame.currentData() == "EM"
+    for box in (p.view, p.frame, p.length, p.times, p.also):
+        for k in range(box.count()):
+            box.setCurrentIndex(k)
+            assert p.own is not None and p._data is not None and np.isfinite(p._data["X"]).all()
+            q = p._place(p._data["X"][:, :3])
+            assert np.abs(q).max() == pytest.approx(1.0) and np.ptp(q, axis=0).max() == pytest.approx(2.0)
+    # settings kept with a session are put back together, not one by one
+    p.open(_nrho(tmp_path / "o.csv"))
+    p.length.setCurrentIndex(p.length.findData("km"))
+    p.times.setCurrentIndex(p.times.findData("s"))
+    p.frame.setCurrentIndex(p.frame.findData("J2000/MOON"))
+    assert p.frame.currentData() == "J2000/MOON" and p.own is not None
+    p.restore_selection(str(tmp_path / "o.csv"))
+    assert [b.currentData() for b in (p.frame, p.length, p.times)] == ["J2000/MOON", "km", "s"]
+
+
+def test_the_page_refines(window, tmp_path):
+    from halo.gui import tex
+    from halo.gui.own_text import own_html
+    w = window
+    p = w.page["OwnTrajectoryPage"]
+    w.show_page(p)
+    p.open(_nrho(tmp_path / "o.csv"))
+    for key in model_change.NAMES:
+        p.target.setCurrentIndex(p.target.findData(key))
+        p.refine()
+        assert p.hint.startswith("Refined") and p.also.currentData() == f"refined {key}" and p.refined().key == key
+        html = own_html(p._r, refined=p.refined())
+        assert "Refined: " + model_change.NAMES[key] in html and html.count("$") % 2 == 0
+        for display, inline in tex._MATH.findall(html):
+            assert tex.layout(display or inline).width > 0
+        assert p.kpis.metrics()
+    out = p.save(str(tmp_path / "refined.csv"))
+    back = OWN.read_table(out, frame="EM")
+    assert np.abs(back.x - p.refined().x).max() < 1e-3
+    p.also.setCurrentIndex(0)
+    assert p.refined() is None and p.b_save.text() == "Save in this frame…"
+    p.open(EXAMPLE)
+    assert not p._refined and not p.target.model().item(p.target.findData("hill")).isEnabled()
 
 
 def test_export_reader_is_the_one_mission_uses():

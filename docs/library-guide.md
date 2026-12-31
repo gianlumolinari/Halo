@@ -2,6 +2,8 @@
 
 The library is everything in `halo` except `halo.gui`, which is the application. It needs neither Qt nor a screen; installing it alone is in the [installation guide](INSTALL_GUIDE.md#option-c-the-python-library-alone). Everything the application computes can be called from Python, and each page of the application has a **Code** button that gives its last result as a script using the library.
 
+The equations behind the functions, with derivations and sources, are in the [guide to the library](api/README.md). All functions with their arguments are in the [reference](api/reference.md).
+
 | Subject | Modules |
 | --- | --- |
 | Models, propagation, frames | `models`, `gravity`, `propagate`, `steppers`, `spice`, `earth`, `rotations`, `synodic`, `orbit`, `elements` |
@@ -9,7 +11,7 @@ The library is everything in `halo` except `halo.gui`, which is the application.
 | Interplanetary | `mga`, `star`, `flyby_steps`, `optimise`, `refine`, `lowthrust`, `moon_transfer`, `smallbody` |
 | Moon tours | `tours`, `endgame`, `tours3b`, `tours_eph` |
 | Launch | `launch_vehicles`, `launch_window` |
-| Other programs, checks | `own_trajectory`, `gmat`, `export`, `checks`, `papers` |
+| Other programs, checks | `own_trajectory`, `model_change`, `gmat`, `export`, `checks`, `papers` |
 | The tasks behind the pages | `workflows` |
 
 The examples below are run by `tests/test_docs.py`.
@@ -174,6 +176,20 @@ for burn in r["burns"]:
     print("velocity change [m/s]", burn.dv.round(4), "after", round((burn.et - own.et[0]) / 86400, 4), "days")
 print("last state, Earth-Moon synodic:", own.view("EM")[-1])
 OWN.write(own, "in_the_moon_frame.oem", "J2000/MOON")
+```
+
+`model_change.refine` finds the trajectory of another model that is nearest to it. The models are `"hill"`, `"circular"`, `"elliptic"`, `"bicircular"`, `"inclined"` (elliptic orbits and a further body on an inclined ellipse) and `"ephemeris"`.
+
+```python
+from pathlib import Path
+import halo
+from halo import model_change
+from halo import own_trajectory as OWN
+
+own = OWN.read(Path(halo.__file__).parent / "data" / "example_flight.oem")
+for model in ("circular", "elliptic", "inclined", "ephemeris"):
+    q = model_change.refine(own, model)
+    print(f"{q.name}: {q.km.mean():.0f} km from the file on average, velocity change {q.burns[0].size:.1f} m/s, largest gap {q.gap_km:.0e} km")
 ```
 
 A table without a header has the columns time, x, y, z, vx, vy, vz. `OWN.read_table(path, frame="EM", time="TU", length="LU", epoch="2030-01-01")` says what they are when the header does not.

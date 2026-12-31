@@ -29,6 +29,7 @@ A trajectory that another program computed, or your own code. Open the file with
 - **Which model it follows.** Each state is flown to a later one with two bodies, the circular three-body problem, and the DE440 ephemeris. What the model leaves unexplained is given as a part of the bending of the path. It is near 0 for the right model, and near 1 when the frame, the units or the times are not what was chosen.
 - **Where it burns.** The moments at which the velocity changes, with the size and the direction of the change. In the example, GMAT fired 12, −10 and −5 m/s; Halo finds these numbers in the file.
 - **How far the models drift from it** when each flies the first state alone.
+- **Refine in another model.** The nearest trajectory of Hill's problem, the circular, elliptic or bicircular problem, a four-body problem with elliptic and inclined orbits, or the DE440 ephemeris. Velocity changes keep their dates, and their sizes are computed again. The refined trajectory is drawn next to the file and can be saved. The equations and the numbers of the correction are under Theory. Hill's problem is offered only near the smaller of the two bodies, where it holds.
 
 A table needs a column for the time and one for each of x, y, z, and can have the velocities. Without them they are the slopes of a curve through the points.
 
@@ -38,7 +39,7 @@ A table needs a column for the time and one for each of x, y, z, and can have th
 | Position | km, m, au, or the distance of the two bodies | `x [km]`, `x_m`, `x [au]`, `x [LU]` |
 | Velocity | km/s, m/s, au/day, or units of the three-body problem, whichever belongs to the unit of length | `vx [km/s]`, `xdot` |
 
-Without a header the columns are time, x, y, z, vx, vy, vz. Halo proposes the frame, the units and the time scale from the header and from the size of the numbers; they can be changed on the left, and the comparison is repeated. Lines that start with `#` or `%` are comments. For a table that counts time from zero, **Time zero** is the date of that moment.
+Without a header the columns are time, x, y, z, vx, vy, vz. Halo proposes the frame, the units and the time scale from the header and from the size of the numbers; they can be changed on the left under **How the file is written**, and the comparison is repeated. A setting that does not fit the others is grey. To look at the trajectory in another frame, use **Show** instead. Lines that start with `#` or `%` are comments. For a table that counts time from zero, **Time zero** is the date of that moment.
 
 ## Orbit basics
 

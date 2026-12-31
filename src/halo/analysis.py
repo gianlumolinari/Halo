@@ -1,4 +1,4 @@
-"""Additions from the design document's list: periapsis Poincare maps, FTLE
+"""Analysis tools: periapsis Poincare maps, FTLE
 fields, covariance propagation (linear STM and unscented transform), eclipse
 timelines, station-keeping cost estimates and launch-vehicle curves.
 

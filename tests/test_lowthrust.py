@@ -52,11 +52,26 @@ def test_leg_as_trajectory():
     tr = leg.to_trajectory(u, 1400.0)
     assert len(tr.segments) == 16 and tr.is_chain()
     m, expected = 1500.0, 0.0
-    for _ in range(8):                         # impulse capacity grows as the mass drops
+    for _ in range(4):                         # impulse capacity grows as the mass drops
         dv = 0.3 * leg._dvmax(m)
         expected += dv
         m *= np.exp(-dv / leg.sc.veff)
+    m = 1400.0
+    for _ in range(4):                         # the second half is counted back from the final mass
+        dv = 0.3 * leg._dvmax(m)
+        expected += dv
+        m *= np.exp(dv / leg.sc.veff)
     assert abs(tr.total_dv() - expected) < 1e-9
+
+
+@pytest.mark.parametrize("n", [7, 10])
+def test_trajectory_of_a_solved_leg_reaches_the_target(n):
+    leg = _leg(n)
+    r = leg.solve()
+    assert r["success"]
+    tr = leg.to_trajectory(r["throttles"], r["m_final"])
+    end = tr.segments[-1].xf
+    assert np.linalg.norm(end[:3] - leg.x1[:3]) < 100.0 and np.linalg.norm(end[3:] - leg.x1[3:]) < 1e-4
 
 
 @pytest.mark.slow

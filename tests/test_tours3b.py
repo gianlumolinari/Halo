@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from halo import tours, tours3b as B
-from halo.propagate import propagate
+from halo.propagate import apsis, propagate, propagate_batch, range_event
 
 J = tours.MoonSystem.system("JUPITER")
 
@@ -54,6 +54,18 @@ def test_keplerian_map_follows_the_cr3bp():
     assert np.all(np.isfinite(km["a"])) and len(km["a"]) == 5
 
 
+@pytest.mark.parametrize("name,a0,w0", [("EUROPA", 1.5874, -0.2), ("CALLISTO", 1.5, -0.15), ("GANYMEDE", 1.6, 0.12), ("CALLISTO", 0.72, 0.15)])
+def test_keplerian_map_has_the_angles_of_the_cr3bp(name, a0, w0):
+    """The angle from the moon at five passages of the near apsis, integrated and from the map."""
+    moon, T = J[name], 3.02
+    model, x0, half = B._start_state(moon, a0, B.ecc_from_tisserand(a0, T), w0)
+    near = apsis((-model.mu, 0, 0), direction=1 if a0 > 1 else -1)
+    r = propagate_batch(model, x0[None], 0.0, 12 * half, events=[near], max_events=8, rtol=1e-12, atol=1e-12)
+    x = r.ev_x[0][:5]
+    off = np.arctan2(x[:, 1], x[:, 0] + model.mu) - B.keplerian_map(moon, a0, w0, T, n=4)["omega"]
+    assert np.abs((off + np.pi) % (2 * np.pi) - np.pi).max() < 0.01
+
+
 def test_capture_map_energy_thresholds():
     eu = J["EUROPA"]
     lv = B.jacobi_levels(eu)
@@ -66,6 +78,16 @@ def test_capture_map_energy_thresholds():
     cap = op["captured"]
     assert 0.01 < op["fraction_captured"] < 0.15
     assert (op["side"][cap] > 0).any() and (op["side"][cap] < 0).any()
+    # the seeds are closest points: the mean of the distances just before and just after is larger
+    model = eu.cr3bp()
+    moon = np.array([1.0 - model.mu, 0.0, 0.0])
+    dist = lambda h: np.linalg.norm(propagate_batch(model, op["seeds"], 0.0, h).xf[:, :3] - moon, axis=1)
+    assert np.all(dist(1e-3) + dist(-1e-3) > 2.0 * np.linalg.norm(op["seeds"][:, :3] - moon, axis=1))
+    # and no captured one leaves the sphere, however many closest points it has
+    hill = 2.0 * (model.mu / 3.0) ** (1.0 / 3.0)
+    late = propagate_batch(model, op["seeds"][cap], 0.0, 40.0, events=[range_event(center=moon, radius=eu.radius / eu.sma, direction=-1, terminal=1),
+                                                                       range_event(center=moon, radius=hill, direction=1, terminal=1)])
+    assert np.all(np.linalg.norm(late.xf[:, :3] - moon, axis=1) < 0.999 * hill)
     # they arrive on planet-centred orbits just inside or just outside the moon's
     ratio = op["a_in"][cap] / eu.sma
     assert np.all((ratio > 0.85) & (ratio < 1.2))

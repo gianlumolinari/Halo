@@ -46,10 +46,10 @@ def server(monkeypatch, tmp_path):
             super().__init__(b[: len(b) - Reply.cut])
             self.headers = {"Content-Length": str(len(b))}
 
-    def urlopen(req, timeout=None):
+    def open_url(req, timeout=None):
         asked.append(req)
         return Reply(files[req.full_url.rsplit("/", 1)[1]])
-    monkeypatch.setattr(E.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(E, "open_url", open_url)
     return Reply, asked
 
 

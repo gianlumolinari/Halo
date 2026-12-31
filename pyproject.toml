@@ -16,6 +16,7 @@ dependencies = [
     "h5py>=3",
     "requests>=2.28",
     "requests-cache>=1.0",
+    "certifi",
 ]
 
 [project.urls]

@@ -24,7 +24,7 @@ THEMES = {
     "dark": dict(
         name="Dark",
         bg="#11151d", bg_alt="#171c27", surface="#1c2230", surface_hi="#252d3f",
-        nav="#0c0f15", nav_sel="#1c2b45", border="#2a3346", border_hi="#3d4b66",
+        nav="#0c0f15", nav_sel="#1c2b45", nav_head="#5f8fff", border="#2a3346", border_hi="#3d4b66",
         text="#e6eaf2", text_dim="#95a0b5", text_muted="#687388",
         accent="#4da3ff", accent_bg="#2463c9", accent_hi="#3475df",
         ok="#44d07b", ok_bg="#163324", warn="#f5b951", warn_bg="#362812",
@@ -34,7 +34,7 @@ THEMES = {
     "light": dict(
         name="Light",
         bg="#f4f6fa", bg_alt="#ebeff5", surface="#ffffff", surface_hi="#e6ecf5",
-        nav="#e9edf4", nav_sel="#d4e3fa", border="#cfd7e6", border_hi="#9fb0cc",
+        nav="#e9edf4", nav_sel="#d4e3fa", nav_head="#173f9e", border="#cfd7e6", border_hi="#9fb0cc",
         text="#182030", text_dim="#4c5870", text_muted="#738099",
         accent="#1d5fc4", accent_bg="#2366cf", accent_hi="#1b54ad",
         ok="#1b8749", ok_bg="#ddf4e6", warn="#9a6400", warn_bg="#fdf0d5",
@@ -44,7 +44,7 @@ THEMES = {
     "contrast": dict(
         name="High Contrast",
         bg="#05070a", bg_alt="#0c1016", surface="#10151e", surface_hi="#1c2433",
-        nav="#000000", nav_sel="#0f3460", border="#52607a", border_hi="#8aa4d0",
+        nav="#000000", nav_sel="#0f3460", nav_head="#86b0ff", border="#52607a", border_hi="#8aa4d0",
         text="#ffffff", text_dim="#d4dceb", text_muted="#9fb0cc",
         accent="#6ec1ff", accent_bg="#1860c8", accent_hi="#2a78e8",
         ok="#5ef296", ok_bg="#0c3a20", warn="#ffd166", warn_bg="#423000",
@@ -75,9 +75,7 @@ QListWidget#nav {{
     font-size: 13px; padding: 6px 6px; outline: none;
 }}
 QListWidget#nav::item {{ padding: 5px 10px; color: {t['text_dim']}; border-radius: 7px; }}
-QLabel#nav_head {{
-    background: {t['nav']}; color: {t['text_muted']}; font-size: 12px; font-weight: 600; padding: 12px 0 2px 10px;
-}}
+QLabel#nav_head {{ background: {t['nav']}; color: {t['nav_head']}; }}
 QListWidget#nav::item:hover {{ background: {t['surface']}; color: {t['text']}; }}
 QListWidget#nav::item:selected {{
     background: {t['nav_sel']}; color: {t['text']}; font-weight: 600;

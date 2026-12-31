@@ -5,7 +5,6 @@ Supported element sets (km, s, rad):
   * ``cartesian``: ``[x, y, z, vx, vy, vz]``
   * ``keplerian``: ``[a, e, i, raan, argp, nu]`` (elliptic ``a > 0`` & hyperbolic ``a < 0``)
   * ``mee``: modified equinoctial ``[p, f, g, h, k, L]`` (Walker 1985; posigrade default)
-  * ``equinoctial``: classical ``[a, h, k, p, q, lam]``
   * ``spherical``: ``[r, ra, dec, v, fpa, az]`` (right ascension, declination, flight-path angle, azimuth)
   * ``cylindrical``: ``[rho, phi, z, vrho, vphi, vz]``
   * ``delaunay``: ``[l, g, h, L, G, H]`` (elliptic only)
@@ -285,7 +284,7 @@ def jacobian(state, src: str, dst: str, mu: float = 398600.435507, rel_step: flo
     return J
 
 
-# ------------------------------------ First-order J2 Brouwer-Lyddane (Schaub & Junkins App. F)
+# ------------------------------------ First-order J2 Brouwer-Lyddane (Schaub & Junkins, App. G of the 2002 edition)
 def _brouwer_map(a, e, inc, raan, argp, M, j2: float, r_eq: float, *, sign: float) -> np.ndarray:
     """First-order Brouwer-Lyddane mapping (sign = +1: mean->osc; -1: osc->mean)."""
     from .orbit import mean_to_true

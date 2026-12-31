@@ -19,7 +19,7 @@
   <img class="logo" src="../src/halo/gui/icon.png" alt="">
   <h1>Halo</h1>
   <p>Trajectory design and three-body dynamics, as a desktop application and a Python library with Fortran kernels, for macOS, Windows and Linux. Choose a body of the Solar System, design the transfer or the tour, and see which rockets can launch it; or explore periodic orbits, manifolds, connections and cyclers. Two pages teach rotation matrices and differential correction with your numbers. Every page gives its result as a Python and a MATLAB script, and flights also as a script for NASA's GMAT.</p>
-  <p><a href="https://github.com/gianlumolinari/Halo/releases">Installers</a> · <a href="https://github.com/gianlumolinari/Halo">Source</a> · <a href="pages.md">Pages</a> · <a href="validation.md">Checks against published numbers</a> · <a href="library-guide.md">Library</a></p>
+  <p><a href="https://github.com/gianlumolinari/Halo/releases">Installers</a> · <a href="https://github.com/gianlumolinari/Halo">Source</a> · <a href="pages.md">Pages</a> · <a href="validation.md">Checks against published numbers</a> · <a href="library-guide.md">Library</a> · <a href="api/README.md">Equations and derivations</a></p>
   <img src="figures/page_connections.jpg" alt="Manifolds of two Lyapunov orbits and a connection between them">
   <div class="row">
     <figure><img src="figures/page_atlas.jpg" alt=""><figcaption>Solar System atlas</figcaption></figure>
@@ -32,9 +32,12 @@
     <figure><img src="figures/page_papers.jpg" alt=""><figcaption>Reproduce a paper: equations and printed values</figcaption></figure>
   </div>
   <h2>Install from source</h2>
+  <p>macOS, in Terminal (Conda and Homebrew are not needed):</p>
+  <pre>curl -fsSL https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_macos.sh | bash</pre>
+  <p>Linux:</p>
   <pre>git clone https://github.com/gianlumolinari/Halo.git
 cd Halo
-bash install_macos.sh --make-app     # Linux: bash install_linux.sh</pre>
+bash install_linux.sh</pre>
   <p>Windows, in PowerShell:</p>
   <pre>irm https://raw.githubusercontent.com/gianlumolinari/Halo/main/install_windows.ps1 | iex</pre>
   <p>BSD 3-Clause licence.</p>

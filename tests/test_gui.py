@@ -1144,3 +1144,18 @@ def test_results_row_shows_every_card(wrapped):
         rows[n, width] = strip.height()
     right.close()
     assert rows[9, 500] > rows[6, 500] > rows[6, 1400] == rows[3, 1400]
+
+
+def test_the_headings_of_the_sidebar_are_complete(window):
+    """The item of a heading is as high as its text needs, in the colour of the theme for headings."""
+    from halo.gui import theme
+    seen = 0
+    for k in range(window.nav.count()):
+        item = window.nav.item(k)
+        label = window.nav.itemWidget(item)
+        if label is None or label.objectName() != "nav_head":
+            continue
+        seen += 1
+        assert label.font().bold() and item.sizeHint().height() >= label.sizeHint().height()
+    assert seen >= 5
+    assert all(t["nav_head"] != t["nav"] for t in theme.THEMES.values())

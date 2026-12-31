@@ -1,6 +1,6 @@
 # Sources
 
-The works Halo's methods and checks come from. Each page of the application lists its own under Theory and Checks.
+The works Halo's methods and checks come from. Each page of the application lists its own under Theory and Checks, and each chapter of the [guide to the library](api/README.md) names them at the equations.
 
 **Orbits and transfers**
 
@@ -10,6 +10,19 @@ The works Halo's methods and checks come from. Each page of the application list
 - Vallado, D. A. *Fundamentals of Astrodynamics and Applications*, Microcosm Press.
 - Izzo, D. Revisiting Lambert's problem. *Celestial Mechanics and Dynamical Astronomy* 121, 1–15, 2015.
 - Sims, J. A., Flanagan, S. N. Preliminary design of low-thrust interplanetary missions. AAS 99-338, 1999.
+- Petropoulos, A. E., Longuski, J. M. Shape-based algorithm for the automated design of low-thrust, gravity-assist trajectories. *Journal of Spacecraft and Rockets* 41, 787–796, 2004.
+- Battin, R. H. *An Introduction to the Mathematics and Methods of Astrodynamics*, revised edition. AIAA, 1999.
+- Murray, C. D., Dermott, S. F. *Solar System Dynamics*. Cambridge University Press, 2000.
+- Schaub, H., Junkins, J. L. *Analytical Mechanics of Aerospace Systems*. 2002.
+- Montenbruck, O., Gill, E. *Satellite Orbits*. Springer, 2000.
+- Strange, N. J., Longuski, J. M. Graphical method for gravity-assist trajectory design. *Journal of Spacecraft and Rockets* 39, 9–16, 2002.
+- Kizner, W. A method of describing miss distances for lunar and interplanetary trajectories. *Planetary and Space Science* 7, 125–131, 1961.
+- Izzo, D., Becerra, V. M., Myatt, D. R., Nasuto, S. J., Bishop, J. M. Search space pruning and global optimisation of multiple gravity assist spacecraft trajectories. *Journal of Global Optimization* 38, 283–296, 2007.
+- Landau, D., Campagnola, S., Pellegrini, E. Star searches for patched-conic trajectories. *The Journal of the Astronautical Sciences* 69, 1613–1648, 2022.
+- Walker, M. J. H., Ireland, B., Owens, J. A set of modified equinoctial orbit elements. *Celestial Mechanics* 36, 409–419, 1985.
+- Brouwer, D. Solution of the problem of artificial satellite theory without drag. *The Astronomical Journal* 64, 378, 1959.
+- Lyddane, R. H. Small eccentricities or inclinations in the Brouwer theory of the artificial satellite. *The Astronomical Journal* 68, 555, 1963.
+- Clohessy, W. H., Wiltshire, R. S. Terminal guidance system for satellite rendezvous. *Journal of the Aerospace Sciences* 27, 653–658, 1960.
 
 **Three-body problem**
 
@@ -17,11 +30,16 @@ The works Halo's methods and checks come from. Each page of the application list
 - Broucke, R. A. *Periodic Orbits in the Restricted Three-Body Problem with Earth–Moon Masses*. JPL Technical Report 32-1168, 1968.
 - Howell, K. C. Three-dimensional, periodic, "halo" orbits. *Celestial Mechanics* 32, 53–71, 1984.
 - Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics. *Chaos* 10, 427–469, 2000.
+- Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. Low energy transfer to the Moon. *Celestial Mechanics and Dynamical Astronomy* 81, 63–73, 2001.
 - Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. *Dynamical Systems, the Three-Body Problem and Space Mission Design*. Marsden Books.
 - Zimovan-Spreen, E. M., Howell, K. C., Davis, D. C. Near rectilinear halo orbits and nearby higher-period dynamical structures: orbital stability and resonance properties. *Celestial Mechanics and Dynamical Astronomy* 132, 28, 2020.
 - Ross, S. D., Roberts-Tsoukkas, M. Stable low-energy prograde Earth–Moon cycler orbits. AAS 25-621, 2025.
 - Parker, J. S., Anderson, R. L. *Low-Energy Lunar Trajectory Design*. JPL Deep Space Communications and Navigation Series, 2013.
 - Gómez, G., Llibre, J., Martínez, R., Simó, C. *Dynamics and Mission Design Near Libration Points*, Vol. I. World Scientific, 2001.
+- Gómez, G., Marcote, M., Mondelo, J. M. The invariant manifold structure of the spatial Hill's problem. *Dynamical Systems* 20, 115, 2005.
+- Carletta, S., Pontani, M., Teofilatto, P. *Aerospace* 9, 175, 2022, for the restricted four-body problem with elliptic and inclined orbits.
+- Simó, C., Gómez, G., Jorba, À., Masdemont, J. The bicircular model near the triangular libration points of the RTBP. 1995.
+- Wiggins, S. *Introduction to Applied Nonlinear Dynamical Systems and Chaos*, 2nd ed., Springer, 2003.
 - Howell, K. C., Barden, B. T., Lo, M. W. Application of dynamical systems theory to trajectory design for a libration point mission. *Journal of the Astronautical Sciences* 45(2), 161–178, 1997.
 - Dei Tos, D. A., Topputo, F. Trajectory refinement of three-body orbits in the real solar system model. *Advances in Space Research* 59, 2117–2132, 2017.
 - Pavlak, T. A. PhD thesis, Purdue University, 2013, and Boudad, K. K. PhD thesis, Purdue University, 2022, for rotating frames that follow the bodies.
@@ -33,6 +51,16 @@ The works Halo's methods and checks come from. Each page of the application list
 
 - Campagnola, S., Russell, R. P. Endgame problem part 1: V-infinity-leveraging technique and the leveraging graph. *Journal of Guidance, Control, and Dynamics* 33, 463–475, 2010.
 - Campagnola, S., Russell, R. P. Endgame problem part 2: multibody technique and the Tisserand–Poincaré graph. *Journal of Guidance, Control, and Dynamics* 33, 476–486, 2010.
+- Campagnola, S., Buffington, B. B., Lam, T., Petropoulos, A. E., Pellegrini, E. Tour design techniques for the Europa Clipper mission. *Journal of Guidance, Control, and Dynamics* 42, 2615–2626, 2019.
+- Koon, W. S., Lo, M. W., Marsden, J. E., Ross, S. D. Constructing a low energy transfer between Jovian moons. *Contemporary Mathematics* 292, 129–145, 2002.
+
+**Gravity of bodies**
+
+- Pines, S. Uniform representation of the gravitational potential and its derivatives. *AIAA Journal* 11, 1508–1511, 1973.
+- Werner, R. A., Scheeres, D. J. Exterior gravitation of a polyhedron derived and compared with harmonic and mascon gravitation representations of asteroid 4769 Castalia. *Celestial Mechanics and Dynamical Astronomy* 65, 1997.
+- Van Oosterom, A., Strackee, J. The solid angle of a plane triangle. *IEEE Transactions on Biomedical Engineering* BME-30, 125–126, 1983.
+- Marsden, B. G., Sekanina, Z., Yeomans, D. K. Comets and nongravitational forces. V. *The Astronomical Journal* 78, 211, 1973.
+- NIST Digital Library of Mathematical Functions, <https://dlmf.nist.gov>.
 
 **Ephemerides and software**
 
@@ -44,6 +72,13 @@ The works Halo's methods and checks come from. Each page of the application list
 **Numerical methods**
 
 - Hairer, E., Lubich, C., Wanner, G. *Geometric Numerical Integration*, 2nd ed., Springer, 2006.
+- Hairer, E., Nørsett, S. P., Wanner, G. *Solving Ordinary Differential Equations I*, 2nd ed., Springer, 1993.
+- Fehlberg, E. NASA TR R-287, 1968, for the Runge–Kutta method of orders 7 and 8.
+- Jorba, À., Zou, M. A software package for the numerical integration of ODEs by means of high-order Taylor methods. *Experimental Mathematics* 14, 99–117, 2005.
+- Biscani, F., Izzo, D. Revisiting high-order Taylor methods for astrodynamics and celestial mechanics. arXiv:2105.00800, 2021.
+- Bravetti, A., Seri, M., Vermeeren, M., Zadra, F. Numerical integration in celestial mechanics: a case for contact geometry. arXiv:1909.02613, 2019.
+- Kahan, W., Li, R.-C. Composition constants for raising the orders of unconventional schemes for ordinary differential equations. *Mathematics of Computation* 66, 1089–1099, 1997.
+- Wan, E. A., van der Merwe, R. The unscented Kalman filter for nonlinear estimation. 2000.
 - Yoshida, H. Construction of higher order symplectic integrators. *Physics Letters A* 150, 262–268, 1990.
 - Wisdom, J., Holman, M. Symplectic maps for the N-body problem. *Astronomical Journal* 102, 1528–1538, 1991.
 - Stoer, J., Bulirsch, R. *Introduction to Numerical Analysis*, Springer.
@@ -52,6 +87,7 @@ The works Halo's methods and checks come from. Each page of the application list
 - Ross, S. D., Scheeres, D. J. Multiple gravity assists, capture, and escape in the restricted three-body problem. *SIAM Journal on Applied Dynamical Systems* 6(3), 576–596, 2007.
 - Nocedal, J., Wright, S. J. *Numerical Optimization*, 2nd ed., Springer, 2006.
 - Storn, R., Price, K. Differential evolution: a simple and efficient heuristic for global optimization over continuous spaces. *Journal of Global Optimization* 11, 341–359, 1997.
+- Brest, J., Greiner, S., Bošković, B., Mernik, M., Žumer, V. Self-adapting control parameters in differential evolution: a comparative study on numerical benchmark problems. *IEEE Transactions on Evolutionary Computation* 10, 646–657, 2006.
 - Wales, D. J., Doye, J. P. K. Global optimization by basin-hopping and the lowest energy structures of Lennard-Jones clusters containing up to 110 atoms. *Journal of Physical Chemistry A* 101, 5111–5116, 1997.
 - Addis, B., Cassioli, A., Locatelli, M., Schoen, F. A global optimization method for the design of space trajectories. *Computational Optimization and Applications* 48, 635–652, 2011.
 - European Space Agency, Advanced Concepts Team. Global Trajectory Optimisation Problems: Cassini1 and Cassini2.

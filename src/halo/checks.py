@@ -383,7 +383,7 @@ def _ueda_flyby():
     m = CR3BP(mu=gm / (ge + gm), lstar=L, tstar=np.sqrt(L**3 / (ge + gm)))
     x0 = [1 - m.mu + 13090.394 / L, 0.0, -70021.838 / L, 0.0, -0.105411 / m.vstar, 0.0]
     o = cr3bp.correct_symmetric(m, x0, 6.5624 * DAY / m.tstar / 2, fix="z")
-    q = min(ot.flyby(o, h_km=200.0, t_max_days=6.0492, h_flyby_km=50.0, inclination=30.0, count=8, faster=False), key=lambda q: q.total_ms)
+    q = min(ot.flyby(o, h_km=200.0, t_max_days=6.0492, h_flyby_km=50.0, inclination=30.0, faster=False), key=lambda q: q.total_ms)
     return [Row("Period of the orbit", 6.5624, o.period * m.tstar / DAY, "days", 4, 1e-4),
             Row("Speed at the furthest point", 0.105411, abs(o.x0[4]) * m.vstar, "km/s", 6, 2e-6),
             Row("Burn at departure", 3131.7, q.dv_departure, "m/s", 1, 2.0),

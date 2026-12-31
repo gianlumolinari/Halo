@@ -1,4 +1,4 @@
-"""Scenario B: CR3BP periodic orbits, families, invariant manifolds,
+"""CR3BP periodic orbits, families, invariant manifolds,
 Poincare sections and heteroclinic connections.
 
 Workflow:

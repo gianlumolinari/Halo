@@ -6,8 +6,8 @@ Runge-Kutta-Fehlberg 7(8) (Fehlberg 1968, NASA TR R-287): 13 stages, the
 the 7th-order one controls the step.
 
 A Python driver over the model's vector field (model.f), so it is slower than
-the Fortran DOP853 in halo.propagate; it is here as the independent
-integrator of the design document, for cross-checks on long arcs. The
+the Fortran DOP853 in halo.propagate; it is here as an independent
+integrator for cross-checks on long arcs. The
 coefficients are checked by the row-sum condition and by the observed order
 of convergence (tests/test_numerics.py)."""
 from __future__ import annotations

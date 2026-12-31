@@ -1831,6 +1831,15 @@ def own_trajectory_job(own=None, progress=print, cancel=_noop):
     return dict(own=own, intervals=r, flights=flights)
 
 
+def refine_trajectory_job(own=None, key="elliptic", burns=None, follows=None, progress=print, cancel=_noop):
+    """The trajectory of another model that is nearest to the one of a file (halo.model_change.refine)."""
+    from . import model_change
+    r = model_change.refine(own, key, burns=burns, follows=follows, progress=lambda n, gap: progress(f"step {n}"), cancel=cancel)
+    if cancel():
+        raise Cancelled
+    return r
+
+
 # ------------------------------------------------- manifolds & connections
 def connections_search(system="earth-moon", orbit_a="L1 Lyapunov", orbit_b="L2 Lyapunov", size=0.15, size_b=None,
                        realm="secondary", scan=False, n=160, max_crossings=2, progress=print):

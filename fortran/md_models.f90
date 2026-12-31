@@ -12,6 +12,17 @@
 !   MODEL_BCP_SB1 = 5   p = [mu, mE, mM, aEM, wEM, th0]   (Sun-B1 rotating frame)
 !   MODEL_ER3BP   = 6   p = [mu, e]                    (Szebehely pulsating-rotating,
 !                       independent variable is true anomaly nu)
+!   MODEL_ER4BP   = 7   p = [mu, e, split, m, a4, e4, n4, M4, P4(3), Q4(3)]
+!                       (as MODEL_ER3BP, with a further body on an ellipse of any inclination)
+!   MODEL_HILL    = 8   p = [0]                        (Hill's problem, centred on the smaller body)
+!
+! For MODEL_ER4BP the unit of length is the semi-major axis of the pair and the pulsating length is
+! rho = (1 - e^2)/(1 + e cos nu). The further orbit has semi-major axis a4, eccentricity e4, mean motion n4 (in units
+! of the pair's), mean anomaly M4 at nu = 0, P4 and Q4 are the unit vectors to its periapsis and 90 degrees ahead,
+! along the axes (periapsis, 90 degrees ahead, normal) of the pair's own orbit.
+!   split = 0: the body, of mass m (that of the pair is 1), goes round the barycentre of the pair and attracts it
+!   split = 1: the orbit is that of the two bodies of which the second primary consists; m is the part of its mass
+!              that is in the smaller one, and the orbit is that of the smaller one relative to the larger one
 !
 ! For MODEL_NBODY:
 !   - isun, ksrp optional: cannonball SRP, a = nu * ksrp (r - r_sun)/|r - r_sun|^3
@@ -31,10 +42,11 @@ module md_models
   use md_gravity, only: grav_eval
   implicit none
   private
-  public :: rhs, accel, MODEL_TWOBODY, MODEL_CR3BP, MODEL_BCP, MODEL_NBODY, MODEL_BCP_SB1, MODEL_ER3BP
+  public :: rhs, accel, MODEL_TWOBODY, MODEL_CR3BP, MODEL_BCP, MODEL_NBODY, MODEL_BCP_SB1, MODEL_ER3BP, &
+            MODEL_ER4BP, MODEL_HILL
 
   integer, parameter :: MODEL_TWOBODY = 1, MODEL_CR3BP = 2, MODEL_BCP = 3, MODEL_NBODY = 4
-  integer, parameter :: MODEL_BCP_SB1 = 5, MODEL_ER3BP = 6
+  integer, parameter :: MODEL_BCP_SB1 = 5, MODEL_ER3BP = 6, MODEL_ER4BP = 7, MODEL_HILL = 8
   real(dp), parameter :: PI = 3.1415926535897932384626433832795_dp
 
 contains
@@ -114,6 +126,44 @@ contains
        end if
     end if
   end subroutine pm_thirdbody
+
+  ! Mean anomaly at the true anomaly nu, without jumps: E = nu - 2 atan(b sin nu/(1 + b cos nu)), b = e/(1 + sqrt(1 - e^2)).
+  pure real(dp) function mean_of_true(nu, e) result(M)
+    real(dp), intent(in) :: nu, e
+    real(dp) :: b, EE
+    b = e / (1.0_dp + sqrt(1.0_dp - e * e))
+    EE = nu - 2.0_dp * atan2(b * sin(nu), 1.0_dp + b * cos(nu))
+    M = EE - e * sin(EE)
+  end function mean_of_true
+
+  ! Kepler's equation E - e sin E = M by Newton's method; M is brought to [-pi, pi], where the start E = M + 0.85 e sign(sin M)
+  ! converges for every e < 1.
+  pure real(dp) function ecc_of_mean(M, e) result(EE)
+    real(dp), intent(in) :: M, e
+    real(dp) :: Mw, d
+    integer :: it
+    Mw = modulo(M + PI, 2.0_dp * PI) - PI
+    EE = Mw + 0.85_dp * e * sign(1.0_dp, Mw)
+    do it = 1, 60
+       d = (EE - e * sin(EE) - Mw) / (1.0_dp - e * cos(EE))
+       EE = EE - d
+       if (abs(d) < 1.0e-15_dp * max(1.0_dp, abs(EE))) exit
+    end do
+  end function ecc_of_mean
+
+  ! Place of the further body of MODEL_ER4BP at the true anomaly nu, in the pulsating-rotating axes and units.
+  pure subroutine er4bp_body(p, nu, u)
+    real(dp), intent(in) :: p(:), nu
+    real(dp), intent(out) :: u(3)
+    real(dp) :: M4, E4, X(3), rho, c, s
+    M4 = p(8) + p(7) * mean_of_true(nu, p(2))
+    E4 = ecc_of_mean(M4, p(6))
+    X = p(5) * ((cos(E4) - p(6)) * p(9:11) + sqrt(1.0_dp - p(6) * p(6)) * sin(E4) * p(12:14))
+    c = cos(nu)
+    s = sin(nu)
+    rho = (1.0_dp - p(2) * p(2)) / (1.0_dp + p(2) * c)
+    u = [c * X(1) + s * X(2), -s * X(1) + c * X(2), X(3)] / rho
+  end subroutine er4bp_body
 
   ! Zonal J2 acceleration of a body with GM mu, radius rb and unit pole k:
   ! a = -(3/2) J2 mu rb^2 / r^5 [ (1 - 5 u^2/r^2) r + 2 u k ],  u = r . k
@@ -270,6 +320,47 @@ contains
           G_om(2, 2) = G_om(2, 2) + 1.0_dp
           G = fac * G_om
           G(3, 3) = G(3, 3) - fac * ec
+          H(1, 2) = 2.0_dp
+          H(2, 1) = -2.0_dp
+       end if
+    case (MODEL_ER4BP)
+       ! as MODEL_ER3BP; in these units the attraction of every body is multiplied by 1/(1 + e cos nu)
+       mu = p(1)
+       ecc = p(2)
+       a_om = 0.0_dp; G_om = 0.0_dp
+       call pm_term(1.0_dp - mu, [r(1) + mu, r(2), r(3)], a_om, G_om, want)
+       call er4bp_body(p, t, u)
+       b1 = [1.0_dp - mu, 0.0_dp, 0.0_dp]
+       if (p(3) == 0.0_dp) then
+          call pm_term(mu, r - b1, a_om, G_om, want)
+          if (p(4) /= 0.0_dp) call pm_thirdbody(p(4), r, u, a_om, G_om, want)
+       else
+          call pm_term(mu * (1.0_dp - p(4)), r - (b1 - p(4) * u), a_om, G_om, want)
+          call pm_term(mu * p(4), r - (b1 + (1.0_dp - p(4)) * u), a_om, G_om, want)
+       end if
+       a_om(1) = a_om(1) + r(1)
+       a_om(2) = a_om(2) + r(2)
+       ec = ecc * cos(t)
+       fac = 1.0_dp / (1.0_dp + ec)
+       a(1) = 2.0_dp * v(2) + fac * a_om(1)
+       a(2) = -2.0_dp * v(1) + fac * a_om(2)
+       a(3) = fac * (a_om(3) - ec * r(3))
+       if (want) then
+          G_om(1, 1) = G_om(1, 1) + 1.0_dp
+          G_om(2, 2) = G_om(2, 2) + 1.0_dp
+          G = fac * G_om
+          G(3, 3) = G(3, 3) - fac * ec
+          H(1, 2) = 2.0_dp
+          H(2, 1) = -2.0_dp
+       end if
+    case (MODEL_HILL)
+       call pm_term(1.0_dp, r, a, G, want)
+       a(1) = a(1) + 3.0_dp * r(1) + 2.0_dp * v(2)
+       a(2) = a(2) - 2.0_dp * v(1)
+       a(3) = a(3) - r(3)
+       if (want) then
+          G(1, 1) = G(1, 1) + 3.0_dp
+          G(3, 3) = G(3, 3) - 1.0_dp
           H(1, 2) = 2.0_dp
           H(2, 1) = -2.0_dp
        end if

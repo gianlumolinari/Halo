@@ -1,4 +1,4 @@
-"""Small-Body Proximity Operations & Non-Gravitational Forces (Track 6E):
+"""Gravity of small bodies and forces other than gravity:
   * Homogeneous triaxial ellipsoid gravity (Carlson elliptic integrals)
   * Mascon gravity (potential, acceleration, gradient)
   * Werner–Scheeres (1996) constant-density polyhedron gravity + ``.obj`` loader
@@ -49,9 +49,7 @@ def triaxial_ellipsoid_accel(r, mu: float, a: float, b: float, c: float) -> np.n
     else:
         hi = x * x + y * y + z * z
         lam = brentq(lambda s: x * x / (a2 + s) + y * y / (b2 + s) + z * z / (c2 + s) - 1.0, 0.0, hi)
-    ax = -1.5 * mu * x * float(elliprd(b2 + lam, c2 + lam, a2 + lam)) / 3.0 * 3.0
-    # Note: integral_lam^inf ds / ((a^2+s) sqrt((a^2+s)(b^2+s)(c^2+s))) = (2/3) * R_D(b^2+lam, c^2+lam, a^2+lam)
-    # and for a sphere (a=b=c, lam=r^2-a^2): R_D(r^2, r^2, r^2) = 1/r^3 -> -(3/2)*mu*x*(2/3)/r^3 = -mu*x/r^3!
+    # integral from lam to infinity of ds / ((a^2+s) sqrt((a^2+s)(b^2+s)(c^2+s))) = (2/3) R_D(b^2+lam, c^2+lam, a^2+lam)
     ax = -mu * x * float(elliprd(b2 + lam, c2 + lam, a2 + lam))
     ay = -mu * y * float(elliprd(c2 + lam, a2 + lam, b2 + lam))
     az = -mu * z * float(elliprd(a2 + lam, b2 + lam, c2 + lam))

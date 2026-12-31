@@ -620,7 +620,7 @@ def _direction(home, body, x):
     return u / np.linalg.norm(u)
 
 
-def flyby(orbit, *, h_km=185.0, t_max_days=8.0, h_flyby_km=100.0, inclination=None, count=12, step_days=0.5,
+def flyby(orbit, *, h_km=185.0, t_max_days=8.0, h_flyby_km=100.0, inclination=None, count=16, step_days=0.5,
           seed=1, faster=True, progress=None, cancel=None):
     """Transfers with a burn close to the second body and a burn on arrival.
 

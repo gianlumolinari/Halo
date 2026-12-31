@@ -1,5 +1,5 @@
-"""Low-thrust legs, Sims-Flanagan transcription (first step of the deferred
-low-thrust work; the leg is an ordinary segment between two nodes).
+"""Low-thrust legs, Sims-Flanagan transcription; the leg is an ordinary segment
+between two nodes.
 
 The leg [t0, t1] is split into N segments of equal duration; each carries one
 impulse at its midpoint, bounded by the thrust the engine can deliver over
@@ -240,20 +240,29 @@ class SimsFlanaganLeg:
         from .trajectory import Node, Segment, Trajectory
         u = np.asarray(throttles, float).reshape(self.nseg, 3)
         tb = TwoBody(mu=self.mu, center="SUN", frame="ECLIPJ2000")
-        f, b, path = self.propagate(u, m1, record=True)
         tr = Trajectory(scenario="low-thrust:sims-flanagan", fidelity="two-body",
                         meta=dict(nseg=self.nseg, thrust=self.sc.thrust, isp=self.sc.isp, m0=self.m0, m1=float(m1)))
-        # rebuild the forward-time chain from the start: half arc, impulse, half arc, ...
-        r, v, m = self.x0[:3].copy(), self.x0[3:].copy(), self.m0
+        # burns and masses as in the constraints: with the mass before the burn in the first half of the leg,
+        # and, counted back from m1, with the mass after the burn in the second half
+        dvs, masses = np.zeros_like(u), np.zeros(self.nseg)
+        nf, m = (self.nseg + 1) // 2, self.m0
+        for i in range(nf):
+            dvs[i] = u[i] * self._dvmax(m)
+            m = masses[i] = m * np.exp(-np.linalg.norm(dvs[i]) / self.sc.veff)
+        m = float(m1)
+        for i in range(self.nseg - 1, nf - 1, -1):
+            dvs[i], masses[i] = u[i] * self._dvmax(m), m
+            m = m * np.exp(np.linalg.norm(dvs[i]) / self.sc.veff)
+        # the chain in the order of time: half arc, impulse, half arc, ...
+        r, v = self.x0[:3].copy(), self.x0[3:].copy()
         t = self.t0
         prev = Node(epoch=t)
         for i in range(self.nseg):
             s1 = Segment(tb, t, t + self.dt / 2, np.r_[r, v], kind="kepler")
             s1.propagate(n=n_per_arc)
             r, v = s1.xf[:3], s1.xf[3:]
-            dv = u[i] * self._dvmax(m)
-            m = m * np.exp(-np.linalg.norm(dv) / self.sc.veff)
-            nd = Node(epoch=t + self.dt / 2, events=[dict(type="dv", vector=dv.tolist(), frame="ECLIPJ2000", mass=float(m))])
+            dv = dvs[i]
+            nd = Node(epoch=t + self.dt / 2, events=[dict(type="dv", vector=dv.tolist(), frame="ECLIPJ2000", mass=float(masses[i]))])
             tr.add_segment(s1, prev, nd)
             v = v + dv
             s2 = Segment(tb, t + self.dt / 2, t + self.dt, np.r_[r, v], kind="kepler")
@@ -262,7 +271,6 @@ class SimsFlanaganLeg:
             end = Node(epoch=t + self.dt)
             tr.add_segment(s2, nd, end)
             prev, t = end, t + self.dt
-        del f, b, path
         return tr
 
 

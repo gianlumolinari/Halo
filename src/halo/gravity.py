@@ -4,7 +4,7 @@
     model = EphemerisNBody(center="EARTH", bodies=("MOON", "SUN"), et_ref=et0, gm={...}, gravity_field=field)
 
 The coefficients are fully normalised, as in ICGEM (.gfc) and GMAT (.cof) files. The acceleration and its gradient come from
-Pines' formulation, which has no singularity at the poles (Pines, AIAA J. 11 (1973) 1538; Lundberg and Schutz, J. Guid.
+Pines' formulation, which has no singularity at the poles (Pines, AIAA J. 11 (1973) 1508; Lundberg and Schutz, J. Guid.
 Control Dyn. 11 (1988) 31), in fortran/md_gravity.f90. The body turns at a constant rate about a fixed axis; tides, precession
 and the motion of the pole are left out. For the Earth and Mars the axes are right to 3e-6 rad after ten days, for the Moon,
 which rocks a little, to 1e-3 rad. The field is that of the central body.

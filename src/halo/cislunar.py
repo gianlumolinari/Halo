@@ -4,7 +4,7 @@ Provides:
   * Offline ``CISLUNAR_CATALOG`` of canonical Earth–Moon CR3BP periodic orbits
     (9:2 / 4:1 / 3:1 NRHO, L1/L2 Halo, DRO, Butterfly, Dragonfly, Lyapunov,
     Vertical, Axial) plus ``get_catalog_orbit(name, refine=True)``.
-  * ``find_synodic_resonance`` — locate ``p:q`` synodic resonance along a family.
+  * ``find_synodic_resonance`` — the southern L2 halo orbit, or the member of a family, in ``p:q`` resonance with the synodic month.
   * ``eclipse_phasing_scan`` — sweep initial orbit phase over 1–15 years using
     DE440 Sun–Earth–Moon conical eclipse geometry.
   * ``stack_ephemeris`` — multi-revolution DE440 N-body multiple-shooting
@@ -28,6 +28,8 @@ from .models import CR3BP, EphemerisNBody
 from .propagate import propagate
 
 T_SYNODIC_MOON_DAYS = 29.530588853
+T_SIDEREAL_MOON_DAYS = 27.321661
+SYNODIC_MONTH = 2.0 * math.pi * T_SYNODIC_MOON_DAYS / T_SIDEREAL_MOON_DAYS     # in the unit of time of the three-body problem
 R_MOON = 1737.4
 R_EARTH = 6378.1366
 MU_MOON = 4902.800118
@@ -67,12 +69,12 @@ CISLUNAR_CATALOG: dict[str, dict] = {
         period=1.5111111, note="Northern 9:2 NRHO twin (north-pole coverage bias)",
     ),
     "NRHO L2 S 4:1": dict(
-        family="L2 halo S", x0=[1.0315, 0.0, -0.1930, 0.0, -0.1185, 0.0],
-        period=1.665, note="4:1 synodic L2 southern NRHO (~7.38 d)",
+        family="L2 halo S", x0=[1.03604041, 0.0, -0.19032928, 0.0, -0.13183926, 0.0],
+        period=1.6977935408, note="Four revolutions between two new Moons (7.38 d), 5,800 km from the centre of the Moon at the closest point",
     ),
     "NRHO L2 S 3:1": dict(
-        family="L2 halo S", x0=[1.0598, 0.0, -0.2008, 0.0, -0.1636, 0.0],
-        period=2.220, note="3:1 synodic L2 southern NRHO (~9.84 d)",
+        family="L2 halo S", x0=[1.07503644, 0.0, -0.20212988, 0.0, -0.19219006, 0.0],
+        period=2.2637247211, note="Three revolutions between two new Moons (9.84 d), 15,400 km from the centre of the Moon at the closest point",
     ),
     "L2 Halo S (medium)": dict(
         family="L2 halo S", x0=[1.1044129146, 0.0, 0.0451063342, 0.0, 0.2213867394, 0.0],
@@ -166,26 +168,51 @@ def orbit_metrics(po: cr3bp.PeriodicOrbit) -> dict:
         perilune_r_km=rp, perilune_alt_km=rp - R_MOON,
         apolune_r_km=ra, apolune_alt_km=ra - R_MOON,
         stability=stab, stable=bool(np.isfinite(stab) and abs(stab) <= 1.0 + 1e-4),
-        synodic_ratio=T_SYNODIC_MOON_DAYS / T_d,
+        synodic_ratio=float(SYNODIC_MONTH / po.period),
         closure_km=float(po.periodicity_error() * m.lstar),
     )
 
 
+def _l2_halo_of_period(period: float) -> cr3bp.PeriodicOrbit:
+    """The southern L2 halo orbit with this period (units of the model), followed along the family from the nearest listed orbit."""
+    seeds = [get_catalog_orbit(n) for n in ("NRHO L2 S 9:2", "NRHO L2 S 4:1", "NRHO L2 S 3:1")]
+    po = min(seeds, key=lambda o: abs(o.period - period))
+    x, t, slope = po.x0, po.period, np.zeros(6)
+    step = 0.01
+    while t != period:
+        new = period if abs(period - t) <= step else t + math.copysign(step, period - t)
+        try:
+            po = cr3bp.correct_symmetric(po.model, x + slope * (new - t), new / 2.0, fix="tau", family="L2 halo S")
+            if np.linalg.norm(po.x0 - x) > 0.05:
+                raise RuntimeError("another orbit")
+        except RuntimeError:
+            step /= 2.0
+            if step < 1e-4:
+                raise ValueError(f"no southern L2 halo orbit with the period {period:.4f} was found") from None
+            continue
+        x, t, slope = po.x0, new, (po.x0 - x) / (new - t)
+    return po
+
+
 def find_synodic_resonance(p: int = 9, q: int = 2, family: cr3bp.OrbitFamily | None = None) -> dict:
-    """Find the member of ``family`` closest to a ``p:q`` Earth–Moon synodic resonance
-    (``p * T_orbit = q * T_synodic``)."""
-    target_days = (q / p) * T_SYNODIC_MOON_DAYS
+    """The orbit that makes ``p`` revolutions while the Moon passes the direction of the Sun ``q`` times,
+    ``p * period = q * synodic month``.
+
+    Without ``family`` it is the southern halo orbit about L2 with this period. With an Earth-Moon family it is the
+    member with the nearest period. The comparison uses the period divided by that of the Moon, because the month in
+    the units of the JPL catalogue has 27.85 days and not 27.32. ``target_period`` is in the units of the model and
+    ``target_period_days`` in days."""
+    if p < 1 or q < 1:
+        raise ValueError("p and q must be positive integers")
+    target = q / p * SYNODIC_MONTH
+    out = dict(target_period=target, target_period_days=q / p * T_SYNODIC_MOON_DAYS)
     if family is None:
-        m = CR3BP.system("earth-moon")
-        seed = get_catalog_orbit("NRHO L2 S 9:2", refine=True)
-        return dict(target_period_days=target_days, orbit=seed, metrics=orbit_metrics(seed),
-                    period_error_days=abs(seed.period * m.tstar / C.DAY - target_days))
-    m = family.members[0].model
-    periods = np.array([po.period * m.tstar / C.DAY for po in family.members])
-    idx = int(np.argmin(np.abs(periods - target_days)))
-    po = family.members[idx]
-    return dict(target_period_days=target_days, index=idx, orbit=po,
-                metrics=orbit_metrics(po), period_error_days=float(abs(periods[idx] - target_days)))
+        po = _l2_halo_of_period(target)
+    else:
+        out["index"] = int(np.argmin(np.abs(family.period - target)))
+        po = family[out["index"]]
+    return out | dict(orbit=po, metrics=orbit_metrics(po),
+                      period_error_days=float(abs(po.period - target) / (2.0 * math.pi) * T_SIDEREAL_MOON_DAYS))
 
 
 def eclipse_phasing_scan(po: cr3bp.PeriodicOrbit, et0: float, *, years: float = 0.5,

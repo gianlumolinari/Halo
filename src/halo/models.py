@@ -18,7 +18,7 @@ import numpy as np
 from . import _kernels as K
 from . import constants as C
 
-MODEL_TWOBODY, MODEL_CR3BP, MODEL_BCP, MODEL_NBODY, MODEL_BCP_SB1, MODEL_ER3BP = 1, 2, 3, 4, 5, 6
+MODEL_TWOBODY, MODEL_CR3BP, MODEL_BCP, MODEL_NBODY, MODEL_BCP_SB1, MODEL_ER3BP, MODEL_ER4BP, MODEL_HILL = 1, 2, 3, 4, 5, 6, 7, 8
 
 
 class Model:
@@ -485,6 +485,177 @@ class BCP_SB1(Model):
 
 
 @dataclass
+class Hill(Model):
+    """Hill's problem: the motion near the smaller of two bodies, which go round each other on circles.
+
+        x'' - 2 y' = 3 x - x/r^3,    y'' + 2 x' = -y/r^3,    z'' = -z - z/r^3
+
+    It is the circular restricted problem in the limit mu -> 0, with the origin at the smaller body, the unit of length
+    mu^(1/3) times the distance of the bodies and the same unit of time. No parameter is left in the equations. The larger
+    body is on the side of negative x. Source: G. Gomez, M. Marcote and J. M. Mondelo, Dynamical Systems 20 (2005) 115, eqs. (1)-(6)."""
+    mu: float = C.CR3BP_SYSTEMS["earth-moon"]["mu"]                  # used only by `from_pair` and `to_pair`
+    lstar: float = C.CR3BP_SYSTEMS["earth-moon"]["lstar"] * C.CR3BP_SYSTEMS["earth-moon"]["mu"] ** (1 / 3)
+    tstar: float = C.CR3BP_SYSTEMS["earth-moon"]["tstar"]
+    primaries: tuple = ("EARTH", "MOON")
+    kernel_id = MODEL_HILL
+    name = "hill"
+    frame = "synodic"
+
+    @classmethod
+    def system(cls, name: str) -> "Hill":
+        return cls.of(CR3BP.system(name))
+
+    @classmethod
+    def of(cls, m: CR3BP) -> "Hill":
+        return cls(mu=m.mu, lstar=m.lstar * m.mu ** (1 / 3), tstar=m.tstar, primaries=m.primaries)
+
+    def params(self):
+        return np.zeros(1)
+
+    def from_pair(self, x) -> np.ndarray:
+        """States of the circular problem (barycentre, unit of length L) -> states of Hill's problem."""
+        x = np.array(x, float)
+        x[..., 0] -= 1.0 - self.mu
+        return x / self.mu ** (1 / 3)
+
+    def to_pair(self, x) -> np.ndarray:
+        x = np.array(x, float) * self.mu ** (1 / 3)
+        x[..., 0] += 1.0 - self.mu
+        return x
+
+    def jacobi(self, x) -> np.ndarray:
+        """The integral 3 x^2 - z^2 + 2/r - v^2."""
+        x = np.asarray(x, float)
+        r, v = x[..., :3], x[..., 3:6]
+        return 3.0 * r[..., 0] ** 2 - r[..., 2] ** 2 + 2.0 / np.linalg.norm(r, axis=-1) - np.sum(v * v, axis=-1)
+
+    integral = jacobi
+
+    def lagrange_points(self) -> dict:
+        d = 3.0 ** (-1 / 3)                                          # 3 x = 1/x^2
+        return dict(L1=np.array([-d, 0.0, 0.0]), L2=np.array([d, 0.0, 0.0]))
+
+    def to_dict(self):
+        return dict(kind="hill", mu=self.mu, lstar=self.lstar, tstar=self.tstar, primaries=list(self.primaries))
+
+
+def _ellipse(R, V, gm):
+    """(a, e, M, P, Q, W) of the two-body orbit through R, V: semi-major axis, eccentricity, mean anomaly, and the unit vectors to
+    the periapsis, 90 degrees ahead of it in the orbit, and normal to the orbit."""
+    R, V = np.asarray(R, float), np.asarray(V, float)
+    r, h = np.linalg.norm(R), np.cross(R, V)
+    a = 1.0 / (2.0 / r - V @ V / gm)
+    ev = np.cross(V, h) / gm - R / r
+    e, W = float(np.linalg.norm(ev)), h / np.linalg.norm(h)
+    if not a > 0.0:
+        raise ValueError("the orbit is not an ellipse")
+    P = ev / e if e > 1e-10 else R / r
+    Q = np.cross(W, P)
+    E = np.arctan2(R @ Q / np.sqrt(1.0 - e * e), R @ P + a * e)      # R = a (cos E - e) P + a sqrt(1 - e^2) sin E Q
+    return float(a), e, float(E - e * np.sin(E)), P, Q, W
+
+
+@dataclass
+class ER4BP(ER3BP):
+    """The elliptic problem with a further body on an ellipse of any inclination, in the same pulsating-rotating axes; the
+    independent variable is the true anomaly nu of the pair.
+
+        xi'' + 2 k x xi' = 1/(1 + e cos nu) [grad Omega - e cos nu zeta k + m4 ((X4 - xi)/|X4 - xi|^3 - X4/|X4|^3)]
+
+    X4(nu) is the place of the further body in these axes. With `split` the further orbit is instead that of the two bodies
+    of which the second primary consists (the Earth and the Moon next to the Sun): X4 is then their distance vector, m4 the
+    part of their mass in the smaller one, and both attract the spacecraft from their own places.
+
+    Source of the form in these axes: S. Carletta, M. Pontani and P. Teofilatto, Aerospace 9 (2022) 175, eq. (3), without the last
+    term, the acceleration of the barycentre of the pair by the further body, which is taken as in the bicircular problem.
+
+    All orbits are Kepler ellipses that do not change each other. `on_date` takes the ones that the bodies have on a date, and
+    `system` takes given elements. For e = e4 = 0 and no inclination this is the bicircular problem."""
+    e: float = 0.0
+    m4: float = 0.0
+    a4: float = 1.0                       # semi-major axis of the further orbit, in units of that of the pair
+    e4: float = 0.0
+    n4: float = 1.0                       # its mean motion, in units of that of the pair
+    M4: float = 0.0                       # its mean anomaly when the pair is at nu = 0
+    P4: tuple = (1.0, 0.0, 0.0)           # to its periapsis, along the axes (periapsis, 90 degrees ahead, normal) of the pair's orbit
+    Q4: tuple = (0.0, 1.0, 0.0)           # 90 degrees ahead of P4 in its orbit
+    split: bool = False
+    fourth_body: str = "SUN"
+    kernel_id = MODEL_ER4BP
+    name = "er4bp"
+
+    @classmethod
+    def system(cls, name="earth-moon", *, e=None, nu0=0.0, e4=None, inclination=0.0, node=0.0, periapsis=0.0, M4=0.0) -> "ER4BP":
+        """The bodies and distances of `BCP.system` (Earth and Moon with the Sun, a planet and the Sun with Jupiter), with given
+        eccentricities and angles [rad]. The inclination of the further orbit is relative to the orbit of the pair, its node is
+        measured from the periapsis of the pair, and its periapsis from the node."""
+        b = BCP.system(name)
+        cw, sw, cn, sn, ci, si = np.cos(periapsis), np.sin(periapsis), np.cos(node), np.sin(node), np.cos(inclination), np.sin(inclination)
+        P = (cn * cw - sn * sw * ci, sn * cw + cn * sw * ci, sw * si)
+        Q = (-cn * sw - sn * cw * ci, -sn * sw + cn * cw * ci, cw * si)
+        ecc = lambda key, given: C.SYSTEM_ECCENTRICITY.get(key, 0.0) if given is None else float(given)  # noqa: E731
+        far = f"sun-{b.primaries[0].lower()}" if b.fourth_body == "SUN" else f"sun-{b.fourth_body.lower()}"
+        return cls(mu=b.mu, e=ecc(name.lower(), e), nu0=float(nu0), lstar=b.lstar, tstar=b.tstar, primaries=b.primaries, m4=b.ms, a4=b.a_s,
+                   e4=ecc(far, e4), n4=b.omega_s + 1.0, M4=float(M4), P4=tuple(map(float, P)), Q4=tuple(map(float, Q)), fourth_body=b.fourth_body)
+
+    @classmethod
+    def on_date(cls, primaries, et, fourth=None, split=False) -> "ER4BP":
+        """The ellipses that the bodies have at the moment et (TDB seconds past J2000), from their positions and velocities in the
+        ephemeris. `primaries` are two SPICE names; `fourth` is the further body, or with `split` the smaller one of the two bodies
+        of which the second primary, a barycentre, consists. nu0 is the true anomaly of the pair at et."""
+        from . import spice
+        p1, p2 = primaries
+        g1, g2 = spice.gm(p1), spice.gm(p2)
+        s = spice.state(p2, et, p1, "J2000")
+        a, e, M, P, Q, W = _ellipse(s[:3], s[3:], g1 + g2)
+        nu = float(np.arctan2(s[:3] @ Q, s[:3] @ P))
+        kw = dict(mu=g2 / (g1 + g2), e=e, nu0=nu, lstar=a, tstar=float(np.sqrt(a**3 / (g1 + g2))), primaries=(p1, p2))
+        if fourth is None:
+            return cls(m4=0.0, fourth_body="", **kw)
+        if split:
+            big = p2.replace("_BARYCENTER", "")
+            g, gs = spice.gm(big), spice.gm(fourth)
+            d, m4, g4 = spice.state(fourth, et, big, "J2000"), gs / (g + gs), g + gs
+        else:
+            g4 = spice.gm(fourth) + g1 + g2
+            d, m4 = spice.state(fourth, et, p1, "J2000") - g2 / (g1 + g2) * s, spice.gm(fourth) / (g1 + g2)
+        a4, e4, M4, P4, Q4, _W4 = _ellipse(d[:3], d[3:], g4)
+        n4 = float(np.sqrt(g4 / a4**3) * kw["tstar"])
+        turn = np.array([P, Q, W])
+        return cls(m4=float(m4), a4=a4 / a, e4=e4, n4=n4, M4=M4 - n4 * M, P4=tuple(map(float, turn @ P4)), Q4=tuple(map(float, turn @ Q4)),
+                   split=bool(split), fourth_body=fourth, **kw)
+
+    @property
+    def inclination(self) -> float:
+        """Angle between the two orbits [rad]."""
+        return float(np.arccos(np.clip(np.cross(self.P4, self.Q4)[2], -1.0, 1.0)))
+
+    def params(self):
+        return np.array([self.mu, self.e, float(self.split), self.m4, self.a4, self.e4, self.n4, self.M4, *self.P4, *self.Q4], float)
+
+    def f(self, nu, x):
+        return Model.f(self, nu, x)
+
+    def A(self, nu, x):
+        return Model.A(self, nu, x)
+
+    def fourth_position(self, nu) -> np.ndarray:
+        """X4 at the true anomalies nu, in the pulsating-rotating axes."""
+        nu = np.asarray(nu, float)
+        M = self.M4 + self.n4 * self.nu_to_mean_anomaly(nu)
+        other = ER3BP(mu=self.mu, e=self.e4)
+        E = 2.0 * np.arctan(np.sqrt((1.0 - self.e4) / (1.0 + self.e4)) * np.tan(0.5 * other.mean_anomaly_to_nu(M)))
+        X = self.a4 * ((np.cos(E) - self.e4)[..., None] * np.asarray(self.P4) + (np.sqrt(1.0 - self.e4**2) * np.sin(E))[..., None] * np.asarray(self.Q4))
+        c, s = np.cos(nu), np.sin(nu)
+        rho = self.scale(nu)[0]
+        return np.stack([c * X[..., 0] + s * X[..., 1], -s * X[..., 0] + c * X[..., 1], X[..., 2]], axis=-1) / rho[..., None]
+
+    def to_dict(self):
+        return dict(kind="er4bp", mu=self.mu, e=self.e, nu0=self.nu0, lstar=self.lstar, tstar=self.tstar, primaries=list(self.primaries), m4=self.m4,
+                    a4=self.a4, e4=self.e4, n4=self.n4, M4=self.M4, P4=list(self.P4), Q4=list(self.Q4), split=self.split, fourth_body=self.fourth_body)
+
+
+@dataclass
 class EphemerisNBody(Model):
     """Point-mass N-body model from SPICE ephemerides, inertial frame centred
     on `center`. Time is tau = (et - et_ref) / T*. Perturber positions come
@@ -609,6 +780,12 @@ def model_from_dict(d: dict) -> Model:
     if kind == "cr3bp":
         d["primaries"] = tuple(d.get("primaries", ("EARTH", "MOON")))
         return CR3BP(**d)
+    if kind in ("hill", "er3bp", "er4bp"):
+        d["primaries"] = tuple(d.get("primaries", ("EARTH", "MOON")))
+        for q in ("P4", "Q4"):
+            if q in d:
+                d[q] = tuple(d[q])
+        return {"hill": Hill, "er3bp": ER3BP, "er4bp": ER4BP}[kind](**d)
     if kind == "bcp":
         return BCP(**d)
     if kind == "bcp-sb1":

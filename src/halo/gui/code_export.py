@@ -1243,6 +1243,14 @@ for f in OWN.compare(own, burns=r["burns"]):             # the whole flight from
 x = own.view({view.key!r})                                     # the states in the frame "{view.name}"
 OWN.write(own, "halo_trajectory.csv", {view.key!r})
 '''
+    if page.refined():
+        halo += f'''
+from halo import model_change                            # the nearest trajectory of another model
+q = model_change.refine(own, {page.refined().key!r}, burns=r["burns"], follows=r["best"])
+print(q.name, "found" if q.converged else "not found", "in", len(q.history) - 1, "steps; largest gap between two arcs", q.gap_km, "km")
+print("distance from the file:", q.km.mean(), "km on average, at most", q.km.max(), "km")
+OWN.write(q.trajectory(), "halo_refined.csv", {view.key!r})
+'''
     d = page._data
     k = int(np.argmin(np.abs(own.et - d["own"].et[min(page.slider.value(), len(d["own"]) - 1)])))
     if view.key == own.frame.key:

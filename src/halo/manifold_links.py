@@ -17,15 +17,17 @@ on (phase on A, time on the unstable arc, phase on B, time on the stable
 arc).
 
 Spatial orbits (halo, vertical Lyapunov; ``family``): each manifold is a
-two-dimensional surface in the five-dimensional energy level, so two of them
-do not meet generically; they do at isolated energies. On the section the two
-cuts are curves in (position, velocity) whose position projections cross.
+two-dimensional surface in the five-dimensional energy level. Two of them
+meet only by exception, and choosing the energy is not enough in general. It
+is enough for a homoclinic connection that is its own mirror image in the xz
+plane, so these exist at isolated energies. On the section the two cuts are
+curves in (position, velocity) whose position projections cross.
 Each such crossing is refined to an exact position match, and the velocity
 difference there is the manoeuvre of that connection (``connect``);
 ``scan_energy`` repeats this across the energies two families share and
 returns the lowest manoeuvre; ``natural`` then varies the Jacobi constant
 together with the two phases and times to reach a full-state match, which
-succeeds where such an isolated energy lies nearby.
+succeeds near the energy of such a symmetric connection.
 
 Planar orbits of different Jacobi constants cannot be joined without a
 manoeuvre: at a common point the speeds differ by sqrt(2 Omega - C_A) -
@@ -411,8 +413,8 @@ def scan_energy(fam_a, fam_b=None, *, realm: str = "secondary", steps: int = 10,
     """Smallest connection manoeuvre against the Jacobi constant.
 
     In the spatial problem the two manifolds are surfaces in a five-dimensional
-    energy level, so they meet only at isolated energies; elsewhere a
-    connection needs a manoeuvre. This runs ``connect`` at ``steps`` energies
+    energy level, so a connection needs a manoeuvre in general (see the module
+    text for the exception). This runs ``connect`` at ``steps`` energies
     across the range both families share (``fam_b=None``: homoclinic on
     ``fam_a``), then, with ``refine``, narrows the lowest one with a bounded
     scalar minimisation. Returns dict(jacobi, dv [km/s, NaN where nothing was

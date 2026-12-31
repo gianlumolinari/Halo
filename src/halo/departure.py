@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.optimize import brentq, minimize
+from scipy.optimize import minimize
 
 from . import _kernels as K
 from . import constants as C
@@ -28,42 +28,28 @@ MU_M = C.GM["MOON"]
 
 # ---------------------------------------------------------- hyperbolas
 def hyperbola_through_point(r, vinf, mu=MU_E):
-    """Velocities at position r on the hyperbolas whose outgoing asymptotic
-    velocity is `vinf` (vector). Returns a list (0-2 solutions)."""
+    """Velocity at position r on the hyperbola whose outgoing asymptotic velocity is `vinf` (vector), as a list with one
+    element; an empty list when r is parallel to vinf, because the plane is not defined then.
+
+    With the angle theta in (0, pi) from r to the asymptote and a = mu/V^2, the conic r (1 + e cos f) = a (e^2 - 1) at
+    f = f_inf - theta, cos f_inf = -1/e, is a (e^2 - 1) - r sin(theta) sqrt(e^2 - 1) - r (1 - cos(theta)) = 0.
+    The spacecraft moves from r to the asymptote through theta. The other hyperbola in the plane, which turns the long
+    way round through 2 pi - theta, is not considered."""
     r = np.asarray(r, float)
     s = np.asarray(vinf, float)
     V = np.linalg.norm(s)
     rn = np.linalg.norm(r)
-    sh = s / V
-    h_dir = np.cross(r, sh)
-    if np.linalg.norm(h_dir) < 1e-12:
+    rhat, sh = r / rn, s / V
+    h_dir = np.cross(rhat, sh)
+    sn, cs = np.linalg.norm(h_dir), float(rhat @ sh)
+    if sn < 1e-12:
         return []
-    h_dir /= np.linalg.norm(h_dir)
-    theta = np.arccos(np.clip(np.dot(r, sh) / rn, -1, 1))       # angle from r to the asymptote, in [0, pi]
     a = mu / V**2                                                 # |a|
-
-    def F(e):
-        finf = np.arccos(-1 / e)
-        f = finf - theta
-        return rn * (1 + e * np.cos(f)) - a * (e * e - 1)
-
-    sols = []
-    es = 1 + np.geomspace(1e-9, 50 * max(1.0, rn / a), 2000)
-    finf_v = np.arccos(-1 / es)
-    Fv = rn * (1 + es * np.cos(finf_v - theta)) - a * (es * es - 1)
-    for k in np.nonzero(np.sign(Fv[:-1]) != np.sign(Fv[1:]))[0]:
-        e = brentq(F, es[k], es[k + 1], xtol=1e-14)
-        finf = np.arccos(-1 / e)
-        f = finf - theta
-        if abs(f) >= finf:
-            continue
-        p = a * (e * e - 1)
-        rhat = r / rn
-        that = np.cross(h_dir, rhat)
-        vr = np.sqrt(mu / p) * e * np.sin(f)
-        vt = np.sqrt(mu / p) * (1 + e * np.cos(f))
-        sols.append(vr * rhat + vt * that)
-    return sols
+    q = 1.0 - cs if cs < 0 else sn * sn / (1.0 + cs)              # 1 - cos(theta) without loss of digits
+    b = (rn * sn + np.sqrt((rn * sn) ** 2 + 4.0 * a * rn * q)) / (2.0 * a)                # sqrt(e^2 - 1)
+    # e cos f = b sin(theta) - cos(theta), e sin f = b cos(theta) + sin(theta)
+    k = np.sqrt(mu / a) / b                                       # sqrt(mu/p)
+    return [k * ((b * cs + sn) * rhat + (1.0 + b * sn - cs) * np.cross(h_dir / sn, rhat))]
 
 
 def vinf_of(r, v, mu=MU_E):

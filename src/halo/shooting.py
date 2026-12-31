@@ -1,4 +1,4 @@
-"""Unification layer: one multiple-shooting corrector for every model, and
+"""One multiple-shooting corrector for every model, and
 the transition of a solution into a higher-fidelity model.
 
 Free variables for N arcs (arc i starts at (x_i, t_i) and runs for T_i):

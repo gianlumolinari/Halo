@@ -6,8 +6,11 @@ project('halo', 'c', 'fortran',
 py = import('python').find_installation(pure : false)
 py_dep = py.dependency()
 
-incdir_numpy = run_command(py, ['-c', 'import numpy; print(numpy.get_include())'], check : true).stdout().strip()
-incdir_f2py = run_command(py, ['-c', 'import numpy.f2py; print(numpy.f2py.get_include())'], check : true).stdout().strip()
+# The folders of NumPy. Meson refuses absolute paths to folders inside the source tree, where a virtual environment may be:
+# those are given relative to it.
+in_tree = '''import os, sys, numpy, numpy.f2py; p = getattr(sys.modules[sys.argv[1]], 'get_include')(); a, b = os.path.realpath(p), os.path.realpath(os.getcwd()); print(os.path.relpath(a, b) if os.path.normcase(a).startswith(os.path.normcase(b) + os.sep) else p)'''
+incdir_numpy = run_command(py, ['-c', in_tree, 'numpy'], check : true).stdout().strip()
+incdir_f2py = run_command(py, ['-c', in_tree, 'numpy.f2py'], check : true).stdout().strip()
 inc_np = include_directories(incdir_numpy, incdir_f2py)
 
 # OpenMP for the Fortran batch drivers only (Apple clang has no -fopenmp, and the

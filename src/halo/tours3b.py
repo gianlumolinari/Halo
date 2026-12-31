@@ -116,7 +116,8 @@ def kick(moon: Moon, a: float, e: float, omega, n: int = 20001):
         dx, dy = mx - xp, my - yp
         d3 = (dx * dx + dy * dy) ** 1.5
         f = vxp * (dx / d3 - mx) + vyp * (dy / d3 - my)
-        out[i] = mu * np.trapezoid(f * dtdE, E)
+        q = f * dtdE
+        out[i] = mu * (E[1] - E[0]) * (q.sum() - 0.5 * (q[0] + q[-1]))        # trapezoidal rule
     return out if np.ndim(omega) else float(out[0])
 
 
@@ -175,9 +176,9 @@ def kick_function(moon: Moon, a: float, e: float | None = None, *, tisserand: fl
 def keplerian_map(moon: Moon, a0: float, omega0: float, tisserand: float, n: int = 50) -> dict:
     """Iterate the Keplerian map: at each near-apsis passage the semi-major
     axis receives the kick for the current ``omega``, and ``omega`` then
-    changes by the moon's motion over one spacecraft period (half of it at
-    the old semi-major axis and half at the new). The eccentricity follows
-    from the Tisserand parameter, which the map keeps.
+    changes by the moon's motion over one period of the new orbit, the time
+    to the next near apsis (Ross and Scheeres 2007, section 4). The
+    eccentricity follows from the Tisserand parameter, which the map keeps.
 
     Returns arrays a (moon units), omega (wrapped to (-pi, pi]), period
     ratio a^1.5 and time [moon periods]. Stops early when the orbit comes
@@ -195,7 +196,7 @@ def keplerian_map(moon: Moon, a0: float, omega0: float, tisserand: float, n: int
         a_new = 1.0 / (1.0 / a - 2.0 * kick(moon, a, e, w) / gm)
         if not (a_new > 0.0):
             break
-        dt = np.pi * (a**1.5 + a_new**1.5) / np.sqrt(gm)
+        dt = TWO_PI * np.sqrt(a_new**3 / gm)
         w = w - dt
         a = a_new
         A.append(a); W.append((w + np.pi) % TWO_PI - np.pi); Tm.append(Tm[-1] + dt / TWO_PI)
@@ -226,11 +227,12 @@ def capture_map(moon: Moon, C: float, *, n_r: int = 40, n_theta: int = 72, alt_m
 
     Seeds are periapses about the moon (radius from the surface plus
     ``alt_min`` km to ``r_max_hill`` Hill radii, all angles; speed from C).
+    Places where the distance has a maximum instead are left out.
     Each is propagated backward and forward until it leaves the sphere of
     ``exit_hill`` Hill radii, hits the surface, or ``t_max`` passes. A seed
-    is a ballistic capture when it came from outside (escapes backward) and
-    then makes at least ``revs`` further periapses about the moon without
-    leaving.
+    is a ballistic capture when it came from outside (escapes backward),
+    then makes at least ``revs`` further periapses about the moon, and does
+    not leave before ``t_max``. It may reach the surface after that.
 
     Returns seeds (r [km], theta [rad], rotating-frame state), boolean
     arrays captured, from_outside, stays, impact_fwd, the planet-centred
@@ -251,8 +253,11 @@ def capture_map(moon: Moon, C: float, *, n_r: int = 40, n_theta: int = 72, alt_m
     ok = v2 > 0.0
     s = 1.0 if prograde else -1.0
     vel = s * np.column_stack([-np.sin(TH), np.cos(TH), np.zeros_like(TH)]) * np.sqrt(np.where(ok, v2, 0.0))[:, None]
-    seeds = np.hstack([pos, vel])[ok]
-    R, TH = R[ok], TH[ok]
+    seeds = np.hstack([pos, vel])
+    # d²(r²/2)/dt² = v² + r . a is positive at a closest point and negative at a farthest one
+    acc = np.array([model.f(0.0, y)[3:] for y in seeds])
+    ok &= np.einsum("ij,ij->i", vel, vel) + np.einsum("ij,ij->i", pos - c, acc) > 0.0
+    seeds, R, TH = seeds[ok], R[ok], TH[ok]
     events = [apsis(center=c, direction=1, name="periapsis"),
               range_event(center=c, radius=moon.radius / L, direction=-1, terminal=1, name="impact"),
               range_event(center=c, radius=exit_hill * hill, direction=1, terminal=1, name="exit")]
@@ -263,12 +268,11 @@ def capture_map(moon: Moon, C: float, *, n_r: int = 40, n_theta: int = 72, alt_m
         nper = np.zeros(m, int)
         fate = np.zeros(m, int)                       # 0 inside at the end, 1 impact, 2 exit
         for i in range(m):
-            for j in range(b.nev[i]):
-                k = b.ev_index[i, j]
-                if k == 0 and abs(b.ev_t[i, j]) > 1e-9:
-                    nper[i] += 1
-                elif k in (1, 2):
-                    fate[i] = k
+            nper[i] = sum(b.ev_index[i, j] == 0 and abs(b.ev_t[i, j]) > 1e-9 for j in range(b.nev[i]))
+        # the list of events may be full before the end, so the end is read from the last state
+        ended = np.abs(b.tf) < abs(tf) * (1.0 - 1e-12)
+        far = np.linalg.norm(b.xf[:, :3] - c, axis=1) > exit_hill * hill * (1.0 - 1e-6)
+        fate[ended] = np.where(far[ended], 2, 1)
         return b, nper, fate
 
     bb, _, fate_b = run(-t_max)
@@ -565,10 +569,10 @@ def tube_transfer(system: MoonSystem, moon_from: str, moon_to: str, *, C_from: f
 
     Going inward the tubes are L1 of the outer moon and L2 of the inner one;
     going outward, L2 of the inner and L1 of the outer. For every pair of
-    sampled ellipses the cheapest link is taken: one impulse where the
-    ellipses can be made to cross (their relative orientation is free,
-    since it is set by the phase of the two moons), otherwise two tangential
-    burns at the facing apsides. The phasing of the moons is not solved
+    sampled ellipses the cheapest link is taken: two tangential burns at the
+    facing apsides, or one impulse where the ellipses can be made to cross
+    (their relative orientation is free, since it is set by the phase of the
+    two moons) and that is cheaper. The phasing of the moons is not solved
     here, and the model is planar and circular.
 
     Returns dv [km/s], the kind of link, the two ellipses, the transfer

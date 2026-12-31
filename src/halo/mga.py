@@ -1,4 +1,4 @@
-"""Scenario A: interplanetary MGA and MGA-1DSM transfers, porkchops and the
+"""Interplanetary MGA and MGA-1DSM transfers, porkchops and the
 Tisserand graph.
 
     prob = MGAProblem(["EARTH", "VENUS", "EARTH", "EARTH", "JUPITER"],

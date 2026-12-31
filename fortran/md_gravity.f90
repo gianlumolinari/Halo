@@ -1,5 +1,5 @@
 ! Nonsingular spherical-harmonic gravity field using Pines' algorithm
-! (Pines 1973, AIAA J. 11(11):1538-1542; Lundberg & Schutz 1988, JGCD 11(1):31-38)
+! (Pines 1973, AIAA J. 11(11):1508-1511; Lundberg & Schutz 1988, JGCD 11(1):31-38)
 ! with fully normalized Stokes coefficients (Cbar_nm, Sbar_nm, geodesy convention).
 !
 ! Evaluates the perturbing acceleration (degrees 2..nmax, orders 0..mmax) and

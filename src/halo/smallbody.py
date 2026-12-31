@@ -1,4 +1,4 @@
-"""Scenario A2: rendezvous (and sample return) with any asteroid or comet in
+"""Rendezvous (and sample return) with any asteroid or comet in
 the JPL Small-Body Database.
 
 Target ephemeris, two levels:

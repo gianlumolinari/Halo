@@ -7,7 +7,7 @@ import numpy as np
 from PySide6 import QtCore, QtWidgets
 
 from .. import own_trajectory as OWN
-from .. import spice
+from .. import model_change, spice
 from ..constants import RADIUS
 from .common import Page, _button, _date_edit, _group
 from .own_text import SHORT, own_html, point_html
@@ -19,19 +19,22 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "data" / "example_flight.oem"
 FILE = (88, 166, 255)
 MODEL = {"two": (190, 130, 235), "circular": (255, 170, 70), "nbody": (74, 208, 160), "nbody+j2": (74, 208, 160)}
 BURN = (255, 90, 90)
+REFINED = (240, 100, 205)
 BODY_COLOR = {"SUN": (255, 200, 70), "EARTH": (90, 150, 235), "MOON": (150, 155, 165), "MARS": (215, 110, 70), "JUPITER": (205, 170, 130)}
+BRIEF = {"two": "two bodies", "circular": "circular problem", "nbody": "Sun, Moon, planets", "nbody+j2": "Sun, planets, J₂"}
 STEPS = 400
 
 
 class OwnTrajectoryPage(Page):
     title = "Your own trajectory"
     summary = ("A trajectory from a file, in any frame: which model it follows, where its engine fires, and how far Halo's models "
-               "take the same start.")
+               "take the same start. It can be refined: turned into a trajectory of another model.")
 
     def __init__(self, win):
         super().__init__(win, controls_width=(320, 400))
         self.path, self.own, self._r, self.result = None, None, None, None
         self._table, self._data = None, None
+        self._good, self._refined = None, {}                 # the last settings that could be read; the refined trajectories
         self.b_open = _button("Open a file…")
         self.b_open.setToolTip("A CCSDS OEM (text form), a GMAT report, or a table (.csv, .txt) with a time, x, y, z and vx, vy, vz in each line")
         self.b_open.clicked.connect(lambda: self.open())
@@ -47,23 +50,10 @@ class OwnTrajectoryPage(Page):
         self.what = QtWidgets.QLabel("")
         self.what.setWordWrap(True)
         self.what.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-        self.b_run = _button("Compare with Halo's models", primary=True)
+        self.b_run = _button("Compare with Halo's models")
         self.b_run.clicked.connect(self.compute)
         self.b_run.setEnabled(False)
         self.form.addWidget(_group("File", [both, self.what, self.b_run]))
-
-        self.frame, self.times, self.length, self.scale = (QtWidgets.QComboBox() for _ in range(4))
-        for box, items in ((self.frame, {k: f.name for k, f in OWN.VIEWS.items()}), (self.times, OWN.TIMES), (self.length, OWN.LENGTHS),
-                           (self.scale, {k: k for k in ("UTC", "TDB", "TT", "TAI", "GPS", "A1")})):
-            for key, name in items.items():
-                box.addItem(name, key)
-        self.epoch = _date_edit("2028-03-01")
-        self.epoch.setToolTip("The date of the time 0 in the file")
-        self.epoch_label, self.scale_label = QtWidgets.QLabel("Time zero"), QtWidgets.QLabel("Time scale")
-        self.table_box = _group("What the table holds", [("Frame", self.frame), ("Lengths", self.length), ("Times", self.times),
-                                                         (self.epoch_label, self.epoch), (self.scale_label, self.scale)])
-        self.table_box.setVisible(False)
-        self.form.addWidget(self.table_box)
 
         self.view, self.also = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         for key, f in OWN.VIEWS.items():
@@ -73,6 +63,30 @@ class OwnTrajectoryPage(Page):
         self.b_save.setToolTip("All states as a table (.csv) or, in axes that do not turn, as a CCSDS OEM")
         self.b_save.clicked.connect(lambda: self.save())
         self.form.addWidget(_group("Show", [("In the frame", self.view), ("Together with", self.also), self.b_save]))
+        self.target = QtWidgets.QComboBox()
+        for key, name in model_change.NAMES.items():
+            self.target.addItem(name[0].upper() + name[1:], key)
+        self.target.setCurrentIndex(self.target.findData("elliptic"))
+        self.b_refine = _button("Refine", primary=True)
+        self.b_refine.setToolTip("Find the trajectory of this model that is nearest to the one of the file")
+        self.b_refine.clicked.connect(self.refine)
+        self.b_refine.setEnabled(False)
+        self.form.addWidget(_group("Refine in another model", [("Model", self.target), self.b_refine]))
+
+        self.frame, self.times, self.length, self.scale = (QtWidgets.QComboBox() for _ in range(4))
+        for box, items in ((self.frame, {k: f.name for k, f in OWN.VIEWS.items()}), (self.times, OWN.TIMES), (self.length, OWN.LENGTHS),
+                           (self.scale, {k: k for k in ("UTC", "TDB", "TT", "TAI", "GPS", "A1")})):
+            for key, name in items.items():
+                box.addItem(name, key)
+        self.frame.setToolTip("The frame in which the numbers of the file are given. To look at the trajectory in another frame, use Show.")
+        self.epoch = _date_edit("2028-03-01")
+        self.epoch.setToolTip("The date of the time 0 in the file")
+        self.epoch_label, self.scale_label = QtWidgets.QLabel("Time zero"), QtWidgets.QLabel("Time scale")
+        self.table_box = _group("How the file is written", [("Frame", self.frame), ("Lengths", self.length), ("Times", self.times),
+                                                         (self.epoch_label, self.epoch), (self.scale_label, self.scale)])
+        self.table_box.setVisible(False)
+        self.form.addWidget(self.table_box)
+
         self.finish()
 
         self.kpis = KpiStrip()
@@ -125,7 +139,7 @@ class OwnTrajectoryPage(Page):
             box.currentIndexChanged.connect(self._table_changed)
         self.epoch.dateChanged.connect(self._table_changed)
         self.view.currentIndexChanged.connect(self._view_changed)
-        self.also.currentIndexChanged.connect(lambda *_: self.draw())
+        self.also.currentIndexChanged.connect(self._also_changed)
         self._kpis()
 
     def showEvent(self, e):
@@ -144,7 +158,7 @@ class OwnTrajectoryPage(Page):
                 return
         self.play.setChecked(False)
         self.path = Path(path)
-        self._table = None
+        self._table = self._good = None
         try:
             if OWN.is_oem(self.path):
                 own = OWN.read_oem(self.path)
@@ -166,7 +180,9 @@ class OwnTrajectoryPage(Page):
 
     def _refuse(self, e):
         self.own = self._r = self._data = None
+        self._refined = {}
         self.b_run.setEnabled(False)
+        self.b_refine.setEnabled(False)
         self.table_box.setVisible(self._table is not None)
         self.what.setText(f"<b>{self.path.name}</b> cannot be read: {e}.")
         self.note("The file cannot be read", "warn")
@@ -187,17 +203,47 @@ class OwnTrajectoryPage(Page):
             w.setVisible(self.times.currentData() in ("date", "MJD"))
         if self._table is None:
             return
+        self._offer()
+        boxes = (self.frame, self.times, self.length, self.scale)
         try:
             own = OWN.read_table(self._table, frame=self.frame.currentData(), time=self.times.currentData(), length=self.length.currentData(),
                                  epoch=self.epoch.date().toString("yyyy-MM-dd"), scale=self.scale.currentData())
         except ValueError as e:
-            self._refuse(e)
+            if self._good is None:
+                self._refuse(e)
+                return
+            for box, k in zip(boxes, self._good[0]):                    # the trajectory stays, with the settings that belong to it
+                box.blockSignals(True)
+                box.setCurrentIndex(k)
+                box.blockSignals(False)
+            self.epoch.blockSignals(True)
+            self.epoch.setDate(self._good[1])
+            self.epoch.blockSignals(False)
+            self._offer()
+            self.note(f"The setting was taken back: {e}", "warn")
             return
+        self._good = [b.currentIndex() for b in boxes], self.epoch.date()
         self._take(own, first)
 
+    def _offer(self):
+        """Grey out what does not go together: units of the frame exist only in a synodic one."""
+        turning = OWN.VIEWS[self.frame.currentData()].synodic
+        in_units = "LU" in (self.length.currentData(), "LU" if self.times.currentData() == "TU" else "")
+        for box, key in ((self.length, "LU"), (self.times, "TU")):
+            box.model().item(box.findData(key)).setEnabled(turning)
+        for k in range(self.frame.count()):
+            self.frame.model().item(k).setEnabled(OWN.VIEWS[self.frame.itemData(k)].synodic or not in_units)
+
     def _take(self, own, first=False):
-        self.own, self._r = own, None
+        self.own, self._r, self._refined = own, None, {}
         self.b_run.setEnabled(True)
+        self.b_refine.setEnabled(True)
+        for key, why in model_change.choices(own).items():
+            item = self.target.model().item(self.target.findData(key))
+            item.setEnabled(not why)
+            item.setToolTip(why)
+        if not self.target.model().item(self.target.currentIndex()).isEnabled():
+            self.target.setCurrentIndex(self.target.findData("ephemeris"))
         a, b = (spice.et2utc(float(t), "ISOC", 0).replace("T", " ") for t in own.et[[0, -1]])
         example = " (example written by NASA's GMAT)" if self.path == EXAMPLE else ""
         self.what.setText(f"<b>{own.name}</b>{example}<br>{len(own):,} states, {a} to {b} UTC, in the frame {own.source.name}."
@@ -225,12 +271,7 @@ class OwnTrajectoryPage(Page):
         self._r = r
         r["own"] = self.own
         iv = r["intervals"]
-        self.also.blockSignals(True)
-        self.also.clear()
-        self.also.addItem("the file alone", "")
-        for f in r["flights"]:
-            self.also.addItem(SHORT[f.key], f.key)
-        self.also.blockSignals(False)
+        self._list()
         q = iv["models"][iv["best"]]["unexplained"]
         good = q < OWN.WRONG
         self.result = dict(file=self.own.name, follows=iv["best"] if good else None, unexplained={k: m["unexplained"] for k, m in iv["models"].items()},
@@ -245,6 +286,49 @@ class OwnTrajectoryPage(Page):
         self._draw_errors()
         self._tab()
 
+    def _list(self, choose=None):
+        """What can be shown together with the file: its start flown with Halo's models, and the refined trajectories."""
+        keep = choose or self.also.currentData()
+        self.also.blockSignals(True)
+        self.also.clear()
+        self.also.addItem("the file alone", "")
+        for f in self._r["flights"] if self._r else []:
+            self.also.addItem(f"same start: {SHORT[f.key]}", f.key)
+        for key in self._refined:
+            self.also.addItem(f"refined: {model_change.NAMES[key]}", f"refined {key}")
+        self.also.setCurrentIndex(max(self.also.findData(keep), 0))
+        self.also.blockSignals(False)
+
+    def refined(self):
+        """The refined trajectory that is shown, or None."""
+        return self._refined.get(str(self.also.currentData()).removeprefix("refined "))
+
+    def refine(self):
+        if self.own is None:
+            return
+        key, iv = self.target.currentData(), self._r["intervals"] if self._r else None
+        self.note("Refining…")
+        self.run("refine_trajectory_job", self._have_refined, guard=lambda: id(self.own), own=self.own, key=key, burns=iv and iv["burns"], follows=iv and iv["best"])
+
+    def _have_refined(self, r):
+        if not r.converged:
+            self.note(f"No trajectory of the {model_change.NAMES[r.key]} was found near this one: {r.gap_km:,.0f} km are left open", "warn")
+            return
+        self._refined[r.key] = r
+        self.result = {**(self.result or {}), "refined": {k: dict(at_most_km=float(np.nanmax(q.km)), mean_km=float(np.nanmean(q.km)), gap_km=q.gap_km,
+                                                                    burns_ms=[b.dv.tolist() for b in q.burns]) for k, q in self._refined.items()}}
+        self._list(f"refined {r.key}")
+        self.note(f"Refined: {model_change.NAMES[r.key]}, at most {np.nanmax(r.km):,.0f} km from the file", "ok")
+        self._also_changed()
+
+    def _also_changed(self, *_):
+        self.b_save.setText("Save the refined one in this frame…" if self.refined() else "Save in this frame…")
+        self._kpis()
+        self.draw()
+        if self._r is not None:
+            self._draw_errors()
+        self._tab()
+
     def _kpis(self):
         o, r = self.own, self._r
         if o is None:
@@ -255,9 +339,12 @@ class OwnTrajectoryPage(Page):
             iv = r["intervals"]
             q = iv["models"][iv["best"]]["unexplained"]
             B = iv["burns"]
-            items[1] = ("Follows", SHORT[iv["best"]] if q < OWN.WRONG else "no model")
+            items[1] = ("Follows", BRIEF[iv["best"]] if q < OWN.WRONG else "no model")
             items[2] = ("Not explained", (f"{100 * q:.2g}" if q > 1e-4 else "less than 0.01") + " % of the bending")
-            items[3] = ("Velocity changes", ", ".join(f"{b.size:.3g} m/s" for b in B[:3]) + (f" and {len(B) - 3} more" if len(B) > 3 else "") if B else "none")
+            if self.refined():
+                q, B = self.refined(), self.refined().burns
+                items[2:3] = [("Refined, average", f"{np.nanmean(q.km):,.0f} km away"), ("Refined, at most", f"{np.nanmax(q.km):,.0f} km away")]
+            items[-1] = ("Velocity changes", ", ".join(f"{b.size:.3g} m/s" for b in B[:3]) + (f" and {len(B) - 3} more" if len(B) > 3 else "") if B else "none")
         self.kpis.set_metrics(items)
 
     # ---- pictures
@@ -272,18 +359,17 @@ class OwnTrajectoryPage(Page):
 
     def _model(self):
         """The states of the model chosen under Together with, in the frame shown."""
-        key = self.also.currentData()
-        if not key or self._r is None:
+        key, d = self.also.currentData(), self._data
+        f = self.refined() or next((f for f in self._r["flights"] if f.key == key), None) if key and self._r else self.refined()
+        if f is None:
             return None
-        d = self._data
-        f = next(f for f in self._r["flights"] if f.key == key)
         k = np.searchsorted(self.own.et, d["own"].et)
         x = f.x[np.minimum(k, len(f.x) - 1)]
         ok = np.isfinite(x[:, 0])
         out = np.full_like(x, np.nan)
         if ok.any():
             out[ok] = OWN.synodic.convert_many(x[ok], d["own"].et[ok], self.own.frame, OWN.VIEWS[self.view.currentData()])
-        return key, out
+        return (REFINED, f"refined: {f.name}", out) if self.refined() else (MODEL[key], SHORT[key], out)
 
     def draw(self):
         if self._data is None:
@@ -332,12 +418,14 @@ class OwnTrajectoryPage(Page):
                     s.label(q + [0, 0, 0.03], k, (255, 150, 220))
         m = self._model()
         if m is not None:
-            key, Y = m
+            color, name, Y = m
             Y = Y[np.isfinite(Y[:, 0]), :3]
             Q = self._place(Y)
             Q = Q[np.abs(Q).max(axis=1) < 4.0]
-            s.line(Q, MODEL[key], 2.0, 0.9)
-            legend.append((MODEL[key], SHORT[key]))
+            s.line(Q, color, 2.0, 0.9)
+            if self.refined():
+                seen.append(Q)
+            legend.append((color, name))
         s.line(self._place(X), FILE, 2.4)
         for b, p in self._burn_points():
             s.points(self._place(p), BURN, 9)
@@ -398,8 +486,9 @@ class OwnTrajectoryPage(Page):
                     p.plot(P[:, 0], P[:, j], pen=pen(color, 1.2, "dash"))
                 p.plot([P[-1, 0]], [P[-1, j]], pen=None, symbol="o", symbolSize=12 if b in ("EARTH", "SUN") else 9, symbolBrush=color, symbolPen=None, name=b.title())
             if m is not None:
-                near = np.abs(m[1][:, :3] - np.nanmean(d["X"][:, :3], axis=0)).max(axis=1) < 3 * np.ptp(d["X"][:, :3], axis=0).max()
-                p.plot(np.where(near, m[1][:, 0], np.nan), np.where(near, m[1][:, j], np.nan), pen=pen(MODEL[m[0]], 1.8), connect="finite", name=SHORT[m[0]])
+                color, label, Y = m
+                near = np.abs(Y[:, :3] - np.nanmean(d["X"][:, :3], axis=0)).max(axis=1) < 3 * np.ptp(d["X"][:, :3], axis=0).max()
+                p.plot(np.where(near, Y[:, 0], np.nan), np.where(near, Y[:, j], np.nan), pen=pen(color, 1.8), connect="finite", name=label)
             p.plot(d["X"][:, 0], d["X"][:, j], pen=pen(FILE, 2.2), name="the file")
             B = self._burn_points()
             if B:
@@ -416,6 +505,9 @@ class OwnTrajectoryPage(Page):
         for f in r["flights"]:
             ok = np.isfinite(f.km) & (f.km > 1e-6)                          # 1 mm: below is rounding
             self.whole.plot(o.days[ok], f.km[ok], pen=pen(MODEL[f.key], 1.8), name=SHORT[f.key])
+        for q in [self.refined()] if self.refined() else []:
+            ok = np.isfinite(q.km) & (q.km > 1e-6)
+            self.whole.plot(o.days[ok], q.km[ok], pen=pen(REFINED, 1.6, "dash"), name=f"refined: {q.name}")
         mid = (o.days[1:] + o.days[:-1]) / 2
         for key, m in iv["models"].items():
             ok = np.isfinite(m["ms"]) & (m["ms"] > 1e-7)
@@ -441,10 +533,11 @@ class OwnTrajectoryPage(Page):
         if own is None:
             return
         if r is not None:
-            key = (id(r), current_theme())
+            q = self.refined()
+            key = (id(r), id(q), current_theme())
             if key != getattr(self, "_maths_key", None):
                 self._maths_key = key
-                self.maths.set_math(lambda: own_html(r, current_theme()))
+                self.maths.set_math(lambda: own_html(r, current_theme(), q))
         et, view = own.et[0] + (own.et[-1] - own.et[0]) * self.slider.value() / STEPS, self.view.currentData()
         key = (id(own), et, view, current_theme())
         if key != getattr(self, "_convert_key", None):
@@ -483,7 +576,7 @@ class OwnTrajectoryPage(Page):
             if not path:
                 return None
         try:
-            OWN.write(self.own, path, key)
+            OWN.write(self.refined().trajectory() if self.refined() else self.own, path, key)
         except (ValueError, OSError) as e:
             self.win.log(f"not saved: {e}")
             self.note("Not saved", "warn")
@@ -499,8 +592,12 @@ class OwnTrajectoryPage(Page):
         if isinstance(value, str) and Path(value).is_file():
             keep = {box: box.currentData() for box in (self.frame, self.times, self.length, self.scale, self.view)}
             self.open(value)
-            for box, key in keep.items():
+            for box, key in keep.items():                               # together: one by one they may not fit each other
+                box.blockSignals(True)
                 box.setCurrentIndex(max(box.findData(key), 0))
+                box.blockSignals(False)
+            self._table_changed()
+            self._view_changed()
 
 
 def _named(body):
