@@ -143,8 +143,8 @@ class TorusTab(QtWidgets.QWidget):
         if "track6" not in r:
             r.update(tori.torus_picture(c, r["circles"], len(r["path"]), per_piece=21, full=True))
         self.kpi.set_metrics([("Size", f"{r['size_km']:,.0f} km"), ("One revolution", f"{c.T * day:.4f} days"),
-                              ("Once around the torus in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
-                              ("Largest gap between arcs", f"{1e3 * r['join_km']:.2g} m"), ("Jacobi constant kept to", f"{r['jacobi_range']:.1g}")])
+                              ("Once around in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
+                              ("Gap between arcs", f"{1e3 * r['join_km']:.2g} m"), ("Jacobi kept to", f"{r['jacobi_range']:.1g}")])
         self.lab.load(r)
         self.text.set_math(torus_html(r, current_theme()))
 

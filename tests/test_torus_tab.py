@@ -65,7 +65,7 @@ def test_orbit_without_tori(window):
 
 @pytest.mark.parametrize("method", ["gmos", "surface"])
 def test_linked_tori(window, method):
-    from PySide6 import QtCore,QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
     p,t = _open(window, "halo-S", .6)
     t.method.setCurrentIndex(t.method.findData(method))
     t.compute()
@@ -100,3 +100,8 @@ def test_linked_tori(window, method):
     QtCore.QTimer.singleShot(100, lambda: QtWidgets.QApplication.activeModalWidget().accept())
     t.open_lab()                                                # the large window gives the views back when it closes
     assert t.scroll.widget() is lab
+    for width, place in ((400, (4, 0)), (1000, (1, 1))):        # below each other where there is little room
+        old = lab.size()
+        lab.resize(width, 1400)
+        lab.resizeEvent(QtGui.QResizeEvent(lab.size(), old))    # Qt sends none to a hidden widget
+        assert lab.grid.getItemPosition(lab.grid.indexOf(lab.cut))[:2] == place

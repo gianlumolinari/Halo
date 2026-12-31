@@ -7,6 +7,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .. import constants as K
 from .common import _button
+from .theme import FlowLayout
 from .views import Scene3D, pen, plot2d
 
 GOLD, CYAN, SLATE, WHITE, CORAL = (255, 205, 86), (78, 196, 255), (148, 163, 184), (255, 255, 255), (255, 110, 100)
@@ -271,7 +272,8 @@ class SectionView(_View):
 class TorusLab(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(620, 520)
+        self.setMinimumWidth(320)
+        self.columns = 0
         self.result, self.t, self.steps, self.limit, self.index, self.at_sample = None, 0.0, 1, 0, 0, False
         self.play = _button("▶ Play")
         self.play.setCheckable(True)
@@ -284,26 +286,23 @@ class TorusLab(QtWidgets.QWidget):
         self.speed.setCurrentIndex(1)
         self.label = QtWidgets.QLabel()
         self.label.setMinimumWidth(150)
-        self.wire, self.reference, self.history, self.marks = (QtWidgets.QCheckBox(s) for s in ("Torus", "Periodic orbit", "Earlier revolutions", "Points of the section"))
+        self.wire, self.reference, self.history, self.marks = (QtWidgets.QCheckBox(s) for s in ("Torus", "Periodic orbit", "Earlier revolutions", "Section points"))
         self.panels, self.cut = [SpaceView(self, k) for k in range(3)], SectionView(self)
-        grid = QtWidgets.QGridLayout(self)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(4)
-        for i, v in enumerate((*self.panels, self.cut)):
-            grid.addWidget(v, i // 2, i % 2)
-        for i in range(2):
-            grid.setColumnStretch(i, 1)
-            grid.setRowStretch(i, 1)
+        self.grid = QtWidgets.QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(4)
         self.bar = QtWidgets.QWidget()
         rows = QtWidgets.QVBoxLayout(self.bar)
         rows.setContentsMargins(6, 0, 10, 2)
         rows.setSpacing(4)
-        first, second = QtWidgets.QHBoxLayout(), QtWidgets.QHBoxLayout()
+        first, second = QtWidgets.QHBoxLayout(), FlowLayout(hspacing=8, vspacing=4)
+        first.addWidget(self.slider, 1)
+        first.addWidget(self.label)
         back, on = _button("− T"), _button("+ T")
         back.clicked.connect(lambda: self.jump(self.t - 1))
         on.clicked.connect(lambda: self.jump(self.t + 1))
-        for w in (self.play, back, on, self.slider, self.speed, self.label):
-            first.addWidget(w, int(w is self.slider))
+        for w in (self.play, back, on, self.speed):
+            second.addWidget(w)
         for w, colour in ((self.wire, CYAN), (self.reference, GOLD), (self.history, WHITE), (self.marks, CORAL)):
             square = QtGui.QPixmap(10, 10)                      # the colours, as in the legends of the other views
             square.fill(QtGui.QColor(*colour))
@@ -311,14 +310,33 @@ class TorusLab(QtWidgets.QWidget):
             w.setChecked(True)
             w.toggled.connect(self.refresh)
             second.addWidget(w)
-        second.addStretch(1)
         rows.addLayout(first)
         rows.addLayout(second)
-        grid.addWidget(self.bar, 2, 0, 1, 2)
+        self._arrange(2)
         self.timer, self.clock = QtCore.QTimer(self), QtCore.QElapsedTimer()
         self.timer.setInterval(30)
         self.timer.timeout.connect(self._tick)
         self.clear()
+
+    def _arrange(self, columns):
+        """Two views side by side, or all below each other with the controls under the first one."""
+        if columns == self.columns:
+            return
+        self.columns = columns
+        places = [(0, 0), (0, 1), (1, 0), (1, 1)] if columns == 2 else [(0, 0), (2, 0), (3, 0), (4, 0)]
+        for v, (i, j) in zip((*self.panels, self.cut), places):
+            self.grid.addWidget(v, i, j)
+            v.setMinimumHeight(0 if columns == 2 else 300)
+        self.grid.addWidget(self.bar, 2 if columns == 2 else 1, 0, 1, columns)
+        for i in range(5):
+            self.grid.setRowStretch(i, int((i, 0) in places))
+        for j in range(2):
+            self.grid.setColumnStretch(j, int(j < columns))
+        self.setMinimumHeight(520 if columns == 2 else 1330)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._arrange(2 if self.width() >= 640 else 1)
 
     def clear(self):
         self.play.setChecked(False)
