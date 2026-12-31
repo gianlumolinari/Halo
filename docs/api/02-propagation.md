@@ -429,4 +429,4 @@ print("rate of growth per unit of time", analysis.ftle(m, [x0], 0.0, 1.5)[0])
 17. E. S. Gawlik, J. E. Marsden, P. C. Du Toit and S. Campagnola, *Lagrangian coherent structures in the planar elliptic restricted three-body problem*, Celestial Mechanics and Dynamical Astronomy 103, 227–249 (2009).
 18. C. R. Short and K. C. Howell, *Lagrangian coherent structures in various map representations for application to multi-body gravitational regimes*, Acta Astronautica 94, 592–607 (2014).
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

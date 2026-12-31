@@ -6,7 +6,7 @@
 
 **An interactive astrodynamics workbench and compiled Python/Fortran library for multi-body trajectory design, dynamical systems analysis, and mission exploration.**
 
-[**Walkthrough Video (720p HD, 7.6 MB)**](https://github.com/gianlumolinari/Halo/raw/main/docs/halo_tour.mp4) · [**Overview**](#overview) · [**Capabilities**](#capabilities) · [**Verification**](#verification-and-validation) · [**Installation**](#installation) · [**Python Library**](#python-library)
+[**Walkthrough Video**](https://github.com/gianlumolinari/Halo/raw/main/docs/halo_tour.mp4) · [**Overview**](#overview) · [**Capabilities**](#capabilities) · [**Verification**](#verification-and-validation) · [**Installation**](#installation) · [**Python Library**](#python-library)
 
 <img src="docs/figures/halo_loop.webp" width="100%" alt="Overview of Halo: flown missions, periodic orbit families, Poincaré sections, and Earth–Moon transfers">
 
@@ -170,6 +170,7 @@ Short examples are in [docs/library-guide.md](docs/library-guide.md), [examples/
 ## Citation and Licence
 
 - **Citing Halo:** Use GitHub's *Cite this repository* button or [`CITATION.cff`](CITATION.cff).
+- **Use of AI tools:** AI tools were used in the development of Halo, especially for the graphical interface, and also for the documentation and the installers. The application is based on the author's own research scripts and validation cases. The equations of motion and the main theory were checked by hand by the author.
 - **Licence:** Source code is released under the [BSD 3-Clause Licence](LICENSE).
 - **Data & Asset Attribution:** Planetary ephemerides and mission trajectories originate from NAIF, JPL Horizons, and the ESA SPICE Service. Planetary textures, small-body shape models, and 3D spacecraft meshes retain their original source licences, documented in [textures](src/halo/data/textures/ATTRIBUTION.md), [shapes](src/halo/data/shapes/ATTRIBUTION.md), and [models](src/halo/data/models/ATTRIBUTION.md).
 - **Issues & Feedback:** Please report bugs or scientific discrepancies on the [issue tracker](https://github.com/gianlumolinari/Halo/issues).

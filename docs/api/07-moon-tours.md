@@ -312,7 +312,7 @@ for r in tours.resonances(g, V, n_max=4, m_max=2, planet_radius=71492.0)[:3]:
     print(f"{r['n']}:{r['m']}  pump {np.degrees(r['pump']):.2f}°  period {o['period'] / 86400:.3f} days ",
           "3 - V²/v²:", round(3 - (V / g.speed) ** 2, 12), " T:", round(tours.tisserand(g, o["a"], o["e"]), 12))
 
-# Theorem 7.2 against the solution of (7.12) with a small burn
+# Theorem 7.2 against the solution of (7.12) for a small manoeuvre
 eu = J["EUROPA"]
 V, dv = 1.5, 1e-4
 q = tours.leveraging(eu, V, 4, 3, dv)

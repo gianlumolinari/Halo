@@ -525,4 +525,4 @@ print("ellipsoid ", proximity.triaxial_ellipsoid_accel(p, mu, 1.0, 1.0, 1.0))
 21. F. Spoto, A. Milani and Z. Knežević, *Asteroid family ages*, [arXiv:1504.05461](https://arxiv.org/abs/1504.05461) (2015).
 22. M. Ćuk, A. A. Christou and D. P. Hamilton, *Yarkovsky-driven spreading of the Eureka family of Mars Trojans*, Icarus 252, 339–346 (2015).
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

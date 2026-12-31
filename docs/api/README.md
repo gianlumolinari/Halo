@@ -53,13 +53,4 @@ Every chapter has examples in Python. They need an installed library ([installat
 
 ## Sources
 
-The statements of the guide are of two kinds:
-
-1. A theorem or an equation that is cited with its number, section or page from a work that was opened for the comparison. Each chapter ends with the list of its sources.
-2. A definition, a substitution or a rearrangement of a cited equation, which the implementation requires. The text names the equation from which it follows.
-
-A work marked with † could not be opened when the guide was written. It is named for credit only, after confirmation of its bibliographic data, and the equations are cited from another source.
-
-If an equation differs from its source in notation or in a sign convention, the text says so. The [validation page](../validation.md) compares the results of the library with published numbers, and the [list of references](../references.md) covers the whole project.
-
-Errors can be reported on the [issues page](https://github.com/gianlumolinari/Halo/issues).
+The [list of references](../references.md) covers the whole project.

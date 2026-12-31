@@ -184,4 +184,4 @@ print("final mass [kg]", round(r["m_final"], 2), " feasible:", r["success"])
 8. D. Izzo, H. Holt, G. Acciarini, L. Beauregard and Y. Shimane, *A practical guide to implementing zero-order-hold interplanetary trajectory legs*, arXiv:2605.11043 (2026).
 9. D. Izzo, D. Hennes, L. F. Simões and M. Märtens, *Designing complex interplanetary trajectories for the Global Trajectory Optimization Competitions*, arXiv:1511.00821 (2016).
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

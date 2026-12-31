@@ -178,11 +178,11 @@ class OrbitTransferPage(Page):
         m = o.model
         nu = max(abs(np.linalg.eigvals(o.monodromy)))
         text = (f"<b>{r['target']}</b>: period {o.period * m.tstar / DAY:.3f} days, $C={o.jacobi:.5f}$. " +
-                (rf"A deviation grows by $\lambda={nu:,.1f}$ in one period, so the orbit has a stable manifold that leads to it." if nu > 1.05 else
-                 "The orbit is stable: there is no manifold that leads to it."))
+                (rf"The largest eigenvalue of the monodromy matrix has the magnitude $\lambda={nu:,.1f}$, and the orbit therefore has a stable manifold." if nu > 1.05 else
+                 "No eigenvalue of the monodromy matrix exceeds 1.05 in magnitude, and no stable manifold is computed."))
         if r["system"] == "earth-moon":
-            text += (f"<br>The model has the units of JPL's orbit catalogue: the Moon is {m.lstar:,.0f} km away and goes round in {2 * np.pi * m.tstar / DAY:.2f} days. "
-                     f"With the mean month of 27.32 days the period is {o.period / (2 * np.pi) * 27.321661:.2f} days.")
+            text += (f"<br>The model uses the units of JPL's orbit catalogue: the distance between the primaries is {m.lstar:,.0f} km, and the period of the Moon is {2 * np.pi * m.tstar / DAY:.2f} days. "
+                     f"With the mean sidereal month of 27.32 days, the period of the orbit is {o.period / (2 * np.pi) * 27.321661:.2f} days.")
         if not found:
             text += " <b>No transfer found</b>: allow a longer flight."
         self.info.set_math(text)

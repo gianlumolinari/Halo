@@ -162,7 +162,7 @@ r = manifold_links.search("earth-moon", "L1 Lyapunov", "L2 Lyapunov", size=0.2, 
 m = r["po_a"].model
 print("Jacobi constants", r["po_a"].jacobi, r["po_b"].jacobi)
 for c in r["res"]["connections"][:3]:
-    print(f"time {c.tof * m.tstar / 86400:6.2f} d, burn {c.dv * 1e3:.1e} m/s, gap in the full state {abs(c.x_patch_a - c.x_patch_b).max():.1e}")
+    print(f"time {c.tof * m.tstar / 86400:6.2f} d, manoeuvre {c.dv * 1e3:.1e} m/s, gap in the full state {abs(c.x_patch_a - c.x_patch_b).max():.1e}")
 ```
 
 ## 4.6 Connections between two systems
@@ -195,7 +195,7 @@ import math
 from halo import manifold_links
 
 r = manifold_links.search_systems("sun-earth", "earth-moon", "L2 Lyapunov", "L2 Lyapunov", size=0.3, n=24)["res"]
-print("shared body", r["body"], " burn [m/s]", round(r["dv"] * 1e3, 1), " distance of the joint [km]", round(r["r_patch"]))
+print("shared body", r["body"], " manoeuvre [m/s]", round(r["dv"] * 1e3, 1), " distance of the joint [km]", round(r["r_patch"]))
 print("angle between the two systems [deg]", round(math.degrees(r["phase"]), 1))
 ```
 

@@ -392,4 +392,4 @@ print("lambda_u", lu, " lambda_u * lambda_s - 1 =", lu * ls - 1)
 9. B. P. McCarthy, *Cislunar trajectory design methodologies incorporating quasi-periodic structures with applications*, PhD dissertation, Purdue University (2022).
 10. D. Owen, *Heteroclinic connections between quasi-periodic orbits in astrodynamics*, PhD thesis, University of Surrey (2026), doi 10.15126/thesis.902290.
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

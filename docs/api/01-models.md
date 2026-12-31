@@ -899,4 +899,4 @@ for name, d in r["results"].items():
 17. O. Montenbruck and E. Gill, *Satellite Orbits: Models, Methods and Applications*, Springer (2000).†
 18. S. Pines, *Uniform representation of the gravitational potential and its derivatives*, AIAA Journal 11, 1508–1511 (1973).†
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

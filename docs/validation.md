@@ -112,7 +112,7 @@ The energy that a moon gives to an orbit outside its own in one passage, to firs
 
 Page: Moon tours. Source: Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Figs. 9–11.
 
-v-infinity reduced from 1.8 km/s on the branches 3:2 (+, 1), 4:3 (+, 0) and 6:5 (+, 0) of Fig. 9. The second one is labelled 5:4 in the paper, but the paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the burn and its cost belong to 4:3; on 5:4 the burn would need about 107 m/s. The paper counts whole revolutions of Europa for the flight time, 13 of them or 46.2 days; Halo adds the exact times.
+v-infinity reduced from 1.8 km/s on the branches 3:2 (+, 1), 4:3 (+, 0) and 6:5 (+, 0) of Fig. 9. The second one is labelled 5:4 in the paper, but the paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the manoeuvre and its cost belong to 4:3; on 5:4 the manoeuvre would be about 107 m/s. The paper counts whole revolutions of Europa for the flight time, 13 of them or 46.2 days; Halo adds the exact times.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -191,46 +191,46 @@ Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$, which is sm
 
 Page: Reaching an orbit. Source: Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Tables 3-3, 3-4 and 3-11.
 
-Two burns: from a circular orbit at 185 km, and onto the stable manifold of a northern L1 or southern L2 halo orbit, along the velocity. The book names an orbit by $x_0$, a point on it by $\tau$ and gives the time on the manifold; Halo takes the cheapest transfer within 0.012 of $\tau$ and a quarter of a day of that time. The book's values for the Earth and for $\mu$ are used.
+Two manoeuvres parallel to the velocity: the departure from a circular orbit at 185 km, and the insertion into the stable manifold of a northern L1 or southern L2 halo orbit. The book names an orbit by $x_0$, a point on it by $\tau$ and gives the time on the manifold; Halo selects the transfer with the smallest Δv within 0.012 of $\tau$ and a quarter of a day of that time. The book's values for the Earth and for $\mu$ are used.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
-| L1, x₀ = 320,569 km: both burns [m/s] | 3,670.3 | 3,670.5 | +1.8e-01 | 1.0e+00 |
+| L1, x₀ = 320,569 km: both manoeuvres [m/s] | 3,670.3 | 3,670.5 | +1.8e-01 | 1.0e+00 |
 | L1, x₀ = 320,569 km: inclination [°] | 30.0 | 30.1 | +7.2e-02 | 1.0e+00 |
-| L1, x₀ = 335,440 km: both burns [m/s] | 3,624.5 | 3,624.3 | -1.6e-01 | 1.0e+00 |
+| L1, x₀ = 335,440 km: both manoeuvres [m/s] | 3,624.5 | 3,624.3 | -1.6e-01 | 1.0e+00 |
 | L1, x₀ = 335,440 km: inclination [°] | 47.7 | 48.6 | +8.7e-01 | 1.0e+00 |
-| L1, x₀ = 350,325 km: both burns [m/s] | 4,073.9 | 4,074.3 | +3.9e-01 | 1.0e+00 |
+| L1, x₀ = 350,325 km: both manoeuvres [m/s] | 4,073.9 | 4,074.3 | +3.9e-01 | 1.0e+00 |
 | L1, x₀ = 350,325 km: inclination [°] | 8.6 | 8.8 | +1.6e-01 | 1.0e+00 |
-| L1, x₀ = 317,035 km: both burns [m/s] | 3,643.0 | 3,642.8 | -1.7e-01 | 1.0e+00 |
+| L1, x₀ = 317,035 km: both manoeuvres [m/s] | 3,643.0 | 3,642.8 | -1.7e-01 | 1.0e+00 |
 | L1, x₀ = 317,035 km: inclination [°] | 5.0 | 5.0 | +1.7e-03 | 1.0e+00 |
-| L1, x₀ = 318,745 km: both burns [m/s] | 3,623.4 | 3,623.2 | -1.6e-01 | 1.0e+00 |
+| L1, x₀ = 318,745 km: both manoeuvres [m/s] | 3,623.4 | 3,623.2 | -1.6e-01 | 1.0e+00 |
 | L1, x₀ = 318,745 km: inclination [°] | 7.5 | 7.5 | -9.9e-03 | 1.0e+00 |
-| L2, x₀ = 382,074 km: both burns [m/s] | 3,947.7 | 3,947.6 | -7.5e-02 | 1.0e+00 |
+| L2, x₀ = 382,074 km: both manoeuvres [m/s] | 3,947.7 | 3,947.6 | -7.5e-02 | 1.0e+00 |
 | L2, x₀ = 382,074 km: inclination [°] | 19.0 | 19.0 | +4.0e-02 | 1.0e+00 |
-| L2, x₀ = 412,311 km: both burns [m/s] | 4,032.8 | 4,032.7 | -1.4e-01 | 1.0e+00 |
+| L2, x₀ = 412,311 km: both manoeuvres [m/s] | 4,032.8 | 4,032.7 | -1.4e-01 | 1.0e+00 |
 | L2, x₀ = 412,311 km: inclination [°] | 12.1 | 12.2 | +5.3e-02 | 1.0e+00 |
-| L2, x₀ = 430,202 km: both burns [m/s] | 4,109.9 | 4,109.8 | -7.0e-02 | 1.0e+00 |
+| L2, x₀ = 430,202 km: both manoeuvres [m/s] | 4,109.9 | 4,109.8 | -7.0e-02 | 1.0e+00 |
 | L2, x₀ = 430,202 km: inclination [°] | 2.0 | 2.1 | +6.2e-02 | 1.0e+00 |
 
-## To the Gateway orbit with a burn at the Moon
+## Transfer to the Gateway orbit with a manoeuvre at the Moon
 
 Page: Reaching an orbit. Source: Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories and Identification of New Solution Families, IAC-26-C1.7.1 (2026), Table 6, transfer 7.
 
-From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; the paper also weighs the flight time, so the two need not be equal.
+From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with manoeuvres at the closest approach to the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo minimises the sum for a time of flight of at most 6.049 days; the cost function of the paper also contains the time of flight, so that the two results need not be equal.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
 | Period of the orbit [days] | 6.5624 | 6.5624 | -4.6e-05 | 1.0e-04 |
-| Speed at the furthest point [km/s] | 0.105411 | 0.105411 | -6.6e-08 | 2.0e-06 |
-| Burn at departure [m/s] | 3,131.7 | 3,131.7 | -9.0e-03 | 2.0e+00 |
-| The two burns after it [m/s] | 390.19 | 390.14 | -5.0e-02 | 3.0e+00 |
+| Speed at the apolune [km/s] | 0.105411 | 0.105411 | -6.6e-08 | 2.0e-06 |
+| Departure manoeuvre [m/s] | 3,131.7 | 3,131.7 | -9.0e-03 | 2.0e+00 |
+| The two later manoeuvres [m/s] | 390.19 | 390.14 | -5.0e-02 | 3.0e+00 |
 | Flight time [days] | 6.0492 | 6.0078 | -4.1e-02 | 3.0e-01 |
 
-## How close the manifold of a Sun–Earth halo orbit comes to the Earth
+## Minimum distance of the manifold of a Sun–Earth halo orbit from the Earth
 
 Page: Reaching an orbit. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), section 3.4.2.
 
-Smallest distance from the centre of the Earth reached on the stable manifold of an L1 halo orbit, with the speed and the inclination there. The size $\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The Earth has the mass of the Moon added; the last speed is with that mass taken away.
+Minimum distance of the stable manifold of an L1 halo orbit from the centre of the Earth, with the speed and the inclination at this point. The amplitude $\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The mass of the Moon is added to that of the Earth; the last speed is computed without it.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -244,36 +244,36 @@ Smallest distance from the centre of the Earth reached on the stable manifold of
 | β = 0.2: smallest distance [km] | 6,514.0 | 6,513.5 | -5.0e-01 | 2.0e+00 |
 | β = 0.2: speed there [km/s] | 11.0990 | 11.0996 | +6.5e-04 | 3.0e-03 |
 
-## To a Sun–Earth halo orbit of the size of ISEE-3's
+## Transfer to a Sun–Earth halo orbit with the amplitude of the ISEE-3 orbit
 
 Page: Reaching an orbit. Source: Howell, Barden and Lo, Application of Dynamical Systems Theory to Trajectory Design for a Libration Point Mission, J. Astronaut. Sci. 45(2), 161–178 (1997), Fig. 3.
 
-The burn onto an L1 halo orbit that reaches 120,000 km from the ecliptic. Its manifold does not come down to a parking orbit, so a burn is needed. Halo gives the cheapest transfer from a circular orbit at 185 km; the paper does not print the altitude or the flight time.
+The insertion manoeuvre into an L1 halo orbit with an amplitude of 120,000 km normal to the ecliptic. Its stable manifold does not reach the altitude of a parking orbit, so that this manoeuvre is required. Halo computes the transfer with the smallest Δv from a circular orbit at 185 km; the paper does not print the altitude or the flight time.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
-| Burn on arrival [m/s] | 20.8 | 20.8 | +4.0e-03 | 3.0e-01 |
+| Insertion manoeuvre [m/s] | 20.8 | 20.8 | +4.0e-03 | 3.0e-01 |
 
 ## Station-keeping on a halo orbit near the Moon
 
 Page: Periodic orbits. Source: Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5.
 
-Cost of staying on a southern L2 halo orbit that reaches 10,000 km from the plane, with a burn at each crossing of $y=0$ that makes $\dot{x}$ zero at the second or third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: there the cost comes from the eccentric orbit of the Moon, which Halo's model does not have. Tab Station-keeping.
+Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amplitude of 10,000 km. A manoeuvre at each crossing of $y=0$ is computed such that $\dot{x}$ is zero at the second or third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the manoeuvre. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: that cost is caused by the eccentricity of the orbit of the Moon, which is not included in the model of Halo. Tab Station-keeping.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
 | Second crossing: cost in a year [m/s] | 3.11 | 3.09 | -1.4e-02 | 2.0e-01 |
-| Second crossing: average burn [m/s] | 0.0643 | 0.0640 | -3.1e-04 | 4.0e-03 |
-| Second crossing: spread of the burns (1σ) [m/s] | 0.0525 | 0.0520 | -5.4e-04 | 3.0e-03 |
+| Second crossing: average manoeuvre [m/s] | 0.0643 | 0.0640 | -3.1e-04 | 4.0e-03 |
+| Second crossing: standard deviation of the manoeuvres [m/s] | 0.0525 | 0.0520 | -5.4e-04 | 3.0e-03 |
 | Third crossing: cost in a year [m/s] | 3.23 | 3.09 | -1.4e-01 | 2.0e-01 |
-| Third crossing: average burn [m/s] | 0.0667 | 0.0640 | -2.7e-03 | 4.0e-03 |
-| Third crossing: spread of the burns (1σ) [m/s] | 0.0522 | 0.0520 | -2.3e-04 | 3.0e-03 |
+| Third crossing: average manoeuvre [m/s] | 0.0667 | 0.0640 | -2.7e-03 | 4.0e-03 |
+| Third crossing: standard deviation of the manoeuvres [m/s] | 0.0522 | 0.0520 | -2.3e-04 | 3.0e-03 |
 
 ## Station-keeping on a near-rectilinear halo orbit
 
 Page: Periodic orbits. Source: Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km.
 
-Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of about 3,293 km in its own units. Table 5.1 labels the orbit 3,200 km. Halo targets zero x velocity at a later crossing with one burn per revolution near apolune. Navigation errors perturb the propagated state. Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for burn errors. Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed burn error magnitude of 0.03 cm/s. The comparison uses 50 trials of about 240 days. Its 0.014 m/s tolerance includes rounding and simulation scatter. Two of five annual costs agree. At 0.5, 3.5 and 4.5 revolutions the differences are 9 to 28 percent. These modelling differences limit the comparison and the reason is not known for the full discrepancy.
+Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of about 3,293 km in its own units. Table 5.1 labels the orbit 3,200 km. Halo targets zero x velocity at a later crossing with one manoeuvre per revolution near apolune. Navigation errors perturb the propagated state. Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for the errors of the manoeuvres. Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed magnitude of the manoeuvre error of 0.03 cm/s. The comparison uses 50 trials of about 240 days. Its 0.014 m/s tolerance includes rounding and simulation scatter. Two of five annual costs agree. At 0.5, 3.5 and 4.5 revolutions the differences are 9 to 28 percent. These modelling differences limit the comparison and the reason is not known for the full discrepancy.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -283,34 +283,34 @@ Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of abou
 | 4.5 revolutions ahead: cost in a year [m/s] | 0.14 | 0.17 | +2.6e-02 | 1.4e-02, **not met** |
 | 6.5 revolutions ahead: cost in a year [m/s] | 0.16 | 0.16 | +2.4e-03 | 1.4e-02 |
 
-## A flight past the Moon with one burn, written by GMAT
+## Lunar flyby trajectory with one manoeuvre, computed by GMAT
 
 Page: Your own trajectory. Source: NASA GMAT R2026a, script in tools/gmat_compare/make_flight.py, planets from DE421.
 
-GMAT flew from low Earth orbit past the Moon and wrote a CCSDS OEM. The file has the state just before and just after the burn, whose difference is the burn. Here both are left out, so that the burn lies between two points two minutes apart, and Halo finds its moment and size from the points around it. Then it flies the first state with its own model and this burn. GMAT also wrote one state relative to the Moon and one in its own axes that turn with the Earth and the Moon. GMAT's velocity there leaves out the slow tilt of the plane of the Moon's orbit, $\omega_x$, so it is compared without this term; with it, Halo's velocity is the slope of the position.
+A trajectory from low Earth orbit past the Moon was propagated with GMAT and written as a CCSDS OEM. The file contains the states immediately before and after the manoeuvre, and their difference is the $\Delta v$. Both states are omitted here, so that the manoeuvre lies between two points two minutes apart, and Halo determines its epoch and its components from the neighbouring points. The first state is then propagated with the model of Halo and this manoeuvre. GMAT also provides one state relative to the Moon and one in its axes that rotate with the Earth and the Moon. The velocity of GMAT in these axes does not contain the slow rotation of the orbital plane of the Moon, $\omega_x$, and it is therefore compared without this term; with the term, the velocity of Halo is the time derivative of the position.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
-| Burn along x [m/s] | 12.0000 | 12.0000 | +2.0e-06 | 1.0e-03 |
-| Burn along y [m/s] | -10.0000 | -10.0000 | +1.1e-06 | 1.0e-03 |
-| Burn along z [m/s] | -5.0000 | -5.0000 | +6.6e-07 | 1.0e-03 |
-| Moment of the burn [s after the start] | 108,417.00 | 108,417.00 | +6.2e-04 | 1.0e-02 |
+| Manoeuvre, x component [m/s] | 12.0000 | 12.0000 | +2.0e-06 | 1.0e-03 |
+| Manoeuvre, y component [m/s] | -10.0000 | -10.0000 | +1.1e-06 | 1.0e-03 |
+| Manoeuvre, z component [m/s] | -5.0000 | -5.0000 | +6.6e-07 | 1.0e-03 |
+| Epoch of the manoeuvre [s after the start] | 108,417.00 | 108,417.00 | +6.2e-04 | 1.0e-02 |
 | Distance from the Earth after nine days [km] | 243,956.2 | 243,955.7 | -4.9e-01 | 2.0e+00 |
 | Relative to the Moon, x [km] | -55,993.558 | -55,993.558 | -1.3e-05 | 2.0e-03 |
 | Relative to the Moon, y [km] | 60,313.589 | 60,313.589 | +2.2e-05 | 2.0e-03 |
 | Relative to the Moon, z [km] | 22,872.889 | 22,872.889 | +8.9e-06 | 2.0e-03 |
-| Turning axes, x [km] | 379,048.149 | 379,048.149 | -5.6e-06 | 2.0e-03 |
-| Turning axes, y [km] | 83,319.250 | 83,319.250 | +2.6e-05 | 2.0e-03 |
-| Turning axes, z [km] | -176.459 | -176.459 | -9.2e-09 | 2.0e-03 |
-| Turning axes, velocity along x [km/s] | 0.42350957 | 0.42350957 | +5.0e-11 | 2.0e-08 |
-| Turning axes, velocity along y [km/s] | -0.75892804 | -0.75892804 | +3.1e-11 | 2.0e-08 |
-| Turning axes, velocity along z [km/s] | 0.01333196 | 0.01333196 | -1.9e-14 | 2.0e-08 |
+| Rotating axes, x [km] | 379,048.149 | 379,048.149 | -5.6e-06 | 2.0e-03 |
+| Rotating axes, y [km] | 83,319.250 | 83,319.250 | +2.6e-05 | 2.0e-03 |
+| Rotating axes, z [km] | -176.459 | -176.459 | -9.2e-09 | 2.0e-03 |
+| Rotating axes, x component of the velocity [km/s] | 0.42350957 | 0.42350957 | +5.0e-11 | 2.0e-08 |
+| Rotating axes, y component of the velocity [km/s] | -0.75892804 | -0.75892804 | +3.1e-11 | 2.0e-08 |
+| Rotating axes, z component of the velocity [km/s] | 0.01333196 | 0.01333196 | -1.9e-14 | 2.0e-08 |
 
-## Flights computed by NASA GMAT
+## Trajectories computed by NASA GMAT
 
 Page: Model fidelity. Source: General Mission Analysis Tool (GMAT) R2026a, NASA Goddard Space Flight Center: PrinceDormand78, accuracy 1e-13, DE421.
 
-The same initial state, bodies, gravitational parameters and ephemeris (DE421) in both programs. The published column is GMAT's distance from the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the whole flights.
+The same initial state, bodies, gravitational parameters and ephemeris (DE421) in both programs. The published column is GMAT's distance from the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the complete trajectories.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -383,20 +383,20 @@ Only the Jacobi constant and the resonance are given to Halo. It finds the orbit
 | 3:1 at C = 2.9000: period | 6.330016940 | 6.330016940 | -2.6e-13 | 1.0e-08 |
 | 3:1 at C = 2.9000: stability index | 8.1792 | 8.1791 | -8.5e-05 | 2.0e-04 |
 
-## Burn epoch and Δv of ESA's tutorial
+## Manoeuvre epoch and Δv of ESA's tutorial
 
 Page: Optimising a manoeuvre. Source: GODOT tutorials 2, Optimisation, Burn epoch and delta-v trade, European Space Agency (ESOC), with GODOT 1.20.1.
 
-The same first orbit, target and direction. GODOT finds the burn with Newton's method and automatic derivatives, Halo from an equation of second degree. The first row is printed in the tutorial; the others come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so these times are left out.
+The same first orbit, target and direction. GODOT computes the manoeuvre with Newton's method and automatic derivatives, Halo from a quadratic equation. The first row is printed in the tutorial; the others come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so that these times are omitted.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
-| Burn after 0.2 periods [m/s] | -107.713501 | -107.713501 | +1.6e-12 | 1.0e-04 |
-| Burn after 0.1 periods [m/s] | -112.685109 | -112.685109 | +3.4e-13 | 1.0e-04 |
-| Burn after 0.3 periods [m/s] | -160.817929 | -160.817929 | -5.0e-12 | 1.0e-04 |
-| Burn after 0.6 periods [m/s] | 117.399989 | 117.399968 | -2.1e-05 | 1.0e-04 |
-| Burn after 0.7 periods [m/s] | 107.741371 | 107.741371 | +9.2e-13 | 1.0e-04 |
-| Burn after 0.8 periods [m/s] | 152.196533 | 152.196533 | -1.2e-12 | 1.0e-04 |
+| Manoeuvre after 0.2 periods [m/s] | -107.713501 | -107.713501 | +1.6e-12 | 1.0e-04 |
+| Manoeuvre after 0.1 periods [m/s] | -112.685109 | -112.685109 | +3.4e-13 | 1.0e-04 |
+| Manoeuvre after 0.3 periods [m/s] | -160.817929 | -160.817929 | -5.0e-12 | 1.0e-04 |
+| Manoeuvre after 0.6 periods [m/s] | 117.399989 | 117.399968 | -2.1e-05 | 1.0e-04 |
+| Manoeuvre after 0.7 periods [m/s] | 107.741371 | 107.741371 | +9.2e-13 | 1.0e-04 |
+| Manoeuvre after 0.8 periods [m/s] | 152.196533 | 152.196533 | -1.2e-12 | 1.0e-04 |
 
 ## Comparisons with other software
 

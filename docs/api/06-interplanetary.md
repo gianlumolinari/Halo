@@ -422,4 +422,4 @@ print("v_inf from the velocities", np.sqrt(V2 + vP**2 - 2 * vP * Vt), " and from
 17. R. Iijima, K. Oguri and T. Kuwahara, *Global optimization framework for automated low-thrust gravity-assist trajectory design*, arXiv:2609.09515 (2026).
 18. D. Landau, S. Campagnola and E. Pellegrini, *Star searches for patched-conic trajectories*, The Journal of the Astronautical Sciences 69, 1613–1648 (2022).†
 
-Works marked † were not available for the check; see the [introduction](README.md#sources).
+Works marked † could not be opened. They are named for credit, and the equations are cited from another source.

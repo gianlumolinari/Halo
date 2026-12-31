@@ -178,7 +178,7 @@ def _ross_scheeres():
 @check("campagnola_europa", "MoonToursPage", "Endgame at Europa with three manoeuvres",
        "Campagnola and Russell, Endgame Problem Part 1, J. Guid. Control Dyn. 33(2), 463–475 (2010), Figs. 9–11",
        "v-infinity reduced from 1.8 km/s on the branches 3:2 (+, 1), 4:3 (+, 0) and 6:5 (+, 0) of Fig. 9. The second one is labelled 5:4 in the paper, but the "
-       "paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the burn and its cost belong to 4:3; on 5:4 the burn would need about 107 m/s. The paper counts whole "
+       "paper's sum of 6 + 4 + 3 revolutions, its 1.16 km/s after the manoeuvre and its cost belong to 4:3; on 5:4 the manoeuvre would be about 107 m/s. The paper counts whole "
        "revolutions of Europa for the flight time, 13 of them or 46.2 days; Halo adds the exact times.")
 def _campagnola_europa():
     from . import endgame as E
@@ -338,8 +338,8 @@ def _klmr():
 @check("parker_transfers", "OrbitTransferPage", "From low Earth orbit to halo orbits near the Moon",
        "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), "
        "Tables 3-3, 3-4 and 3-11",
-       "Two burns: from a circular orbit at 185 km, and onto the stable manifold of a northern L1 or southern L2 halo orbit, along the velocity. "
-       "The book names an orbit by $x_0$, a point on it by $\\tau$ and gives the time on the manifold; Halo takes the cheapest transfer within 0.012 of "
+       "Two manoeuvres parallel to the velocity: the departure from a circular orbit at 185 km, and the insertion into the stable manifold of a northern L1 or southern L2 halo orbit. "
+       "The book names an orbit by $x_0$, a point on it by $\\tau$ and gives the time on the manifold; Halo selects the transfer with the smallest Δv within 0.012 of "
        "$\\tau$ and a quarter of a day of that time. The book's values for the Earth and for $\\mu$ are used.")
 def _parker_transfers():
     from . import cr3bp
@@ -366,15 +366,15 @@ def _parker_transfers():
             best = min(((r["total"][i], r["inclination"][i]) for r in found if len(r["total"]) for i in [int(np.argmin(r["total"]))]),
                        key=lambda q: abs(q[0] - total))
             name = f"{point}, x₀ = {x0:,} km"
-            out += [Row(f"{name}: both burns", total, best[0], "m/s", 1, 1.0), Row(f"{name}: inclination", inc, best[1], "°", 1, 1.0)]
+            out += [Row(f"{name}: both manoeuvres", total, best[0], "m/s", 1, 1.0), Row(f"{name}: inclination", inc, best[1], "°", 1, 1.0)]
     return out
 
 
-@check("ueda_flyby", "OrbitTransferPage", "To the Gateway orbit with a burn at the Moon",
+@check("ueda_flyby", "OrbitTransferPage", "Transfer to the Gateway orbit with a manoeuvre at the Moon",
        "Ueda, Temporal Deep Unrolling-Based Global Search for Earth-Moon L2 NRHO Transfer Trajectories and Identification of New Solution Families, IAC-26-C1.7.1 (2026), Table 6, transfer 7",
-       "From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with burns at the closest approach to "
-       "the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo looks for the smallest sum within 6.049 days; "
-       "the paper also weighs the flight time, so the two need not be equal.")
+       "From a circular orbit at 200 km, inclined 30°, to the near-rectilinear halo orbit with a period of 6.5624 days, with manoeuvres at the closest approach to "
+       "the Moon and on arrival. The orbit is computed again from the printed distance below the Moon. Halo minimises the sum for a time of flight of at most 6.049 days; "
+       "the cost function of the paper also contains the time of flight, so that the two results need not be equal.")
 def _ueda_flyby():
     from . import cr3bp
     from . import orbit_transfer as ot
@@ -385,9 +385,9 @@ def _ueda_flyby():
     o = cr3bp.correct_symmetric(m, x0, 6.5624 * DAY / m.tstar / 2, fix="z")
     q = min(ot.flyby(o, h_km=200.0, t_max_days=6.0492, h_flyby_km=50.0, inclination=30.0, faster=False), key=lambda q: q.total_ms)
     return [Row("Period of the orbit", 6.5624, o.period * m.tstar / DAY, "days", 4, 1e-4),
-            Row("Speed at the furthest point", 0.105411, abs(o.x0[4]) * m.vstar, "km/s", 6, 2e-6),
-            Row("Burn at departure", 3131.7, q.dv_departure, "m/s", 1, 2.0),
-            Row("The two burns after it", 390.19, q.dv_after, "m/s", 2, 3.0),
+            Row("Speed at the apolune", 0.105411, abs(o.x0[4]) * m.vstar, "km/s", 6, 2e-6),
+            Row("Departure manoeuvre", 3131.7, q.dv_departure, "m/s", 1, 2.0),
+            Row("The two later manoeuvres", 390.19, q.dv_after, "m/s", 2, 3.0),
             Row("Flight time", 6.0492, q.days, "days", 4, 0.3)]
 
 
@@ -399,11 +399,11 @@ def _first_harmonic(o):
     return float(abs(2.0 * np.mean(z * np.exp(-2j * np.pi * t))))
 
 
-@check("gomez_manifold", "OrbitTransferPage", "How close the manifold of a Sun–Earth halo orbit comes to the Earth",
+@check("gomez_manifold", "OrbitTransferPage", "Minimum distance of the manifold of a Sun–Earth halo orbit from the Earth",
        "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), section 3.4.2",
-       "Smallest distance from the centre of the Earth reached on the stable manifold of an L1 halo orbit, with the speed and the inclination there. The size "
-       "$\\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The Earth has the mass of the Moon added; the last speed is with "
-       "that mass taken away.")
+       "Minimum distance of the stable manifold of an L1 halo orbit from the centre of the Earth, with the speed and the inclination at this point. The amplitude "
+       "$\\beta$ is the first harmonic of $z$ divided by the distance from L1 to the Earth. The mass of the Moon is added to that of the Earth; the last speed is computed "
+       "without it.")
 def _gomez_manifold():
     from scipy.optimize import brentq
 
@@ -434,24 +434,24 @@ def _gomez_manifold():
     return out
 
 
-@check("howell_isee3", "OrbitTransferPage", "To a Sun–Earth halo orbit of the size of ISEE-3's",
+@check("howell_isee3", "OrbitTransferPage", "Transfer to a Sun–Earth halo orbit with the amplitude of the ISEE-3 orbit",
        "Howell, Barden and Lo, Application of Dynamical Systems Theory to Trajectory Design for a Libration Point Mission, "
        "J. Astronaut. Sci. 45(2), 161–178 (1997), Fig. 3",
-       "The burn onto an L1 halo orbit that reaches 120,000 km from the ecliptic. Its manifold does not come down to a parking orbit, so a burn "
-       "is needed. Halo gives the cheapest transfer from a circular orbit at 185 km; the paper does not print the altitude or the flight time.")
+       "The insertion manoeuvre into an L1 halo orbit with an amplitude of 120,000 km normal to the ecliptic. Its stable manifold does not reach the altitude of a "
+       "parking orbit, so that this manoeuvre is required. Halo computes the transfer with the smallest Δv from a circular orbit at 185 km; the paper does not print the altitude or the flight time.")
 def _howell_isee3():
     from . import orbit_transfer as ot
     o = ot.target_orbit("sun-earth", "L1 halo (north)", 120_000.0)
-    return [Row("Burn on arrival", 20.8, ot.direct(o, h_km=185.0, t_max_days=260.0)[-1].dv_after, "m/s", 1, 0.3)]
+    return [Row("Insertion manoeuvre", 20.8, ot.direct(o, h_km=185.0, t_max_days=260.0)[-1].dv_after, "m/s", 1, 0.3)]
 
 
 # ------------------------------------------------------------------ staying on an orbit
 @check("parker_keeping", "CR3BPPage", "Station-keeping on a halo orbit near the Moon",
        "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5",
-       "Cost of staying on a southern L2 halo orbit that reaches 10,000 km from the plane, with a burn at each crossing of $y=0$ that makes $\\dot{x}$ zero at the second or "
-       "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, "
+       "Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amplitude of 10,000 km. A manoeuvre at each crossing of $y=0$ is computed such that $\\dot{x}$ is zero at the second or "
+       "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the manoeuvre. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, "
        "Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: "
-       "there the cost comes from the eccentric orbit of the Moon, which Halo's model does not have. Tab Station-keeping.")
+       "that cost is caused by the eccentricity of the orbit of the Moon, which is not included in the model of Halo. Tab Station-keeping.")
 def _parker_keeping():
     from . import orbit_transfer as ot
     from . import station_keeping as sk
@@ -460,8 +460,8 @@ def _parker_keeping():
     for name, ahead, year, burn, spread in (("Second crossing", 1.0, 3.1067, 0.0643, 0.0525), ("Third crossing", 1.5, 3.2276, 0.0667, 0.0522)):
         r = sk.simulate(o, look_ahead=ahead, burns_per_rev=2, position_km=0.1, velocity_cms=0.1, burn_percent=0.0, burn_cms=0.2, days=365.25)
         b = r["burns"][:, r["alive"]]
-        out += [Row(f"{name}: cost in a year", year, r["mean"], "m/s", 2, 0.2), Row(f"{name}: average burn", burn, r["burn_ms"], "m/s", 4, 0.004),
-                Row(f"{name}: spread of the burns (1σ)", spread, float(b.std()), "m/s", 4, 0.003)]
+        out += [Row(f"{name}: cost in a year", year, r["mean"], "m/s", 2, 0.2), Row(f"{name}: average manoeuvre", burn, r["burn_ms"], "m/s", 4, 0.004),
+                Row(f"{name}: standard deviation of the manoeuvres", spread, float(b.std()), "m/s", 4, 0.003)]
     return out
 
 
@@ -469,9 +469,9 @@ def _parker_keeping():
        "Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, "
        "PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km",
        "Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of about 3,293 km in its own units. Table 5.1 labels the orbit 3,200 km. "
-       "Halo targets zero x velocity at a later crossing with one burn per revolution near apolune. Navigation errors perturb the propagated state. "
-       "Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for burn errors. "
-       "Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed burn error magnitude of 0.03 cm/s. "
+       "Halo targets zero x velocity at a later crossing with one manoeuvre per revolution near apolune. Navigation errors perturb the propagated state. "
+       "Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for the errors of the manoeuvres. "
+       "Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed magnitude of the manoeuvre error of 0.03 cm/s. "
        "The comparison uses 50 trials of about 240 days. Its 0.014 m/s tolerance includes rounding and simulation scatter. "
        "Two of five annual costs agree. At 0.5, 3.5 and 4.5 revolutions the differences are 9 to 28 percent. "
        "These modelling differences limit the comparison and the reason is not known for the full discrepancy.")
@@ -485,11 +485,11 @@ def _muralidharan_keeping():
 
 
 # ------------------------------------------------------------------ files from other programs
-@check("gmat_flight", "OwnTrajectoryPage", "A flight past the Moon with one burn, written by GMAT",
+@check("gmat_flight", "OwnTrajectoryPage", "Lunar flyby trajectory with one manoeuvre, computed by GMAT",
        "NASA GMAT R2026a, script in tools/gmat_compare/make_flight.py, planets from DE421",
-       "GMAT flew from low Earth orbit past the Moon and wrote a CCSDS OEM. The file has the state just before and just after the burn, whose difference is the burn. Here both are left out, so that the burn "
-       "lies between two points two minutes apart, and Halo finds its moment and size from the points around it. Then it flies the first state with its own model and this burn. GMAT also wrote one state relative to the Moon and one in its own axes that turn with the Earth and the Moon. GMAT's velocity there leaves out the slow "
-       "tilt of the plane of the Moon's orbit, $\\omega_x$, so it is compared without this term; with it, Halo's velocity is the slope of the position.")
+       "A trajectory from low Earth orbit past the Moon was propagated with GMAT and written as a CCSDS OEM. The file contains the states immediately before and after the manoeuvre, and their difference is the $\\Delta v$. Both states are omitted here, so that the manoeuvre "
+       "lies between two points two minutes apart, and Halo determines its epoch and its components from the neighbouring points. The first state is then propagated with the model of Halo and this manoeuvre. GMAT also provides one state relative to the Moon and one in its axes that rotate with the Earth and the Moon. The velocity of GMAT in these axes does not contain the "
+       "slow rotation of the orbital plane of the Moon, $\\omega_x$, and it is therefore compared without this term; with the term, the velocity of Halo is the time derivative of the position.")
 def _gmat_flight():
     from . import own_trajectory as own_
     from . import synodic
@@ -504,13 +504,13 @@ def _gmat_flight():
         moon = synodic.convert_many(ref["earth"], ref["et"], "J2000/EARTH", own_.VIEWS["J2000/MOON"])[0]
         c = synodic.conversion(ref["earth"], ref["et"], "J2000/EARTH", "EM")
     q, v = c.qb[0], c.qb[1] + np.cross([c.b.omega[0], 0.0, 0.0], c.qb[0])
-    rows = [Row(f"Burn along {n}", p, float(h), "m/s", 4, 1e-3) for n, p, h in zip("xyz", ref["burn_ms"], b.dv)]
-    rows += [Row("Moment of the burn", ref["t_burn"], b.et - ref["et0"], "s after the start", 2, 0.01),
+    rows = [Row(f"Manoeuvre, {n} component", p, float(h), "m/s", 4, 1e-3) for n, p, h in zip("xyz", ref["burn_ms"], b.dv)]
+    rows += [Row("Epoch of the manoeuvre", ref["t_burn"], b.et - ref["et0"], "s after the start", 2, 0.01),
              Row("Distance from the Earth after nine days", float(np.linalg.norm(own.x[-1, :3])), float(np.linalg.norm(end.x[-1, :3])), "km", 1, 2.0,
                  "the dates in the file are rounded to 1 ms")]
     rows += [Row(f"Relative to the Moon, {n}", p, float(h), "km", 3, 2e-3) for n, p, h in zip("xyz", ref["moon"], moon)]
-    rows += [Row(f"Turning axes, {n}", p, float(h), "km", 3, 2e-3) for n, p, h in zip("xyz", ref["turning"], q)]
-    return rows + [Row(f"Turning axes, velocity along {n}", p, float(h), "km/s", 8, 2e-8) for n, p, h in zip("xyz", ref["turning"][3:], v)]
+    rows += [Row(f"Rotating axes, {n}", p, float(h), "km", 3, 2e-3) for n, p, h in zip("xyz", ref["turning"], q)]
+    return rows + [Row(f"Rotating axes, {n} component of the velocity", p, float(h), "km/s", 8, 2e-8) for n, p, h in zip("xyz", ref["turning"][3:], v)]
 
 
 # ------------------------------------------------------------------ models
@@ -547,10 +547,10 @@ def de421():
         sp.unload(k)
 
 
-@check("gmat", "ModelFidelityPage", "Flights computed by NASA GMAT",
+@check("gmat", "ModelFidelityPage", "Trajectories computed by NASA GMAT",
        "General Mission Analysis Tool (GMAT) R2026a, NASA Goddard Space Flight Center: PrinceDormand78, accuracy 1e-13, DE421",
        "The same initial state, bodies, gravitational parameters and ephemeris (DE421) in both programs. The published column is GMAT's distance from "
-       "the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the whole flights.")
+       "the central body at the end. tools/gmat_compare holds the scripts; tests/test_gmat.py compares the complete trajectories.")
 def _gmat():
     with de421():
         return _final_states("checks_gmat.json")
@@ -627,12 +627,12 @@ def _jpl_resonant():
     return rows
 
 
-@check("godot_burn", "BurnSearchPage", "Burn epoch and Δv of ESA's tutorial",
+@check("godot_burn", "BurnSearchPage", "Manoeuvre epoch and Δv of ESA's tutorial",
        "GODOT tutorials 2, Optimisation, Burn epoch and delta-v trade, European Space Agency (ESOC), with GODOT 1.20.1",
-       "The same first orbit, target and direction. GODOT finds the burn with Newton's method and automatic derivatives, Halo from an equation of second degree. The first row is printed in the tutorial; the others "
-       "come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so these times are left out.")
+       "The same first orbit, target and direction. GODOT computes the manoeuvre with Newton's method and automatic derivatives, Halo from a quadratic equation. The first row is printed in the tutorial; the others "
+       "come from running it. At 0.4, 0.5 and 0.9 periods the seven iterations of the tutorial do not reach the target, so that these times are omitted.")
 def _godot_burn():
     from .burn_search import Problem
     p = Problem()
-    return [Row(f"Burn after {t} periods", 1e3 * v, 1e3 * float(p.delta_v(t)), "m/s", 6, 1e-4)
+    return [Row(f"Manoeuvre after {t} periods", 1e3 * v, 1e3 * float(p.delta_v(t)), "m/s", 6, 1e-4)
             for t, v in ((0.2, -0.10771350052681486), (0.1, -0.1126851094469232), (0.3, -0.1608179292386908), (0.6, 0.1173999886072281), (0.7, 0.1077413706121748), (0.8, 0.1521965327332959))]

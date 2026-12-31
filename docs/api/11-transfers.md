@@ -290,7 +290,7 @@ For an orbit about the Moon the distant body is the Earth. The oblateness of the
 import numpy as np
 from halo import burn_search, cislunar, departure, moon_transfer, orbit_transfer, refine, spice
 
-# Theorem 11.1: the best time of the burn is the passage of the closest point
+# Theorem 11.1: the optimal position of the manoeuvre is the periapsis
 p = burn_search.Problem(free=True)
 best = p.best()
 r, v = p.state(best["x"][0])
@@ -313,7 +313,7 @@ spice.load_default()
 m = moon_transfer.transfer(spice.utc2et("2028-03-10"), 4.0 * 86400.0)
 print(f"departure {m['dv_tli']:.3f} km/s, arrival {m['dv_loi']:.3f} km/s, C3 {m['c3']:.3f} km2/s2")
 
-# transfers to a near-rectilinear halo orbit with one burn on arrival
+# transfers to a near-rectilinear halo orbit with one insertion manoeuvre
 orbit = cislunar.get_catalog_orbit("NRHO L2 S 9:2")
 for t in orbit_transfer.direct(orbit, h_km=185.0, t_max_days=10.0, n=3)[:2]:
     print(f"{t.days:.2f} days: departure {t.dv_departure:.1f} m/s, arrival {t.dv_after:.1f} m/s")
