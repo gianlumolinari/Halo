@@ -12,7 +12,6 @@ from .frames_text import Text, number, numbers, power
 from .theme import FlowLayout, KpiStrip, current_theme
 from .torus_views import TorusLab
 
-GOLD, CYAN, SLATE, WHITE, CORAL = (255, 205, 86), (78, 196, 255), (148, 163, 184), (255, 255, 255), (255, 110, 100)
 METHODS = (("GMOS: one curve", "gmos"), ("Whole torus: PDE", "surface"))
 KINDS = (("Out of the plane", "vertical"), ("In the plane", "planar"))
 
@@ -142,15 +141,16 @@ class TorusTab(QtWidgets.QWidget):
         c, m, po = r["circle"], r["orbit"].model, r["orbit"]
         day = m.tstar / K.DAY
         if "track6" not in r:
-            r.update(tori.torus_picture(c,r["circles"],len(r["path"]),per_piece=21,full=True))
-        self.kpi.set_metrics([("Size",f"{r['size_km']:,.1f} km"), ("T",f"{c.T*day:.4f} d"),
-                              ("ρ / 2π", f"{c.rho/(2*np.pi):.6g}"),
-                              ("Arc gap",f"{r['join_km']:.2g} km"), ("ΔC", f"{r['jacobi_range']:.2g}")])
+            r.update(tori.torus_picture(c, r["circles"], len(r["path"]), per_piece=21, full=True))
+        self.kpi.set_metrics([("Size", f"{r['size_km']:,.0f} km"), ("One revolution", f"{c.T * day:.4f} days"),
+                              ("Once around the torus in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
+                              ("Largest gap between arcs", f"{1e3 * r['join_km']:.2g} m"), ("Jacobi constant kept to", f"{r['jacobi_range']:.1g}")])
         self.lab.load(r)
         self.text.set_math(torus_html(r, current_theme()))
 
     def theme_changed(self):
         if self._r is not None:
+            self.lab.theme_changed()
             self.text.set_math(torus_html(self._r, current_theme()))
 
 
@@ -159,21 +159,15 @@ def _others(lam):
     return sorted(lam[np.argsort(np.abs(lam - 1.0))[2:]], key=lambda v: (-abs(v), -v.imag))
 
 
-def _plane(r):
-    """The two coordinates in which the curve u(θ) is widest."""
-    U = r["circle"].U[:, :3]
-    a, b = sorted(np.argsort(np.ptp(U, axis=0))[1:])
-    return a, b, ("xyz"[a], "xyz"[b])
-
-
 def torus_html(r, theme):
     T, c, po, m = Text(theme), r["circle"], r["orbit"], r["orbit"].model
     day, N, M = m.tstar / K.DAY, r["circle"].N, r["circles"].shape[0]
     al, w = r["alpha"], r["vector"]
     T.title("Quasi-periodic orbits")
-    T.par("Drag each view to rotate. White marks the current state. The last interval T is turquoise. Earlier motion is dashed blue. Purple marks the parent orbit. Phase axes are scaled independently. Coordinates use rotating, normalized units.")
-    T.par(r"The abstract torus shows the angles $(2\pi t/T, \rho t/T)$ modulo $2\pi$. Its radii are illustrative. Every T samples the invariant circle. Geometric sections record upward crossings at their own times. Local y uses the mean y of the initial circle. Click a point to jump to that sample.")
-
+    T.par("The four views show the same trajectory at the same time. The white dot is where it is now, the bright white line its last revolution and the "
+          "faint one the revolutions before. The axes of the phase space have their own scales.")
+    T.par(r"The third view shows only the two angles, $2\pi t/T$ along the torus and $\rho t/T$ around it; the radii there have no meaning. The section keeps the state "
+          "after every revolution, or where the trajectory passes a plane upwards. Click a point to go to its time.")
     if r["size_km"] < 0.9 * r["asked_km"]:
         T.par(f"<b>Newton's method found tori up to {r['size_km']:,.0f} km here, not up to the {r['asked_km']:,.0f} km asked for. The largest one is shown.</b>")
     T.head("Which orbits have them", False)
@@ -193,7 +187,7 @@ def torus_html(r, theme):
     T.head("What Halo looks for (method GMOS)", False)
     T.par(r"Far from the orbit the curve is no longer an ellipse, and the time and the angle change. So look for a curve $\mathbf{u}(\theta)$, a time $T$ and an angle $\rho$ with")
     T.eq(r"\varphi_T\left(\mathbf{u}(\theta)\right)=\mathbf{u}(\theta+\rho)\qquad\mathrm{for\ every}\ \theta")
-    T.par(r"$\varphi_T(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $T$. In Every T mode the dashed purple curve is the linear ellipse and the turquoise one is $\mathbf{u}(\theta)$.")
+    T.par(r"$\varphi_T(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $T$. In the section at every T the dashed curve is the ellipse of the linear motion and the blue one is $\mathbf{u}(\theta)$.")
     T.head("A curve in the computer")
     T.par(rf"The curve is kept as ${N}$ states $\mathbf{{u}}_j=\mathbf{{u}}(2\pi j/{N})$. Between them it is a Fourier series, and turning it by $\rho$ multiplies each coefficient by $e^{{ik\rho}}$:")
     T.lines([rf"\mathbf{{c}}_k&=\frac{{1}}{{{N}}}\sum_{{j=0}}^{{{N - 1}}}\mathbf{{u}}_j\,e^{{-2\pi i\,jk/{N}}}", rf"\mathbf{{u}}(\theta+\rho)&=\sum_{{k=-{N // 2}}}^{{{N // 2}}}\mathbf{{c}}_k\,e^{{ik\rho}}\,e^{{ik\theta}}"])

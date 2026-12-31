@@ -89,7 +89,7 @@ def test_linked_tori(window, method):
         lab.history.click()
         lab.history.click()
         assert not lab.grab().isNull()
-        lab.cut.press(QtCore.QPointF(*lab.cut.xy[3]))
+        lab.cut.pick(lab.cut.xy[0][3], lab.cut.xy[1][3])
         assert abs(lab.t-lab.samples[3,0])<1e-10
     lab.panels[1].boxes[0].setCurrentIndex(3)
     assert len(set(lab.panels[1].axes))==3
