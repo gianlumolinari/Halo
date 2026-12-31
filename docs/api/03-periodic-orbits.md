@@ -29,15 +29,15 @@ Z &= \mathrm{diag}(1, 1, -1, 1, 1, -1).
 \qquad\text{(3.1)}
 ```
 
-**Theorem 3.1.** *If $x(t)$ is a solution of (1.11), so are $G_{xz}\, x(-t)$, $G_x\, x(-t)$ and $Z\, x(t)$.*
+**Theorem 3.1.** *If $`x(t)`$ is a solution of (1.11), so are $`G_{xz}\thinspace x(-t)`$, $`G_x\thinspace x(-t)`$ and $`Z\thinspace x(t)`$.*
 
 *Proof.* Reversing the time changes the sign of the velocity and keeps the acceleration. For $G_{xz}$ the new path is $(x, -y, z)$ at the time $-t$, with the velocity $(-\dot x, \dot y, -\dot z)$ and the acceleration $(\ddot x, -\ddot y, \ddot z)$. Inserted into (1.11), both sides of the first and the third equation are unchanged and both sides of the second change sign, since $\Omega_x$ and $\Omega_z$ are even in $y$ and $\Omega_y$ is odd. The other two cases are checked in the same way. ∎
 
-**Theorem 3.2.** *Let a solution satisfy $x(0) = G x(0)$ and $x(\tau) = G x(\tau)$ with $\tau > 0$ and $G$ one of $G_{xz}$, $G_x$. Then it is periodic with the period $2\tau$.*
+**Theorem 3.2.** *Let a solution satisfy $`x(0) = G x(0)`$ and $`x(\tau) = G x(\tau)`$ with $`\tau > 0`$ and $`G`$ one of $`G_{xz}`$, $`G_x`$. Then it is periodic with the period $`2\tau`$.*
 
 *Proof.* The solutions $x(t)$ and $Gx(-t)$ agree at $t = 0$ and are therefore the same: $x(-t) = Gx(t)$. At $t = \tau$ this gives $x(-\tau) = Gx(\tau) = x(\tau)$. Two moments $2\tau$ apart have the same state. ∎
 
-The condition $x = G_{xz}\, x$ means $y = \dot x = \dot z = 0$: the orbit crosses the plane $y = 0$ at a right angle. The condition $x = G_x\, x$ means $y = z = \dot x = 0$: it crosses the $x$ axis at a right angle. Lyapunov, halo, butterfly and distant retrograde orbits have the first symmetry, axial orbits the second, and vertical orbits both. Half a revolution is enough to compute such an orbit, which halves the work and takes the square root of the growth of errors.
+The condition $x = G_{xz}\thinspace x$ means $y = \dot x = \dot z = 0$: the orbit crosses the plane $y = 0$ at a right angle. The condition $x = G_x\thinspace x$ means $y = z = \dot x = 0$: it crosses the $x$ axis at a right angle. Lyapunov, halo, butterfly and distant retrograde orbits have the first symmetry, axial orbits the second, and vertical orbits both. Half a revolution is enough to compute such an orbit, which halves the work and takes the square root of the growth of errors.
 
 ## 3.2 Differential correction
 
@@ -50,14 +50,14 @@ DF\, \delta = -F .
 
 With as many equations as unknowns the step is unique. With fewer equations there are many solutions and Halo takes the shortest.
 
-**Theorem 3.3.** *If $DF$ has full row rank, the shortest solution of (3.2) is*
+**Theorem 3.3.** *If $`DF`$ has full row rank, the shortest solution of (3.2) is*
 
 ```math
 \delta = -DF^{\mathsf T} \left( DF\, DF^{\mathsf T} \right)^{-1} F .
 \qquad\text{(3.3)}
 ```
 
-*Proof.* It is a solution, as multiplying by $DF$ shows. Any other solution is $\delta + w$ with $DF\, w = 0$. Since $\delta$ is a combination of the rows of $DF$, it is perpendicular to $w$, so $\lvert \delta + w \rvert^2 = \lvert\delta\rvert^2 + \lvert w \rvert^2$. ∎
+*Proof.* It is a solution, as multiplying by $DF$ shows. Any other solution is $\delta + w$ with $DF\thinspace w = 0$. Since $\delta$ is a combination of the rows of $DF$, it is perpendicular to $w$, so $\lvert \delta + w \rvert^2 = \lvert\delta\rvert^2 + \lvert w \rvert^2$. ∎
 
 With more equations than unknowns the step of least squares is used, and also where the matrix in (3.3) is singular. A step that does not make $\lvert F \rvert$ smaller is halved. Below 1/64 of its full length it is accepted in any case. Close to a solution with a regular matrix each step squares the error, up to a constant factor, because the terms left out in (3.2) are quadratic in the error.
 
@@ -119,20 +119,20 @@ print("distance between start and end after one revolution", o.periodicity_error
 
 ## 3.3 Families and continuation
 
-**Theorem 3.4.** *Let a periodic orbit have the period $T$ and the matrix $M = \Phi(T, 0)$. If the eigenvalue 1 of $M$ has the multiplicity two and no more, the orbit belongs to a family with one parameter, and nearby members can be labelled by their Jacobi constant.*
+**Theorem 3.4.** *Let a periodic orbit have the period $`T`$ and the matrix $`M = \Phi(T, 0)`$. If the eigenvalue 1 of $`M`$ has the multiplicity two and no more, the orbit belongs to a family with one parameter, and nearby members can be labelled by their Jacobi constant.*
 
 *Proof.* Take a plane through a point of the orbit across the motion, and on it only the states with one value of $C$. This leaves four dimensions. The return map to this set depends smoothly on $C$. The derivative of the return map at the orbit has the eigenvalues of $M$ without the pair $(1, 1)$ (section 3.4), so none of them is 1, and the implicit function theorem gives exactly one fixed point for every nearby $C$. ∎
 
-`continue_family` follows a family with the **pseudo-arclength method**. Let $X_k$ be a member, a solution of (3.4), and $t_k$ the unit vector with $DF(X_k)\, t_k = 0$, the direction of the family. The next member is predicted at $X_k + \Delta s\, t_k$ and corrected with
+`continue_family` follows a family with the **pseudo-arclength method**. Let $X_k$ be a member, a solution of (3.4), and $t_k$ the unit vector with $DF(X_k)\thinspace t_k = 0$, the direction of the family. The next member is predicted at $X_k + \Delta s\thinspace t_k$ and corrected with
 
 ```math
 \begin{pmatrix} F(X) \\ (X - X_k) \cdot t_k - \Delta s \end{pmatrix} = 0 .
 \qquad\text{(3.7)}
 ```
 
-**Theorem 3.5.** *If $DF$ has full rank at $X_k$, the matrix of (3.7) is regular there, whatever the shape of the family.*
+**Theorem 3.5.** *If $`DF`$ has full rank at $`X_k`$, the matrix of (3.7) is regular there, whatever the shape of the family.*
 
-*Proof.* The matrix consists of $DF$ and the row $t_k^{\mathsf T}$. If it maps $w$ to zero, then $DF\, w = 0$, so $w = c\, t_k$, and $0 = t_k \cdot w = c$. ∎
+*Proof.* The matrix consists of $DF$ and the row $t_k^{\mathsf T}$. If it maps $w$ to zero, then $DF\thinspace w = 0$, so $w = c\thinspace t_k$, and $0 = t_k \cdot w = c$. ∎
 
 This is the advantage over raising one coordinate or $C$ step by step. Where the family turns back in that quantity, the matrix of the simple method is singular, while (3.7) passes through. The step $\Delta s$ grows by half after at most two iterations, shrinks to 60 % after more than five, and is halved when the correction fails.
 
@@ -149,7 +149,7 @@ This is the advantage over raising one coordinate or $C$ step by step. Where the
 
 The matrix $M = \Phi(T, 0)$ of a periodic orbit is called the monodromy matrix. A small error $\delta$ becomes $M^k \delta$ after $k$ revolutions, so the eigenvalues of $M$ decide whether it grows.
 
-**Theorem 3.6.** *(a) With $\lambda$, also $1/\lambda$ is an eigenvalue of $M$. (b) The eigenvalue 1 occurs at least twice. The vector $f(x_0)$ belongs to it, and $\nabla C(x_0)^{\mathsf T} M = \nabla C(x_0)^{\mathsf T}$.*
+**Theorem 3.6.** *(a) With $`\lambda`$, also $`1/\lambda`$ is an eigenvalue of $`M`$. (b) The eigenvalue 1 occurs at least twice. The vector $`f(x_0)`$ belongs to it, and $`\nabla C(x_0)^{\mathsf T} M = \nabla C(x_0)^{\mathsf T}`$.*
 
 *Proof.* (a) By Theorem 2.3, $M^{-1} = \Lambda^{-1} M^{\mathsf T} \Lambda$. So $M^{-1}$ has the same eigenvalues as $M^{\mathsf T}$, and these are the ones of $M$. (b) Theorem 2.2 for one period gives $M f(x_0) = f(x_0)$. Differentiating $C(\varphi_T(x)) = C(x)$ at $x_0$ gives the second statement. The multiplicity is even: the characteristic polynomials of $M$ and $M^{-1}$ agree, so eigenvalues other than $\pm 1$ come in pairs with the product 1. As $\det M = 1$, the eigenvalue $-1$ has even multiplicity, and what is left of the six belongs to 1. ∎
 
@@ -178,7 +178,7 @@ M = G\, \Phi(\tau, 0)^{-1}\, G\, \Phi(\tau, 0), \qquad \tau = T/2 .
 \qquad\text{(3.10)}
 ```
 
-*Proof.* Theorem 3.1 says that the flow satisfies $\varphi_\tau = G \circ \varphi_{-\tau} \circ G$. Differentiate this at $x(\tau) = Gx(\tau)$. The derivative of $\varphi_{-\tau}$ there is the inverse of $\Phi(\tau, 0)$, so the matrix of the second half is $G\, \Phi(\tau, 0)^{-1} G$. ∎ The inverse is taken from Theorem 2.3. This keeps several more digits for strongly unstable orbits, and `discovery` uses it.
+*Proof.* Theorem 3.1 says that the flow satisfies $\varphi_\tau = G \circ \varphi_{-\tau} \circ G$. Differentiate this at $x(\tau) = Gx(\tau)$. The derivative of $\varphi_{-\tau}$ there is the inverse of $\Phi(\tau, 0)$, so the matrix of the second half is $G\thinspace \Phi(\tau, 0)^{-1} G$. ∎ The inverse is taken from Theorem 2.3. This keeps several more digits for strongly unstable orbits, and `discovery` uses it.
 
 **Bifurcations.** A new family of orbits with $q$ times the period can branch off only where $M^q$ has the eigenvalue 1 more than twice, that is where
 
@@ -301,7 +301,7 @@ The semi-major axis is that of the Kepler ellipse with the momentary position $(
 \qquad\text{(3.15)}
 ```
 
-**Theorem 3.7.** *The return map of the section $y = 0$, $\dot y > 0$ at fixed $C$ preserves the area $dx\, d\dot x$.*
+**Theorem 3.7.** *The return map of the section $`y = 0`$, $`\dot y > 0`$ at fixed $`C`$ preserves the area $`dx\thinspace d\dot x`$.*
 
 *Proof.* Theorem 2.3 states that the flow preserves the form $\omega = dx \wedge dp_x + dy \wedge dp_y$ with $p_x = \dot x - y$ and $p_y = \dot y + x$. On the surface of constant $C$ the form vanishes if one of its two arguments is the direction of the motion, so sliding points along their orbits until they meet the section again does not change it. The return map therefore preserves the restriction of $\omega$ to the section. There $y = 0$, so $dy = 0$ and $p_x = \dot x$, and $\omega = dx \wedge d\dot x$. ∎
 
@@ -354,7 +354,7 @@ At nodes named in `dv_nodes` only the position has to agree, and the jump of the
 \qquad\text{(3.19)}
 ```
 
-*Proof of the last one.* Shifting the epoch at constant duration moves the end time, which contributes $f(t_f, x_f)$, and the start time. Starting later by $dt$ from the same $x_i$ is the same as having started at $t_i$ from $x_i - f(t_i, x_i)\, dt$, which contributes $-\Phi_i f(t_i, x_i)$. ∎ In a model without explicit time the sum is zero, by Theorem 2.2, as it must be.
+*Proof of the last one.* Shifting the epoch at constant duration moves the end time, which contributes $f(t_f, x_f)$, and the start time. Starting later by $dt$ from the same $x_i$ is the same as having started at $t_i$ from $x_i - f(t_i, x_i)\thinspace dt$, which contributes $-\Phi_i f(t_i, x_i)$. ∎ In a model without explicit time the sum is zero, by Theorem 2.2, as it must be.
 
 The matrix has a block for each arc and is stored as a sparse one.
 
@@ -461,16 +461,16 @@ where $x_f$ is the end of the arc.
 
 **The nearest solution.** Let $Y$ collect the free unknowns and $Y^{(0)}$ their values on the given trajectory, all in the units of the model. The aim is the smallest $\lvert Y - Y^{(0)} \rvert$ under $F(Y) = 0$.
 
-**Theorem 3.8.** *Let $D$ have full row rank. Among all steps with $F + D\,\delta Y = 0$ the one that brings $Y$ nearest to $Y^{(0)}$ is*
+**Theorem 3.8.** *Let $`D`$ have full row rank. Among all steps with $`F + D\thinspace \delta Y = 0`$ the one that brings $`Y`$ nearest to $`Y^{(0)}`$ is*
 
 ```math
 \delta Y = (Y^{(0)} - Y) - D^{\mathsf T}(DD^{\mathsf T})^{-1} \left[ F + D\,(Y^{(0)} - Y) \right] .
 \qquad\text{(3.25)}
 ```
 
-*If the iteration comes to rest, $\delta Y = 0$, then $F(Y) = 0$, and $Y$ satisfies the first-order condition for the smallest distance.*
+*If the iteration comes to rest, $`\delta Y = 0`$, then $`F(Y) = 0`$, and $`Y`$ satisfies the first-order condition for the smallest distance.*
 
-*Proof.* Put $\delta Y = (Y^{(0)} - Y) + u$. The distance after the step is $\lvert u \rvert$, and the condition becomes $Du = -[F + D(Y^{(0)} - Y)]$. By Theorem 3.3 the shortest $u$ is $-D^{\mathsf T}(DD^{\mathsf T})^{-1}[F + D(Y^{(0)} - Y)]$. If $\delta Y = 0$, the condition $F + D\,\delta Y = 0$ gives $F = 0$, and (3.25) says that $Y - Y^{(0)}$ is a combination of the rows of $D$. This is Lagrange's condition for a smallest distance under $F = 0$. ∎
+*Proof.* Put $\delta Y = (Y^{(0)} - Y) + u$. The distance after the step is $\lvert u \rvert$, and the condition becomes $Du = -[F + D(Y^{(0)} - Y)]$. By Theorem 3.3 the shortest $u$ is $-D^{\mathsf T}(DD^{\mathsf T})^{-1}[F + D(Y^{(0)} - Y)]$. If $\delta Y = 0$, the condition $F + D\thinspace \delta Y = 0$ gives $F = 0$, and (3.25) says that $Y - Y^{(0)}$ is a combination of the rows of $D$. This is Lagrange's condition for a smallest distance under $F = 0$. ∎
 
 Halo first closes the gaps with the shortest Newton steps (3.3), halved while the gaps do not decrease. Then it applies (3.25), each time followed by Newton steps, until the distance no longer falls. The result is a local minimum.
 

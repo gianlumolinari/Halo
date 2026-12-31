@@ -26,7 +26,7 @@ R_3 = \begin{pmatrix} \cos\alpha & \sin\alpha & 0 \\ -\sin\alpha & \cos\alpha & 
 
 ([1], equations 4.32 to 4.34). For turns one after the other the matrix of the last turn stands on the left. The matrix $R(\theta)$ of [section 1.3](01-models.md#13-a-frame-that-turns-and-stretches) goes from the rotating axes to the fixed ones and is $R_3(\theta)^{\mathsf T}$.
 
-**Theorem 10.1.** *A turn of the axes by the angle $\theta$ about the unit vector $\hat a$ has the matrix*
+**Theorem 10.1.** *A turn of the axes by the angle $`\theta`$ about the unit vector $`\hat a`$ has the matrix*
 
 ```math
 C = \cos\theta\, I + (1 - \cos\theta)\, \hat a\hat a^{\mathsf T} - \sin\theta\, [\hat a]_\times
@@ -34,9 +34,9 @@ C = \cos\theta\, I + (1 - \cos\theta)\, \hat a\hat a^{\mathsf T} - \sin\theta\, 
 \qquad\text{(10.2)}
 ```
 
-*with $q_0 = \cos\frac\theta2$, $q = \hat a\sin\frac\theta2$, and $[\hat a]_\times r = \hat a \times r$.*
+*with $`q_0 = \cos\frac\theta2`$, $`q = \hat a\sin\frac\theta2`$, and $`[\hat a]_\times r = \hat a \times r`$.*
 
-*Proof.* The components of a fixed vector $r$ in the turned axes are the components in the old axes of the vector that is turned by $-\theta$. The part of $r$ along $\hat a$ stays. The part $r_\perp$ across it becomes $\cos\theta\, r_\perp - \sin\theta\, \hat a \times r$. With $r_\perp = r - \hat a(\hat a \cdot r)$ this is the first form. The second one follows from $\cos\theta = q_0^2 - q \cdot q$, $1 - \cos\theta = 2\sin^2\frac\theta2$ and $\sin\theta = 2\sin\frac\theta2\cos\frac\theta2$. ∎
+*Proof.* The components of a fixed vector $r$ in the turned axes are the components in the old axes of the vector that is turned by $-\theta$. The part of $r$ along $\hat a$ stays. The part $r_\perp$ across it becomes $\cos\theta\thinspace r_\perp - \sin\theta\thinspace \hat a \times r$. With $r_\perp = r - \hat a(\hat a \cdot r)$ this is the first form. The second one follows from $\cos\theta = q_0^2 - q \cdot q$, $1 - \cos\theta = 2\sin^2\frac\theta2$ and $\sin\theta = 2\sin\frac\theta2\cos\frac\theta2$. ∎
 
 The four numbers $(q_0, q)$ are the quaternion, or the Euler parameters of [2], equation 3.92. From (10.2)
 
@@ -77,7 +77,7 @@ Let $R$, $V$ and $A$ be the position, velocity and acceleration of the second bo
 \qquad\text{(10.6)}
 ```
 
-*Proof.* The axes move with $\dot{\hat x} = \omega \times \hat x = \omega_z\hat y - \omega_y\hat z$. From $V = \dot L\hat x + L\dot{\hat x}$ one finds $\dot L = V \cdot \hat x$, $\omega_z = V \cdot \hat y/L = h/L^2$, and $\omega_y = -V \cdot \hat z/L = 0$. The derivative of $h\hat z = R \times V$ is $R \times A$, so $\dot{\hat z} \cdot \hat y = (R \times A) \cdot \hat y/h = L\,(\hat x \times A) \cdot \hat y/h = -L\,(A \cdot \hat z)/h$. On the other hand $\dot{\hat z} \cdot \hat y = (\omega \times \hat z) \cdot \hat y = -\omega_x$. ∎
+*Proof.* The axes move with $\dot{\hat x} = \omega \times \hat x = \omega_z\hat y - \omega_y\hat z$. From $V = \dot L\hat x + L\dot{\hat x}$ one finds $\dot L = V \cdot \hat x$, $\omega_z = V \cdot \hat y/L = h/L^2$, and $\omega_y = -V \cdot \hat z/L = 0$. The derivative of $h\hat z = R \times V$ is $R \times A$, so $\dot{\hat z} \cdot \hat y = (R \times A) \cdot \hat y/h = L\thinspace (\hat x \times A) \cdot \hat y/h = -L\thinspace (A \cdot \hat z)/h$. On the other hand $\dot{\hat z} \cdot \hat y = (\omega \times \hat z) \cdot \hat y = -\omega_x$. ∎
 
 The first component describes the turning of the orbit plane. It is zero for two bodies that attract only each other.
 
@@ -116,7 +116,7 @@ With real positions the state goes through inertial axes, by the inverse of (10.
 
 In the bicircular model all orbits are circles in one plane, and a direct formula exists. Let the pair 1 (Earth and Moon) have the units $l_1$, $t_1$, and the pair 2 (Sun and the barycentre of pair 1) the units $l_2$, $t_2$ and the mass ratio $\mu_2$. The angle from the first axis of frame 2 to that of frame 1 is $\theta$.
 
-**Theorem 10.3.** *With $\kappa = l_1/l_2$, $g = t_2/t_1$ and the matrices $R$ and $K$ of (1.4) and (1.5), a state $(\xi, \xi')$ in frame 1 is in frame 2*
+**Theorem 10.3.** *With $`\kappa = l_1/l_2`$, $`g = t_2/t_1`$ and the matrices $`R`$ and $`K`$ of (1.4) and (1.5), a state $`(\xi, \xi')`$ in frame 1 is in frame 2*
 
 ```math
 \rho = \kappa R(\theta)\,\xi + \begin{pmatrix} 1 - \mu_2 \\ 0 \\ 0 \end{pmatrix}, \qquad
@@ -124,7 +124,7 @@ In the bicircular model all orbits are circles in one plane, and a direct formul
 \qquad\text{(10.9)}
 ```
 
-*Proof.* The origin of frame 1 is the second body of pair 2, at rest at $1 - \mu_2$. This gives the first equation. The frames turn at the rates $1/t_1$ and $1/t_2$, so $\dot\theta = 1/t_1 - 1/t_2$ and $\dot R = \dot\theta KR$. A derivative with respect to the time of frame 2 is $t_2$ times the one with respect to $t$, and $\dot\xi = \xi'/t_1$. Then $\rho' = t_2\kappa\,(R\xi'/t_1 + \dot\theta KR\xi)$. ∎
+*Proof.* The origin of frame 1 is the second body of pair 2, at rest at $1 - \mu_2$. This gives the first equation. The frames turn at the rates $1/t_1$ and $1/t_2$, so $\dot\theta = 1/t_1 - 1/t_2$ and $\dot R = \dot\theta KR$. A derivative with respect to the time of frame 2 is $t_2$ times the one with respect to $t$, and $\dot\xi = \xi'/t_1$. Then $\rho' = t_2\kappa\thinspace (R\xi'/t_1 + \dot\theta KR\xi)$. ∎
 
 `synodic.circular(small, large)` returns an object with this transformation (`forward`) and its inverse (`back`).
 
@@ -141,7 +141,7 @@ s_k = \cos\frac{\pi(k + \frac12)}{N} .
 \qquad\text{(10.10)}
 ```
 
-**Theorem 10.4.** *The polynomial (10.10) agrees with $f$ at the points $s_k$, and if $f$ has $N$ continuous derivatives with respect to time,*
+**Theorem 10.4.** *The polynomial (10.10) agrees with $`f`$ at the points $`s_k`$, and if $`f`$ has $`N`$ continuous derivatives with respect to time,*
 
 ```math
 \lvert f - p \rvert \le \frac{2}{N!} \left( \frac H4 \right)^N \max \left\lvert \frac{d^Nf}{dt^N} \right\rvert .
@@ -150,7 +150,7 @@ s_k = \cos\frac{\pi(k + \frac12)}{N} .
 
 *Proof.* Let $\vartheta_k = \pi(k + \frac12)/N$. For $0 < j < 2N$ the geometric sum gives $\sum_k\cos j\vartheta_k = \sin(j\pi)/(2\sin\frac{j\pi}{2N}) = 0$. From $2\cos m\vartheta\cos n\vartheta = \cos(m + n)\vartheta + \cos(m - n)\vartheta$ it follows that $\sum_k T_m(s_k)T_n(s_k)$ is zero for $m \ne n$, $N/2$ for $m = n > 0$ and $N$ for $m = n = 0$. So the coefficients of the interpolating polynomial, of degree below $N$, are those in (10.10).
 
-For the error, fix $s$ and let $w(\sigma) = \prod_k(\sigma - s_k)$. The function $f(\sigma) - p(\sigma) - w(\sigma)\,(f(s) - p(s))/w(s)$ has the $N + 1$ zeros $s_k$ and $s$. By Rolle's theorem its derivative of order $N$ has a zero $\zeta$, which gives $f(s) - p(s) = w(s)f^{(N)}(\zeta)/N!$. The leading coefficient of $T_N$ is $2^{N-1}$, so $w = 2^{1-N}T_N$ and $\lvert w \rvert \le 2^{1-N}$. A derivative with respect to $s$ is $H/2$ times one with respect to time. ∎
+For the error, fix $s$ and let $w(\sigma) = \prod_k(\sigma - s_k)$. The function $f(\sigma) - p(\sigma) - w(\sigma)\thinspace (f(s) - p(s))/w(s)$ has the $N + 1$ zeros $s_k$ and $s$. By Rolle's theorem its derivative of order $N$ has a zero $\zeta$, which gives $f(s) - p(s) = w(s)f^{(N)}(\zeta)/N!$. The leading coefficient of $T_N$ is $2^{N-1}$, so $w = 2^{1-N}T_N$ and $\lvert w \rvert \le 2^{1-N}$. A derivative with respect to $s$ is $H/2$ times one with respect to time. ∎
 
 The sum is evaluated with Clenshaw's recurrence. With $b_{N+1} = b_N = 0$ and $b_n = 2sb_{n+1} - b_{n+2} + c_n$ for $n = N - 1, \dots, 1$, the result is $p = sb_1 - b_2 + c_0$; to verify it, replace $c_n$ by the $b_n$ and use $T_{n+1} = 2sT_n - T_{n-1}$. The velocities are the derivative of $p$. `EphemerisTable.fit_error` compares the table with SPICE at one point in each of up to 200 pieces and returns the largest difference of a coordinate.
 

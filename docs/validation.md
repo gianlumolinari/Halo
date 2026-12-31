@@ -24,7 +24,7 @@ Node and perigee drift of a 280 × 400 km orbit at 51.43°, and the inclination 
 
 Page: Interplanetary. Source: Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 5.2.
 
-Velocities that connect two positions around the Earth in one hour, with $\mu = 398\,600$ km³/s².
+Velocities that connect two positions around the Earth in one hour, with $\mu$ = 398,600 km³/s².
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -178,7 +178,7 @@ Correct a rounded copy of the catalogue's initial state (three decimals) and com
 
 Page: Manifolds & connections. Source: Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics, Chaos 10(2), 427–469 (2000), Fig. 22(b).
 
-Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\mu(1-\mu)$). The points on the section $x = 1-\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\dot y$.
+Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$, which is smaller by $\mu(1-\mu)$ in Halo. The points on the section $x = 1-\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\dot y$.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |

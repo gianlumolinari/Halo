@@ -113,7 +113,7 @@ print(synodic.convert(state, et, "EM", "SE"))                 # Sun–Earth syno
 print(synodic.convert(state, et, "EM", "ECLIPJ2000/EARTH"))   # km, km/s
 ```
 
-A matrix here turns the axes, not the vector: $\mathbf r_{\text{new}} = C\,\mathbf r_{\text{old}}$, as in SPICE.
+A matrix here turns the axes, not the vector: $\mathbf r_{\text{new}} = C\thinspace\mathbf r_{\text{old}}$, as in SPICE.
 
 ## Differential correction
 

@@ -36,7 +36,7 @@ The chapters can be read separately. Chapters 1 and 2 are the basis of the other
 | --- | --- |
 | $\mu$ | the mass ratio $m_2/(m_1 + m_2)$ in the three-body chapters; the gravitational parameter $Gm$ of a body in the chapters on two-body motion |
 | $x$, $f(t, x)$ | state and vector field of a model, $\dot x = f(t, x)$ |
-| $\varphi(t;\, t_0, x_0)$, $\Phi(t, t_0)$ | the solution that starts at $x_0$, and its matrix of derivatives with respect to $x_0$ |
+| $\varphi(t;\thinspace t_0, x_0)$, $\Phi(t, t_0)$ | the solution that starts at $x_0$, and its matrix of derivatives with respect to $x_0$ |
 | $C$ | the Jacobi constant; in chapter 10 a rotation matrix |
 | $r$, $v$, $\lvert \cdot \rvert$ | position, velocity, length of a vector |
 | $a, e, i, \Omega, \omega, \nu, E, M$ | the orbital elements and anomalies of [chapter 9](09-orbits-about-a-body.md) |

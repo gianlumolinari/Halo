@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "docs" / "api"
 CHAPTERS = sorted(API.glob("[01]*.md"))
 PAGES = [API / "README.md", *CHAPTERS]
-TEXT = {f.name: f.read_text(encoding="utf-8") for f in [*PAGES, API / "reference.md"]}
+RAW = {f.name: f.read_text(encoding="utf-8") for f in [*PAGES, API / "reference.md"]}
+TEXT = {name: re.sub(r"\$`([^`]+)`\$", r"$\1$", text) for name, text in RAW.items()}             # $`x`$ is the form of $x$ for italic text
 BLOCKS = [(f"{f.name[:2]}-{k}", b) for f in CHAPTERS for k, b in enumerate(re.findall(r"```python\n(.*?)```", TEXT[f.name], re.S))]
 BATTIN = {"8.59", "8.61", "8.71", "8.72", "8.73"}                    # numbers of equations in his book, cited in chapter 1
 MATH = re.compile(r"```math\n(.*?)```", re.S)
@@ -83,6 +84,7 @@ def test_math_is_shown_by_github(name):
     for m in MATH.findall(text):
         assert m.count("{") == m.count("}") and m.count(r"\left") - m.count(r"\leftarrow") == m.count(r"\right") - m.count(r"\rightarrow") - m.count(r"\rightharpoonup"), m
         assert r"\operatorname" not in m and r"\mbox" not in m
+        assert r"\mathcal" not in m, m             # Chrome draws these letters as ordinary ones; the letters of Unicode are right
         assert r"\tag" not in m, m                  # GitHub turns it into an element of MathML that Chrome does not know: every symbol on its own line
         assert m.count(r"\begin") == m.count(r"\end")
     prose = re.sub(r"`[^`]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
@@ -90,8 +92,12 @@ def test_math_is_shown_by_github(name):
         assert line.count("$") % 2 == 0, line
         for m in re.findall(r"\$([^$]+)\$", line):
             assert m == m.strip() and m.count("{") == m.count("}"), m
-            assert not re.search(r"\\[,;:!{}|]", m) or not re.search(r"\\[{}|]", m), m                    # Markdown takes \{ and \| for itself
+            assert not re.search(r"\\[!-/:-@\[-`{-~]", m), m                                  # Markdown takes the backslash away: \, becomes a comma
             assert "|" not in m or not line.startswith("|"), line                          # a bar ends the cell of a table
+    for line in re.sub(r"```.*?```", "", RAW[name], flags=re.S).splitlines():
+        words = re.sub(r"\$[^$`]+\$", "FORMULA", re.sub(r"\$`[^`]+`\$|(?<!\$)`[^`]*`", "", line))
+        for m in re.findall(r"(?<!\*)\*(?![*\s])(?:(?!\*).)+?(?<![\s*])\*(?!\*)", words):
+            assert "FORMULA" not in m, m                                                    # GitHub shows $x$ as text inside *...*, but not $`x`$
 
 
 @pytest.mark.parametrize("name", [f.name for f in PAGES])

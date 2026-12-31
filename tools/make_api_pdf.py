@@ -84,6 +84,7 @@ def inline(text: str, page: str) -> str:
         keep.append(s)
         return f"\x00{len(keep) - 1}\x01"
 
+    text = re.sub(r"\$`([^`]+)`\$", r"$\1$", text)          # the form that GitHub needs inside italic text
     text = re.sub(r"(?<!`)`([^`]+)`(?!`)", lambda m: hold(code(m[1])), text)
     text = re.sub(r"(?<!\\)\$([^$]+)\$", lambda m: hold(f"${m[1]}$"), text)
     text = re.sub(r"<(https?://[^>]+)>", lambda m: hold(rf"\url{{{m[1]}}}"), text)

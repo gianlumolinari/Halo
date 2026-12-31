@@ -63,7 +63,7 @@ T = \sqrt{\frac{2\mu}{s^3}}\, \Delta t .
 
 By the cosine rule, $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert r_1 \rvert\lvert r_2 \rvert \cos^2(\theta/2)$, so $\lambda^2 = (s - c)/s$, and $\lambda$ is negative for $\theta > \pi$.
 
-**Theorem 6.1 (Lambert).** *The time between the two points on an orbit with the semi-major axis $a$ depends on $a$, on $\lvert r_1 \rvert + \lvert r_2 \rvert$ and on $c$ only.*
+**Theorem 6.1 (Lambert).** *The time between the two points on an orbit with the semi-major axis $`a`$ depends on $`a`$, on $`\lvert r_1 \rvert + \lvert r_2 \rvert`$ and on $`c`$ only.*
 
 *Proof* for ellipses. Let $E_1$, $E_2$ be the eccentric anomalies, without the whole turns, $E_m$ their mean, $2\psi = E_2 - E_1$, and define $\varphi$ by $\cos\varphi = e \cos E_m$. From $\lvert r \rvert = a(1 - e\cos E)$,
 
@@ -72,7 +72,7 @@ By the cosine rule, $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert 
 \qquad\text{(6.5)}
 ```
 
-In the axes of the ellipse a point is $(a(\cos E - e),\, b \sin E)$ with $b^2 = a^2(1 - e^2)$. The difference of the two points is $2\sin\psi\, (-a \sin E_m,\, b\cos E_m)$, and
+In the axes of the ellipse a point is $(a(\cos E - e),\thinspace b \sin E)$ with $b^2 = a^2(1 - e^2)$. The difference of the two points is $2\sin\psi\thinspace (-a \sin E_m,\thinspace b\cos E_m)$, and
 
 ```math
 c^2 = 4a^2 \sin^2\psi \left( \sin^2 E_m + (1 - e^2)\cos^2 E_m \right) = 4a^2 \sin^2\psi \sin^2\varphi .
@@ -141,7 +141,7 @@ x_{n+1} = x_n - g\, \frac{g'^2 - g g''/2}{g'\,(g'^2 - g g'') + g''' g^2/6} .
 
 The first guess is taken from the behaviour of $T(x)$ at the ends of its range, and near $x = 1$, where numerator and denominator of (6.10) vanish together, $T$ is computed from a series ([2], equations 20, 22 and section 4).
 
-**Theorem 6.2 (velocities).** *Let $\gamma = \sqrt{\mu s/2}$, $\rho = (\lvert r_1 \rvert - \lvert r_2 \rvert)/c$ and $\sigma = \sqrt{1 - \rho^2}$. The radial and the transverse velocities at the two points are*
+**Theorem 6.2 (velocities).** *Let $`\gamma = \sqrt{\mu s/2}`$, $`\rho = (\lvert r_1 \rvert - \lvert r_2 \rvert)/c`$ and $`\sigma = \sqrt{1 - \rho^2}`$. The radial and the transverse velocities at the two points are*
 
 ```math
 \begin{aligned}
@@ -153,7 +153,7 @@ v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 \qquad\text{(6.14)}
 ```
 
-*Proof* for ellipses. *Radial.* On an ellipse $\lvert r \rvert v_r = \sqrt{\mu a}\, e \sin E$. With $k = e \sin E_m$, $e \sin E_1 = k\cos\psi - \cos\varphi\sin\psi$ and $e\sin E_2 = k\cos\psi + \cos\varphi\sin\psi$. Because $\lvert r_1 \rvert - \lvert r_2 \rvert = ae(\cos E_2 - \cos E_1) = -2ak\sin\psi$ and $c = 2a \sin\psi\sin\varphi$, $k = -\rho \sin\varphi$. Insert $\sin\varphi\cos\psi = \frac12(\sin\alpha + \sin\beta) = \sqrt{1 - x^2}\,(x + \lambda y)$, the second equation of (6.9), and $\sqrt{a(1 - x^2)} = \sqrt{s/2}$.
+*Proof* for ellipses. *Radial.* On an ellipse $\lvert r \rvert v_r = \sqrt{\mu a}\thinspace e \sin E$. With $k = e \sin E_m$, $e \sin E_1 = k\cos\psi - \cos\varphi\sin\psi$ and $e\sin E_2 = k\cos\psi + \cos\varphi\sin\psi$. Because $\lvert r_1 \rvert - \lvert r_2 \rvert = ae(\cos E_2 - \cos E_1) = -2ak\sin\psi$ and $c = 2a \sin\psi\sin\varphi$, $k = -\rho \sin\varphi$. Insert $\sin\varphi\cos\psi = \frac12(\sin\alpha + \sin\beta) = \sqrt{1 - x^2}\thinspace (x + \lambda y)$, the second equation of (6.9), and $\sqrt{a(1 - x^2)} = \sqrt{s/2}$.
 
 *Transverse.* Twice the area of the triangle of the centre and the two points is
 
@@ -162,7 +162,7 @@ v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 \qquad\text{(6.15)}
 ```
 
-On the other hand $c\sigma = \sqrt{c^2 - (\lvert r_1 \rvert - \lvert r_2 \rvert)^2} = 2\sqrt{\lvert r_1 \rvert\lvert r_2 \rvert}\sin(\theta/2)$, so the left side is $s\lambda c\sigma$ by (6.4). The angular momentum is $h = \lvert r \rvert v_t = b\sqrt{\mu/a}$. Solving (6.15) for $b$ and using $c = 2a\sin\psi\sin\varphi$, $\sin\varphi = \sqrt{1 - x^2}\,(y + \lambda x)$ and $a = s/(2(1 - x^2))$ gives $h = \gamma\sigma(y + \lambda x)$. ∎ (Algorithm 1 of [2], after Gooding.)
+On the other hand $c\sigma = \sqrt{c^2 - (\lvert r_1 \rvert - \lvert r_2 \rvert)^2} = 2\sqrt{\lvert r_1 \rvert\lvert r_2 \rvert}\sin(\theta/2)$, so the left side is $s\lambda c\sigma$ by (6.4). The angular momentum is $h = \lvert r \rvert v_t = b\sqrt{\mu/a}$. Solving (6.15) for $b$ and using $c = 2a\sin\psi\sin\varphi$, $\sin\varphi = \sqrt{1 - x^2}\thinspace (y + \lambda x)$ and $a = s/(2(1 - x^2))$ gives $h = \gamma\sigma(y + \lambda x)$. ∎ (Algorithm 1 of [2], after Gooding.)
 
 `propagate.lambert(r1, r2, tof, mu, maxrev=0, cw=False)` returns the velocities of all solutions. For $\theta = \pi$ the plane of the orbit is not determined. In this case, and for $\theta = 0$, the function raises a `ValueError`.
 
@@ -201,14 +201,14 @@ r_p = \sqrt{\left(\frac{\mu}{v_\infty^2}\right)^2 + b^2} - \frac{\mu}{v_\infty^2
 \qquad\text{(6.19)}
 ```
 
-**Theorem 6.3.** *For a given $r_p$, (6.19) is largest at $v_\infty = \sqrt{\mu/r_p}$, the speed of a circular orbit at $r_p$, and its value there is the same number. The turn is then $60°$.*
+**Theorem 6.3.** *For a given $`r_p`$, (6.19) is largest at $`v_\infty = \sqrt{\mu/r_p}`$, the speed of a circular orbit at $`r_p`$, and its value there is the same number. The turn is then $`60°`$.*
 
 *Proof.* The derivative of $2v/(1 + r_p v^2/\mu)$ vanishes for $r_p v^2/\mu = 1$, where $e = 2$ and $\sin(\delta/2) = \frac12$. ∎
 
 The energy with respect to the Sun changes by
 
 ```math
-\Delta\mathcal E = \tfrac12 \lvert V_P + v_\infty^+ \rvert^2 - \tfrac12 \lvert V_P + v_\infty^- \rvert^2 = V_P \cdot \left( v_\infty^+ - v_\infty^- \right) .
+\Delta ℰ = \tfrac12 \lvert V_P + v_\infty^+ \rvert^2 - \tfrac12 \lvert V_P + v_\infty^- \rvert^2 = V_P \cdot \left( v_\infty^+ - v_\infty^- \right) .
 \qquad\text{(6.20)}
 ```
 
@@ -233,25 +233,25 @@ v_\infty^+ = v_\infty \left( \cos\delta\, S - \sin\delta\, \hat B \right), \qqua
 and with (6.20)
 
 ```math
-\Delta\mathcal E = v_\infty \left[ (\cos\delta - 1)\, S \cdot V_P - \sin\delta\, \hat B \cdot V_P \right] .
+\Delta ℰ = v_\infty \left[ (\cos\delta - 1)\, S \cdot V_P - \sin\delta\, \hat B \cdot V_P \right] .
 \qquad\text{(6.23)}
 ```
 
-At a given height the largest gain is reached when $\hat B$ points against the part of $V_P$ that lies in the B-plane. This is a passage behind the planet, seen in the direction of its motion. An error of the aim $db$ changes the closest distance by $dr_p = b\,db/(r_p + \mu/v_\infty^2)$, the derivative of (6.18). `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` finds $B$ from the two velocities.
+At a given height the largest gain is reached when $\hat B$ points against the part of $V_P$ that lies in the B-plane. This is a passage behind the planet, seen in the direction of its motion. An error of the aim $db$ changes the closest distance by $dr_p = b\thinspace db/(r_p + \mu/v_\infty^2)$, the derivative of (6.18). `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` finds $B$ from the two velocities.
 
 ## 6.6 Tisserand's parameter
 
-**Theorem 6.4.** *Let the planet move on a circle of radius $a_P$ with the speed $v_P = \sqrt{\mu/a_P}$. A spacecraft on the orbit $(a, e, i)$, with $i$ measured from the orbit of the planet, meets it with*
+**Theorem 6.4.** *Let the planet move on a circle of radius $`a_P`$ with the speed $`v_P = \sqrt{\mu/a_P}`$. A spacecraft on the orbit $`(a, e, i)`$, with $`i`$ measured from the orbit of the planet, meets it with*
 
 ```math
-v_\infty^2 = v_P^2 \left( 3 - \mathcal T \right), \qquad
-\mathcal T = \frac{a_P}{a} + 2\sqrt{\frac{a}{a_P}(1 - e^2)}\, \cos i .
+v_\infty^2 = v_P^2 \left( 3 - 𝒯 \right), \qquad
+𝒯 = \frac{a_P}{a} + 2\sqrt{\frac{a}{a_P}(1 - e^2)}\, \cos i .
 \qquad\text{(6.24)}
 ```
 
-*Proof.* $v_\infty^2 = V^2 + v_P^2 - 2\, V \cdot V_P$. At the distance $a_P$, $V^2 = \mu(2/a_P - 1/a)$. $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with $h = \sqrt{\mu a(1 - e^2)}$. Collect the terms with the factor $\mu/a_P = v_P^2$. ∎ ([4], equation 1, for the parameter.)
+*Proof.* $v_\infty^2 = V^2 + v_P^2 - 2\thinspace V \cdot V_P$. At the distance $a_P$, $V^2 = \mu(2/a_P - 1/a)$. $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with $h = \sqrt{\mu a(1 - e^2)}$. Collect the terms with the factor $\mu/a_P = v_P^2$. ∎ ([4], equation 1, for the parameter.)
 
-A flyby keeps $v_\infty$ and so it keeps $\mathcal T$. All orbits that can be reached by flybys of one planet with one $v_\infty$ form a curve in the plane of the closest and the farthest distance from the Sun. Let the pump angle $\alpha$ be the angle between $v_\infty$ and $V_P$. In the plane of the planet
+A flyby keeps $v_\infty$ and so it keeps $𝒯$. All orbits that can be reached by flybys of one planet with one $v_\infty$ form a curve in the plane of the closest and the farthest distance from the Sun. Let the pump angle $\alpha$ be the angle between $v_\infty$ and $V_P$. In the plane of the planet
 
 ```math
 V_t = v_P + v_\infty \cos\alpha, \qquad V_r = v_\infty \sin\alpha, \qquad
@@ -350,7 +350,7 @@ c_{n+1}(q, l) = \min_k \left[ c_n(p, k) + \Delta v(v_k^-, v_l^+) \right],
 \qquad\text{(6.32)}
 ```
 
-with (6.29) for $\Delta v$. The launch costs $c_0 = p\, v_\infty^2$, where $p$ is the argument `c3_price`. Each step only needs the results of the one before, so the work grows with the number of flybys and not with the number of routes. This would be exact on the grid if all arrivals were kept. Halo keeps the cheapest arrival in each cell of 0.4 km/s of $v_\infty$, and of these the `keep` cheapest at each point. Returns to the same planet start from at most 60 arrivals. The grid only allows certain dates, so the best routes are used as starting points of section 6.8, for which `star.decision_vector` writes them in the variables of the table above.
+with (6.29) for $\Delta v$. The launch costs $c_0 = p\thinspace v_\infty^2$, where $p$ is the argument `c3_price`. Each step only needs the results of the one before, so the work grows with the number of flybys and not with the number of routes. This would be exact on the grid if all arrivals were kept. Halo keeps the cheapest arrival in each cell of 0.4 km/s of $v_\infty$, and of these the `keep` cheapest at each point. Returns to the same planet start from at most 60 arrivals. The grid only allows certain dates, so the best routes are used as starting points of section 6.8, for which `star.decision_vector` writes them in the variables of the table above.
 
 ## 6.10 Functions
 

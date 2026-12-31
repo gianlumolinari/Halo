@@ -14,7 +14,7 @@ An electric engine thrusts for weeks or months, so its effect cannot be written 
 
 ## 8.1 Thrust and mass
 
-An engine with the thrust $F$ and the specific impulse $I_{sp}$ throws out propellant with the speed $c = I_{sp}\, g_0$, where $g_0 = 9.80665$ m/s². Conservation of momentum gives $m\,dv = -c\,dm$, so
+An engine with the thrust $F$ and the specific impulse $I_{sp}$ throws out propellant with the speed $c = I_{sp}\thinspace g_0$, where $g_0 = 9.80665$ m/s². Conservation of momentum gives $m\thinspace dv = -c\thinspace dm$, so
 
 ```math
 F = c\, \lvert \dot m \rvert, \qquad m_1 = m_0\, e^{-\Delta v/c} .
@@ -34,7 +34,7 @@ with the control $u$, whose direction is the direction of the thrust and whose l
 
 Let the acceleration $f$ be constant and small, so that the orbit stays nearly circular. The thrust lies in the plane of the local horizon at the yaw angle $\beta$ out of the orbit plane. The size of $\beta$ is constant over one revolution, and its sign changes at the two points where the thrust out of the plane would otherwise turn the plane back.
 
-**Theorem 8.1 (Edelbaum).** *Let $v_1$ and $v_2$ be the speeds of the two circular orbits and $\Delta i$ the angle between their planes. The smallest cost of a transfer of this kind is*
+**Theorem 8.1 (Edelbaum).** *Let $`v_1`$ and $`v_2`$ be the speeds of the two circular orbits and $`\Delta i`$ the angle between their planes. The smallest cost of a transfer of this kind is*
 
 ```math
 \Delta v = \sqrt{v_1^2 + v_2^2 - 2 v_1 v_2 \cos\left( \tfrac{\pi}{2} \Delta i \right)} \quad \text{for } \Delta i \le 2 \text{ rad}, \qquad \Delta v = v_1 + v_2 \quad \text{otherwise.}
@@ -49,7 +49,7 @@ dv = -\cos\beta\; f\,dt, \qquad v\, d\vartheta = \sin\beta\; f\,dt, \qquad
 \qquad\text{(8.4)}
 ```
 
-The right side is the square of the length element of a plane in the polar coordinates $(v, \vartheta)$. The cost $\int f\,dt$ is therefore the length of a curve in this plane from $(v_1, 0)$ to $(v_2, \frac\pi2\Delta i)$. The shortest one is the straight line, and the cosine rule gives (8.3). If the angle reaches $\pi$, the shortest way leads through the origin, which corresponds to an orbit of infinite size. ∎
+The right side is the square of the length element of a plane in the polar coordinates $(v, \vartheta)$. The cost $\int f\thinspace dt$ is therefore the length of a curve in this plane from $(v_1, 0)$ to $(v_2, \frac\pi2\Delta i)$. The shortest one is the straight line, and the cosine rule gives (8.3). If the angle reaches $\pi$, the shortest way leads through the origin, which corresponds to an orbit of infinite size. ∎
 
 **Steering.** On the straight line the distance from the origin, $v\sin\beta = v_1\sin\beta_0$, is constant, and $v\cos\beta = v_1\cos\beta_0 - ft$. Therefore
 

@@ -108,23 +108,23 @@ with $u = \omega + M$ and $\Delta\Omega = \Omega_2 - \Omega_1$.
 
 ## 9.4 The slow change of an orbit by the oblateness
 
-With the acceleration $\nabla\mathcal R$ in addition to that of a point mass, and an $\mathcal R$ that is averaged over one revolution, $\mathcal R$ no longer depends on $M$. If the perturbation is also symmetric about the third axis, it does not depend on $\Omega$ either, and Lagrange's equations are
+With the acceleration $\nabla ℛ$ in addition to that of a point mass, and an $ℛ$ that is averaged over one revolution, $ℛ$ no longer depends on $M$. If the perturbation is also symmetric about the third axis, it does not depend on $\Omega$ either, and Lagrange's equations are
 
 ```math
 \begin{aligned}
 \dot a &= 0, \qquad
-\dot e = -\frac{\sqrt{1 - e^2}}{na^2 e} \frac{\partial\mathcal R}{\partial\omega}, \qquad
-\frac{di}{dt} = \frac{\cot i}{na^2\sqrt{1 - e^2}} \frac{\partial\mathcal R}{\partial\omega}, \\
-\dot\Omega &= \frac{1}{na^2\sqrt{1 - e^2}\,\sin i} \frac{\partial\mathcal R}{\partial i}, \qquad
-\dot\omega = \frac{\sqrt{1 - e^2}}{na^2 e} \frac{\partial\mathcal R}{\partial e} - \frac{\cot i}{na^2\sqrt{1 - e^2}} \frac{\partial\mathcal R}{\partial i}, \\
-\dot M &= n - \frac{2}{na} \frac{\partial\mathcal R}{\partial a} - \frac{1 - e^2}{na^2 e} \frac{\partial\mathcal R}{\partial e} .
+\dot e = -\frac{\sqrt{1 - e^2}}{na^2 e} \frac{\partial ℛ}{\partial\omega}, \qquad
+\frac{di}{dt} = \frac{\cot i}{na^2\sqrt{1 - e^2}} \frac{\partial ℛ}{\partial\omega}, \\
+\dot\Omega &= \frac{1}{na^2\sqrt{1 - e^2}\,\sin i} \frac{\partial ℛ}{\partial i}, \qquad
+\dot\omega = \frac{\sqrt{1 - e^2}}{na^2 e} \frac{\partial ℛ}{\partial e} - \frac{\cot i}{na^2\sqrt{1 - e^2}} \frac{\partial ℛ}{\partial i}, \\
+\dot M &= n - \frac{2}{na} \frac{\partial ℛ}{\partial a} - \frac{1 - e^2}{na^2 e} \frac{\partial ℛ}{\partial e} .
 \end{aligned}
 \qquad\text{(9.9)}
 ```
 
 They follow from [3], equations 6.145 to 6.150, by $\omega = \varpi - \Omega$ and $M = nt + \epsilon - \varpi$.
 
-**Theorem 9.1.** *To first order in $J_2$ the oblateness leaves the mean values of $a$, $e$ and $i$ constant and changes the angles at the rates*
+**Theorem 9.1.** *To first order in $`J_2`$ the oblateness leaves the mean values of $`a`$, $`e`$ and $`i`$ constant and changes the angles at the rates*
 
 ```math
 \begin{aligned}
@@ -135,7 +135,7 @@ They follow from [3], equations 6.145 to 6.150, by $\omega = \varpi - \Omega$ an
 \qquad\text{(9.10)}
 ```
 
-*Proof.* The potential of [section 1.12](01-models.md#112-oblateness) beyond the point mass is $\mathcal R = -\mu J_2 R^2 (3s^2 - 1)/(2\lvert r \rvert^3)$ with $s = \sin i\sin(\omega + \nu)$, the sine of the latitude. The mean over the time uses $dM = \lvert r \rvert^2\, d\nu/(a^2\sqrt{1 - e^2})$, so
+*Proof.* The potential of [section 1.12](01-models.md#112-oblateness) beyond the point mass is $ℛ = -\mu J_2 R^2 (3s^2 - 1)/(2\lvert r \rvert^3)$ with $s = \sin i\sin(\omega + \nu)$, the sine of the latitude. The mean over the time uses $dM = \lvert r \rvert^2\thinspace d\nu/(a^2\sqrt{1 - e^2})$, so
 
 ```math
 \overline{\frac{F(\nu)}{\lvert r \rvert^3}} = \frac{1}{a^3(1 - e^2)^{3/2}}\, \frac{1}{2\pi} \int_0^{2\pi} (1 + e\cos\nu)\, F(\nu)\, d\nu .
@@ -145,11 +145,11 @@ They follow from [3], equations 6.145 to 6.150, by $\omega = \varpi - \Omega$ an
 For $F = s^2$ the part with $e\cos\nu$ integrates to zero, and the mean of $\sin^2(\omega + \nu)$ is $\frac12$. Hence
 
 ```math
-\overline{\mathcal R} = \frac{\mu J_2 R^2}{4a^3(1 - e^2)^{3/2}} (2 - 3\sin^2 i) .
+\overline{ℛ} = \frac{\mu J_2 R^2}{4a^3(1 - e^2)^{3/2}} (2 - 3\sin^2 i) .
 \qquad\text{(9.12)}
 ```
 
-It does not depend on $\omega$, so $e$ and $i$ stay constant. The derivatives are $\partial_i\overline{\mathcal R} = -6\sin i\cos i\; \overline{\mathcal R}/(2 - 3\sin^2 i)$, $\partial_e\overline{\mathcal R} = 3e\overline{\mathcal R}/(1 - e^2)$ and $\partial_a\overline{\mathcal R} = -3\overline{\mathcal R}/a$. Inserting them into (9.9) gives (9.10). ∎ (The first two rates are equations 4.52 and 4.53 of [1]; all three are equation 12.3.23 of [4].)
+It does not depend on $\omega$, so $e$ and $i$ stay constant. The derivatives are $\partial_i\overline{ℛ} = -6\sin i\cos i\thickspace \overline{ℛ}/(2 - 3\sin^2 i)$, $\partial_e\overline{ℛ} = 3e\overline{ℛ}/(1 - e^2)$ and $\partial_a\overline{ℛ} = -3\overline{ℛ}/a$. Inserting them into (9.9) gives (9.10). ∎ (The first two rates are equations 4.52 and 4.53 of [1]; all three are equation 12.3.23 of [4].)
 
 **Mean and osculating elements.** The elements computed from a position and a velocity oscillate about these mean values during a revolution. `elements.osculating_to_brouwer_mean` and its inverse use the first-order mapping of Brouwer [5] and Lyddane [6] in the form of [7], appendix G. The example at the end shows that it removes the oscillation of $a$ of an integrated orbit except for a part of about one thousandth. The mapping is not defined at the inclinations where $5\cos^2 i = 1$.
 
@@ -168,23 +168,23 @@ For the Earth the right side is negative, so $i > 90°$. No such orbit exists if
 
 **Critical inclination.** $\dot\omega = 0$ for $\cos^2 i = \frac15$, that is $i = 63.43°$ or $116.57°$. The closest point then stays at the same latitude.
 
-**Theorem 9.2 (frozen orbits).** *Let $e$ be small. Under $J_2$ and $J_3$ the mean values of both $e$ and $\omega$ are constant to first order for*
+**Theorem 9.2 (frozen orbits).** *Let $`e`$ be small. Under $`J_2`$ and $`J_3`$ the mean values of both $`e`$ and $`\omega`$ are constant to first order for*
 
 ```math
 \omega = 90°, \qquad e = -\frac{J_3}{2J_2} \frac Ra \sin i ,
 \qquad\text{(9.14)}
 ```
 
-*and a negative value stands for $\omega = 270°$.*
+*and a negative value stands for $`\omega = 270°`$.*
 
 *Proof.* The part of the potential with $J_3$ is $-\mu J_3 R^3 P_3(s)/\lvert r \rvert^4$ with $P_3(s) = (5s^3 - 3s)/2$. As in (9.11), its mean needs the integral of $(1 + e\cos\nu)^2 P_3$. Of all products only $2e\cos\nu\sin(\omega + \nu)$, with the mean $e\sin\omega$, contributes, and with $\sin^3 u = (3\sin u - \sin 3u)/4$
 
 ```math
-\overline{\mathcal R}_3 = \frac{3\mu J_3 R^3}{2a^4(1 - e^2)^{5/2}}\, e\sin\omega \sin i \left( 1 - \tfrac54\sin^2 i \right).
+\overline{ℛ}_3 = \frac{3\mu J_3 R^3}{2a^4(1 - e^2)^{5/2}}\, e\sin\omega \sin i \left( 1 - \tfrac54\sin^2 i \right).
 \qquad\text{(9.15)}
 ```
 
-By (9.9) $\dot e$ is proportional to $\cos\omega$ and vanishes at $\omega = 90°$. For small $e$ the largest term of $\dot\omega$ is $\partial_e\overline{\mathcal R}_3/(na^2e)$. Together with (9.10), where $\frac34(5\cos^2 i - 1) = 3(1 - \frac54\sin^2 i)$,
+By (9.9) $\dot e$ is proportional to $\cos\omega$ and vanishes at $\omega = 90°$. For small $e$ the largest term of $\dot\omega$ is $\partial_e\overline{ℛ}_3/(na^2e)$. Together with (9.10), where $\frac34(5\cos^2 i - 1) = 3(1 - \frac54\sin^2 i)$,
 
 ```math
 \dot\omega = 3n \left(\frac Ra\right)^2 \left( 1 - \tfrac54\sin^2 i \right) \left[ J_2 + \frac{J_3}{2e} \frac Ra \sin i\sin\omega \right] ,
@@ -208,14 +208,14 @@ The share of the Sun that is hidden follows from the apparent radii of Sun and b
 
 The angle $\beta$ between the direction of the Sun $\hat s$ and the orbit plane is given by $\sin\beta = \hat h \cdot \hat s$.
 
-**Theorem 9.3.** *In a circular orbit of radius $a$ and period $P$, with a cylindrical shadow, the eclipse lasts*
+**Theorem 9.3.** *In a circular orbit of radius $`a`$ and period $`P`$, with a cylindrical shadow, the eclipse lasts*
 
 ```math
 t = \frac P\pi \arccos\frac{\sqrt{a^2 - R^2}}{a\cos\beta} ,
 \qquad\text{(9.18)}
 ```
 
-*and there is none if $\sin\lvert\beta\rvert \ge R/a$.*
+*and there is none if $`\sin\lvert\beta\rvert \ge R/a`$.*
 
 *Proof.* Let $\theta$ be the angle in the orbit from the point farthest from the Sun, and $\psi$ the angle between the spacecraft and the axis of the shadow. Then $\cos\psi = \cos\beta\cos\theta$. The spacecraft is in the shadow if $\cos\psi > 0$ and $a\sin\psi < R$, that is $\cos\psi > \sqrt{1 - R^2/a^2}$. This holds for $\lvert\theta\rvert$ up to the arccosine in (9.18), and the time is the same share of the period. ∎
 
@@ -228,7 +228,7 @@ From a station at $r_s$ with the vertical $\hat u$ the elevation $\varepsilon$ o
 \qquad\text{(9.19)}
 ```
 
-**Theorem 9.4.** *On a sphere of radius $R$ a spacecraft at the altitude $h$ is seen above the elevation $\varepsilon$ if the angle at the centre between station and spacecraft is at most*
+**Theorem 9.4.** *On a sphere of radius $`R`$ a spacecraft at the altitude $`h`$ is seen above the elevation $`\varepsilon`$ if the angle at the centre between station and spacecraft is at most*
 
 ```math
 \lambda = \arccos\left( \frac{R\cos\varepsilon}{R + h} \right) - \varepsilon .
@@ -337,7 +337,7 @@ U = \frac{G\sigma}{2} \sum_f (\hat n_f \cdot q_f) \left[ \sum_{e \in f} (\hat\nu
 \qquad\text{(9.29)}
 ```
 
-*where $L_e = \ln\frac{q_1 + q_2 + l}{q_1 + q_2 - l}$ for an edge of the length $l$ whose ends are at the distances $q_1$, $q_2$, and $\omega_f$ is the solid angle of the face, with the sign of $\hat n_f \cdot q_f$.*
+*where $`L_e = \ln\frac{q_1 + q_2 + l}{q_1 + q_2 - l}`$ for an edge of the length $`l`$ whose ends are at the distances $`q_1`$, $`q_2`$, and $`\omega_f`$ is the solid angle of the face, with the sign of $`\hat n_f \cdot q_f`$.*
 
 *Proof.* With $\nabla_q \cdot (q/\lvert q \rvert) = 2/\lvert q \rvert$ and Gauss's theorem
 
@@ -381,7 +381,7 @@ with $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.11
 
 ## 9.11 Drag and the geostationary orbit
 
-**Drag.** The deceleration is $\frac12\varrho Bv^2$ with the density $\varrho$ of the air and $B = c_DA/m$. In a nearly circular orbit $\dot{\mathcal E} = -\frac12\varrho Bv^3$ with $\mathcal E = -\mu/2a$ and $v^2 = \mu/a$, so
+**Drag.** The deceleration is $\frac12\varrho Bv^2$ with the density $\varrho$ of the air and $B = c_DA/m$. In a nearly circular orbit $\dot{ℰ} = -\frac12\varrho Bv^3$ with $ℰ = -\mu/2a$ and $v^2 = \mu/a$, so
 
 ```math
 \dot a = -\varrho(a)\, B\, \sqrt{\mu a} , \qquad t = \int \frac{da}{\varrho B\sqrt{\mu a}} .

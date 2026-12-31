@@ -100,7 +100,7 @@ def _curtis_j2():
 # ------------------------------------------------------------------ interplanetary
 @check("curtis_lambert", "TransferPage", "Lambert's problem",
        "Curtis, Orbital Mechanics for Engineering Students, 3rd ed. (2014), Example 5.2",
-       "Velocities that connect two positions around the Earth in one hour, with $\\mu = 398\\,600$ km³/s².")
+       "Velocities that connect two positions around the Earth in one hour, with $\\mu$ = 398,600 km³/s².")
 def _curtis_lambert():
     from .orbit import lambert_between
     r1, r2 = [5000.0, 10000.0, 2100.0], [-14600.0, 2500.0, 7000.0]
@@ -311,7 +311,7 @@ def klmr_reference():
 @check("klmr_2000", "ConnectionsPage", "Heteroclinic connection, Sun–Jupiter",
        "Koon, Lo, Marsden and Ross, Heteroclinic connections between periodic orbits and resonance transitions in celestial "
        "mechanics, Chaos 10(2), 427–469 (2000), Fig. 22(b)",
-       "Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$ (Halo's $C$ is smaller by $\\mu(1-\\mu)$). The points on "
+       "Planar connection from an L1 to an L2 Lyapunov orbit at $C = 3.037$, which is smaller by $\\mu(1-\\mu)$ in Halo. The points on "
        "the section $x = 1-\\mu$ were read from the figure, to about ±0.0004 in $y$ and ±0.008 in $\\dot y$.")
 def _klmr():
     from . import cr3bp

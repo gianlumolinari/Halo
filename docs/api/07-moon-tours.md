@@ -42,13 +42,13 @@ and the orbit about the planet follows from its energy and its angular momentum:
 
 ```math
 \begin{aligned}
-\mathcal E &= \tfrac12 (v_M^2 + V^2) + v_M V \cos\alpha - \frac{\mu}{a_M}, & a &= -\frac{\mu}{2\mathcal E}, \\
-h &= a_M \sqrt{v_t^2 + v_n^2}, & e &= \sqrt{1 + \frac{2\mathcal E h^2}{\mu^2}}, \qquad \tan i = \frac{\lvert v_n \rvert}{v_t} .
+ℰ &= \tfrac12 (v_M^2 + V^2) + v_M V \cos\alpha - \frac{\mu}{a_M}, & a &= -\frac{\mu}{2ℰ}, \\
+h &= a_M \sqrt{v_t^2 + v_n^2}, & e &= \sqrt{1 + \frac{2ℰ h^2}{\mu^2}}, \qquad \tan i = \frac{\lvert v_n \rvert}{v_t} .
 \end{aligned}
 \qquad\text{(7.3)}
 ```
 
-The energy depends on $\alpha$ only. A change of the pump angle changes the period, and a change of the crank angle alone turns the plane and changes the shape at the same period. By Theorem 6.4 all of these orbits have the same Tisserand parameter, $\mathcal T = 3 - V^2/v_M^2$.
+The energy depends on $\alpha$ only. A change of the pump angle changes the period, and a change of the crank angle alone turns the plane and changes the shape at the same period. By Theorem 6.4 all of these orbits have the same Tisserand parameter, $𝒯 = 3 - V^2/v_M^2$.
 
 ## 7.2 What one flyby can do
 
@@ -97,7 +97,7 @@ If $\alpha$ and the period stay the same, (7.5) gives the largest change of the 
 
 and any change is possible if the right side is below $-1$. As long as $v_M + V\cos\alpha > 0$, the inclination is largest at $\kappa = \pm\pi/2$, where $\tan i = V\sin\alpha/(v_M + V\cos\alpha)$. `tours.crank_sequence` divides a rotation into equal steps not larger than (7.8).
 
-**Theorem 7.1.** *The largest inclination that can be reached with a given $V < v_M$ is $\arcsin(V/v_M)$.*
+**Theorem 7.1.** *The largest inclination that can be reached with a given $`V < v_M`$ is $`\arcsin(V/v_M)`$.*
 
 *Proof.* The velocity is the sum of $v_M \hat t$ and a vector of length $V$, so its end lies on a sphere of radius $V$ about the end of $v_M \hat t$. The angle $\zeta$ between $\hat t$ and a line from the origin to the sphere is largest for a tangent, where $\sin\zeta = V/v_M$. By (7.3) $\cos i = v_t/\sqrt{v_t^2 + v_n^2} \ge v_t/\lvert v \rvert = \cos\zeta$, so $i \le \zeta$, with equality for $v_r = 0$. One of the tangents has $v_r = 0$, so the bound is reached. ∎
 
@@ -124,14 +124,14 @@ with the upper signs for an arc through the farthest point and the lower ones fo
 
 Between two flybys of the same moon a burn at the apsis opposite to the encounter changes $V$ by more than its own size.
 
-**Theorem 7.2.** *Let the orbit lie in the plane of the moon's orbit and have its direction. Let $dv$ be a small burn along the velocity at an apsis at the distance $r_b$, where the speed is $v_b$. Then*
+**Theorem 7.2.** *Let the orbit lie in the plane of the moon's orbit and have its direction. Let $`dv`$ be a small burn along the velocity at an apsis at the distance $`r_b`$, where the speed is $`v_b`$. Then*
 
 ```math
 \frac{dV}{dv} = \frac{v_b - n_M r_b}{V}, \qquad n_M = \frac{v_M}{a_M} .
 \qquad\text{(7.11)}
 ```
 
-*Proof.* By Theorem 6.4, $V^2 = v_M^2(3 - \mathcal T)$. For a planar orbit $v_M^2 \mathcal T = -2\mathcal E + 2 n_M h$, because $v_M^2 a_M/a = \mu/a = -2\mathcal E$ and $2v_M^2\sqrt{a(1 - e^2)/a_M} = 2 h v_M/a_M$. The burn changes $\mathcal E$ by $v_b\,dv$ and $h$ by $r_b\,dv$. Hence $2V\,dV = 2 v_b\,dv - 2 n_M r_b\,dv$. ∎
+*Proof.* By Theorem 6.4, $V^2 = v_M^2(3 - 𝒯)$. For a planar orbit $v_M^2 𝒯 = -2ℰ + 2 n_M h$, because $v_M^2 a_M/a = \mu/a = -2ℰ$ and $2v_M^2\sqrt{a(1 - e^2)/a_M} = 2 h v_M/a_M$. The burn changes $ℰ$ by $v_b\thinspace dv$ and $h$ by $r_b\thinspace dv$. Hence $2V\thinspace dV = 2 v_b\thinspace dv - 2 n_M r_b\thinspace dv$. ∎
 
 The numerator is the speed in axes that turn with the moon. It is large where the spacecraft is far from the orbit of the moon. Outside of it the numerator is negative, so a burn along the velocity lowers $V$. Campagnola and Russell give the reason in terms of the Jacobi constant [2]; they call the manoeuvre $v_\infty$ leveraging.
 
@@ -148,7 +148,7 @@ n_M\, t(\alpha) = \Delta\theta(\alpha) + 2\pi (n - m) .
 
 Two orbits of constant $V$, one for each moon, cross in the plane of the closest and the farthest distance from the planet if one orbit meets both moons with these values. `tours.tisserand_graph` and `tours.tisserand_intersections` compute them as in [section 6.6](06-interplanetary.md#66-tisserands-parameter) ([3]).
 
-**Theorem 7.3.** *Among the planar orbits that reach the circles of two moons and move in their direction, the half ellipse that touches both circles has the smallest $V$ at each of them.*
+**Theorem 7.3.** *Among the planar orbits that reach the circles of two moons and move in their direction, the half ellipse that touches both circles has the smallest $`V`$ at each of them.*
 
 *Proof.* Let $a_1 < a_2$ be the radii and $n_k = \sqrt{\mu/a_k^3}$. The orbit crosses both circles, so its apsides satisfy $r_p \le a_1$ and $r_a \ge a_2$. By the proof of Theorem 7.2 a small burn $dv > 0$ along the velocity at an apsis at the distance $r_b$ changes $V_k$ by
 
@@ -170,20 +170,20 @@ At the farthest point the speed is below that of a circular orbit, so $v_b < \sq
 At a low $V$ the flyby lasts so long that the two gravitational fields act at the same time. The circular problem of [chapter 1](01-models.md#15-the-jacobi-constant) then replaces the model of 7.1, with $\mu$ now the mass ratio of planet and moon and with the units of that chapter. Its constant $C$ takes over the role of $V$: far from the moon, by (1.17),
 
 ```math
-C \approx \mathcal T = 3 - \frac{V^2}{v_M^2} .
+C \approx 𝒯 = 3 - \frac{V^2}{v_M^2} .
 \qquad\text{(7.14)}
 ```
 
-$\mathcal T$ may now be larger than 3, where no flyby in the sense of 7.1 exists. The moon can still be reached if $C$ is below the value at L1 or at L2. `tours.tisserand_poincare_graph` draws the curves of constant $\mathcal T$ in the plane of the closest and farthest distances, from
+$𝒯$ may now be larger than 3, where no flyby in the sense of 7.1 exists. The moon can still be reached if $C$ is below the value at L1 or at L2. `tours.tisserand_poincare_graph` draws the curves of constant $𝒯$ in the plane of the closest and farthest distances, from
 
 ```math
-e^2 = 1 - \frac{(\mathcal T - 1/a)^2}{4a} .
+e^2 = 1 - \frac{(𝒯 - 1/a)^2}{4a} .
 \qquad\text{(7.15)}
 ```
 
 A trajectory without burns stays on its curve, and an encounter with the moon moves it along the curve. Where two curves of two moons cross, a transfer without burns is possible as far as the energy is concerned ([4], equations 10 and 11 and figure 4).
 
-A burn at an apsis changes the constant by $dC = -2 (v_b - r_b)\, dv$, which is (7.11) in these units. `tours3b.jacobi_change_dv` uses it.
+A burn at an apsis changes the constant by $dC = -2 (v_b - r_b)\thinspace dv$, which is (7.11) in these units. `tours3b.jacobi_change_dv` uses it.
 
 ## 7.10 Encounters far from the moon
 
@@ -195,7 +195,7 @@ f = \frac{r_M - r}{\lvert r_M - r \rvert^3} - r_M , \qquad r_M = (\cos t, \sin t
 \qquad\text{(7.16)}
 ```
 
-The last term of $f$ is the acceleration of the planet, on which the axes are centred. The energy $K = \frac12\lvert \dot r \rvert^2 - (1 - \mu)/\lvert r \rvert$ obeys $\dot K = \mu\, \dot r \cdot f$. To first order in $\mu$ its change over one revolution, from the apsis far from the moon's orbit to the next one, is the integral along the undisturbed ellipse,
+The last term of $f$ is the acceleration of the planet, on which the axes are centred. The energy $K = \frac12\lvert \dot r \rvert^2 - (1 - \mu)/\lvert r \rvert$ obeys $\dot K = \mu\thinspace \dot r \cdot f$. To first order in $\mu$ its change over one revolution, from the apsis far from the moon's orbit to the next one, is the integral along the undisturbed ellipse,
 
 ```math
 \Delta K(a, e, \omega) = \mu \oint \dot r \cdot f \, dt , \qquad \Delta a = \frac{2a^2}{1 - \mu}\, \Delta K ,
@@ -212,7 +212,7 @@ where $\omega$ is the angle from the moon to the spacecraft at the apsis near th
 \qquad\text{(7.18)}
 ```
 
-and $e_n$ follows from (7.15) with a constant $\mathcal T$. This is the map of section 4 of [5] with $K = -(1 - \mu)/2a$; the direct change of the direction of the apsis at an encounter is neglected. `tours3b.keplerian_map` iterates it. A test compares the angles of five passages with an integration of the circular problem, for $\mathcal T = 3.02$ and the four starts $(a, \omega) = (1.5874, -0.2)$ at Europa, $(1.6, 0.12)$ at Ganymede and $(1.5, -0.15)$ and $(0.72, 0.15)$ at Callisto. They agree within 0.01 rad. For other starts differences of 0.035 rad were found. The map stops when the orbit comes within 1.5 Hill radii of the moon's orbit, where (7.17) is no longer a good approximation.
+and $e_n$ follows from (7.15) with a constant $𝒯$. This is the map of section 4 of [5] with $K = -(1 - \mu)/2a$; the direct change of the direction of the apsis at an encounter is neglected. `tours3b.keplerian_map` iterates it. A test compares the angles of five passages with an integration of the circular problem, for $𝒯 = 3.02$ and the four starts $(a, \omega) = (1.5874, -0.2)$ at Europa, $(1.6, 0.12)$ at Ganymede and $(1.5, -0.15)$ and $(0.72, 0.15)$ at Callisto. They agree within 0.01 rad. For other starts differences of 0.035 rad were found. The map stops when the orbit comes within 1.5 Hill radii of the moon's orbit, where (7.17) is no longer a good approximation.
 
 ## 7.11 Ballistic capture
 
@@ -232,7 +232,7 @@ For the insertion from such a trajectory at the distance $\varrho$, the velocity
 \qquad\text{(7.20)}
 ```
 
-`tours3b.low_energy_endgame` adds up three parts: a chain of burns of section 7.6, one more burn at the apsis far from the moon that changes $\mathcal T$ of the last leg to the value of $C$ of the capture, and (7.20). The final approach is not computed, so the result is an estimate.
+`tours3b.low_energy_endgame` adds up three parts: a chain of burns of section 7.6, one more burn at the apsis far from the moon that changes $𝒯$ of the last leg to the value of $C$ of the capture, and (7.20). The final approach is not computed, so the result is an estimate.
 
 ## 7.12 Tubes between two moons
 

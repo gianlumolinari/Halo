@@ -69,9 +69,9 @@ Let $\varphi(t; t_0, x_0)$ be the state at the time $t$ of the solution that sta
 \qquad\text{(2.3)}
 ```
 
-is the state transition matrix. To first order a change $\delta x_0$ of the start becomes $\Phi\, \delta x_0$ at the time $t$.
+is the state transition matrix. To first order a change $\delta x_0$ of the start becomes $\Phi\thinspace \delta x_0$ at the time $t$.
 
-**Theorem 2.1 (variational equations).** *$\Phi$ is the solution of*
+**Theorem 2.1 (variational equations).** *$`\Phi`$ is the solution of*
 
 ```math
 \dot\Phi = A(t, \varphi(t))\, \Phi, \qquad \Phi(t_0, t_0) = I .
@@ -82,7 +82,7 @@ is the state transition matrix. To first order a change $\delta x_0$ of the star
 
 The 36 equations are integrated together with the six of the state, so the step control watches them too. From uniqueness of solutions it follows that $\Phi(t_2, t_0) = \Phi(t_2, t_1)\Phi(t_1, t_0)$.
 
-**Theorem 2.2.** *If the model does not depend on time, then $\Phi(t, t_0)\, f(x_0) = f(\varphi(t))$.*
+**Theorem 2.2.** *If the model does not depend on time, then $`\Phi(t, t_0)\thinspace f(x_0) = f(\varphi(t))`$.*
 
 *Proof.* The function $w(t) = f(\varphi(t))$ satisfies $\dot w = A w$ and $w(t_0) = f(x_0)$. So does $\Phi f(x_0)$, and the solution is unique. ∎
 
@@ -98,7 +98,7 @@ A second identity is specific to the models of [chapter 1](01-models.md). In the
 \qquad\text{(2.5)}
 ```
 
-*Then $\Phi^{\mathsf T} \Lambda \Phi = \Lambda$. Consequently $\det\Phi = 1$ and $\Phi^{-1} = \Lambda^{-1} \Phi^{\mathsf T} \Lambda$.*
+*Then $`\Phi^{\mathsf T} \Lambda \Phi = \Lambda`$. Consequently $`\det\Phi = 1`$ and $`\Phi^{-1} = \Lambda^{-1} \Phi^{\mathsf T} \Lambda`$.*
 
 *Proof.* The time derivative of $\Phi^{\mathsf T} \Lambda \Phi$ is $\Phi^{\mathsf T}(A^{\mathsf T}\Lambda + \Lambda A)\Phi$. With $G^{\mathsf T} = G$ and $K^{\mathsf T} = -K$,
 
@@ -188,9 +188,9 @@ r = r_0 U_0 + \sigma_0 U_1 + U_2, \qquad
 \qquad\text{(2.9)}
 ```
 
-The second equation is the integral of the first, because $\sqrt{\mu_0}\, dt = r\, d\chi$. It is Kepler's equation for all conics. Its right-hand side increases with $\chi$, since its derivative is $r > 0$, and so it has exactly one solution. Halo finds it with Newton's method inside a bracket that shrinks at every step.
+The second equation is the integral of the first, because $\sqrt{\mu_0}\thinspace dt = r\thinspace d\chi$. It is Kepler's equation for all conics. Its right-hand side increases with $\chi$, since its derivative is $r > 0$, and so it has exactly one solution. Halo finds it with Newton's method inside a bracket that shrinks at every step.
 
-**The state.** The position vector satisfies a similar equation. Differentiating $\vec r\,' = (r/\sqrt{\mu_0})\, \vec v$ once more gives
+**The state.** The position vector satisfies a similar equation. Differentiating $\vec r\thinspace ' = (r/\sqrt{\mu_0})\thinspace \vec v$ once more gives
 
 ```math
 \vec r\,'' = \frac{\sigma}{\sqrt{\mu_0}} \vec v - \frac{\vec r}{r} = -\alpha\, \vec r - \vec e, \qquad
@@ -198,7 +198,7 @@ The second equation is the integral of the first, because $\sqrt{\mu_0}\, dt = r
 \qquad\text{(2.10)}
 ```
 
-where $\vec e$ is the eccentricity vector, a constant of the motion. The solution $\vec r = \vec r_0 U_0 + (r_0/\sqrt{\mu_0})\, \vec v_0 U_1 - \vec e\, U_2$, with $\vec e$ taken at the start and (2.8), (2.9) used to collect terms, is
+where $\vec e$ is the eccentricity vector, a constant of the motion. The solution $\vec r = \vec r_0 U_0 + (r_0/\sqrt{\mu_0})\thinspace \vec v_0 U_1 - \vec e\thinspace U_2$, with $\vec e$ taken at the start and (2.8), (2.9) used to collect terms, is
 
 ```math
 \vec r = f\, \vec r_0 + g\, \vec v_0, \qquad \vec v = \dot f\, \vec r_0 + \dot g\, \vec v_0,
@@ -218,7 +218,7 @@ f = 1 - \frac{U_2}{r_0}, \qquad g = t - t_0 - \frac{U_3}{\sqrt{\mu_0}}, \qquad
 \qquad\text{(2.13)}
 ```
 
-and the change of $\chi$ at a fixed time, which follows from differentiating the second equation of (2.9). *Proof of (2.13).* The coefficient of $\alpha^j$ in the derivative of (2.8) is $(-1)^{j+1}(j + 1)\chi^{n+2j+2}/(n + 2j + 2)!$. On the right the coefficient of $\alpha^j$ is $\frac12(-1)^j\chi^{n+2j+2}\,[\,n - (n + 2j + 2)\,]/(n + 2j + 2)!$, which is the same. ∎
+and the change of $\chi$ at a fixed time, which follows from differentiating the second equation of (2.9). *Proof of (2.13).* The coefficient of $\alpha^j$ in the derivative of (2.8) is $(-1)^{j+1}(j + 1)\chi^{n+2j+2}/(n + 2j + 2)!$. On the right the coefficient of $\alpha^j$ is $\frac12(-1)^j\chi^{n+2j+2}\thinspace [\thinspace n - (n + 2j + 2)\thinspace ]/(n + 2j + 2)!$, which is the same. ∎
 
 ```python
 import numpy as np
@@ -238,7 +238,7 @@ print("relative difference of the matrices", abs(Phi - s.stm).max() / abs(Phi).m
 
 `propagate_taylor(model, x0, t0, tf, eps=1e-16, stm=False)` integrates the two-body and the circular three-body problem with Taylor series of high order. It is more accurate than the method of section 2.1 on long arcs and serves as an independent reference. For the state alone it takes about the same time, with `stm=True` about half as much again.
 
-The coefficients $x_k$ of $x(t + h) = \sum x_k h^k$ follow from $x_{k+1} = [f(x)]_k/(k + 1)$, where $[\,\cdot\,]_k$ is the coefficient of $h^k$. The coefficients of $f$ are built from two rules. A product $u = pq$ has $u_k = \sum_{j=0}^{k} p_j q_{k-j}$. A power $u = s^\gamma$ has
+The coefficients $`x_k`$ of $`x(t + h) = \sum x_k h^k`$ follow from $`x_{k+1} = [f(x)]_k/(k + 1)`$, where $`[\thinspace \cdot\thinspace ]_k`$ is the coefficient of $`h^k`$. The coefficients of $`f`$ are built from two rules. A product $`u = pq`$ has $`u_k = \sum_{j=0}^{k} p_j q_{k-j}`$. A power $`u = s^\gamma`$ has
 
 ```math
 u_k = \frac{1}{k\, s_0} \sum_{j=0}^{k-1} \left[ \gamma (k - j) - j \right] s_{k-j}\, u_j ,
@@ -255,7 +255,7 @@ h = e^{-2} \min\!\left( \lVert x_{p-1} \rVert^{-1/(p-1)},\; \lVert x_p \rVert^{-
 
 where the coefficients are divided by the largest component of the state if that is above 1.
 
-*Derivation.* Near its radius of convergence $\varrho_c$ a power series has coefficients of the size $\varrho_c^{-k}$, so the last two of them estimate $\varrho_c$, and the error of a step with the order $p$ is about $(h/\varrho_c)^p$. It equals $\varepsilon$ for $h = \varrho_c\, \varepsilon^{1/p}$. The sums in the rules above make the work of one step proportional to $p^2$, and the work per unit of time to $p^2/h$. Its logarithm $2\ln p - \frac1p\ln\varepsilon - \ln\varrho_c$ is smallest where $\frac2p + \frac{1}{p^2}\ln\varepsilon = 0$, that is for $p = -\frac12\ln\varepsilon$. Then $\varepsilon^{1/p} = e^{-2}$. ∎
+*Derivation.* Near its radius of convergence $\varrho_c$ a power series has coefficients of the size $\varrho_c^{-k}$, so the last two of them estimate $\varrho_c$, and the error of a step with the order $p$ is about $(h/\varrho_c)^p$. It equals $\varepsilon$ for $h = \varrho_c\thinspace \varepsilon^{1/p}$. The sums in the rules above make the work of one step proportional to $p^2$, and the work per unit of time to $p^2/h$. Its logarithm $2\ln p - \frac1p\ln\varepsilon - \ln\varrho_c$ is smallest where $\frac2p + \frac{1}{p^2}\ln\varepsilon = 0$, that is for $p = -\frac12\ln\varepsilon$. Then $\varepsilon^{1/p} = e^{-2}$. ∎
 
 The rule was proposed by À. Jorba and M. Zou† (*A software package for the numerical integration of ODEs by means of high-order Taylor methods*, Experimental Mathematics 14, 99–117, 2005). It is given as equations (12) to (16) in F. Biscani and D. Izzo, *Revisiting high-order Taylor methods for astrodynamics and celestial mechanics* (arXiv:2105.00800, 2021), whose step has the additional safety factor $\exp(-0.7/(p - 1))$.
 
@@ -281,7 +281,7 @@ L_h = D_{h/2} \circ S_h \circ D_{h/2}
 
 has order 2 and is symmetric, $L_{-h} \circ L_h = 1$.
 
-**Theorem 2.4.** *The composition $L_{w_1 h} \circ L_{w_0 h} \circ L_{w_1 h}$ has order 4 if*
+**Theorem 2.4.** *The composition $`L_{w_1 h} \circ L_{w_0 h} \circ L_{w_1 h}`$ has order 4 if*
 
 ```math
 2 w_1 + w_0 = 1, \quad 2 w_1^3 + w_0^3 = 0
@@ -343,7 +343,7 @@ P(t) = \Phi(t, t_0)\, P_0\, \Phi(t, t_0)^{\mathsf T} ,
 \qquad\text{(2.20)}
 ```
 
-because $\delta x = \Phi\, \delta x_0$ and $P = \langle \delta x\, \delta x^{\mathsf T} \rangle$. `analysis.covariance_linear(model, x0, P0, t0, tf, times)` returns the state and $P$ at each time.
+because $\delta x = \Phi\thinspace \delta x_0$ and $P = \langle \delta x\thinspace \delta x^{\mathsf T} \rangle$. `analysis.covariance_linear(model, x0, P0, t0, tf, times)` returns the state and $P$ at each time.
 
 **Unscented transform.** Where (2.20) is not good enough, $2n + 1$ states are flown through the full equations, with $n = 6$,
 
@@ -361,7 +361,7 @@ where $L_i$ is the $i$-th column of the Cholesky factor. The mean and the covari
 \qquad\text{(2.22)}
 ```
 
-is its mean rate. *Proof.* $\lvert \Phi\, \delta x_0 \rvert^2 = \delta x_0^{\mathsf T} \Phi^{\mathsf T}\Phi\, \delta x_0$, and the maximum of this quadratic form over unit vectors is its largest eigenvalue. ∎ `analysis.ftle(model, X0, t0, T)` evaluates it for rows of states and `analysis.ftle_grid_planar` for a grid of positions at one Jacobi constant.
+is its mean rate. *Proof.* $\lvert \Phi\thinspace \delta x_0 \rvert^2 = \delta x_0^{\mathsf T} \Phi^{\mathsf T}\Phi\thinspace \delta x_0$, and the maximum of this quadratic form over unit vectors is its largest eigenvalue. ∎ `analysis.ftle(model, X0, t0, T)` evaluates it for rows of states and `analysis.ftle_grid_planar` for a grid of positions at one Jacobi constant.
 
 ```python
 import numpy as np

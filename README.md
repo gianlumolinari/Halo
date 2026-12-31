@@ -89,7 +89,7 @@ Run `halo validate` to repeat [185 checks](docs/validation.md) against the liter
 | Benchmark quantity | Reference source | Published | Halo |
 | --- | --- | ---: | ---: |
 | Sun–Jupiter heteroclinic connection: $y$ on section $x = 1-\mu$ | Koon, Lo, Marsden & Ross (2000), Fig. 22(b), read from plot | ≈ 0.0422 | `0.0422` |
-| Ganymede to Europa minimum-$\Delta v$ transfer [km/s] | Campagnola & Russell (2010), Table 1 | `1.71` | `1.71` |
+| Ganymede to Europa minimum-Δv transfer [km/s] | Campagnola & Russell (2010), Table 1 | `1.71` | `1.71` |
 | Earth–Moon 9:2 NRHO perilune radius [km], assumed unit scales | Zimovan-Spreen, Howell & Davis (2020) | ≈ 3,150 | `3,153` |
 | Earth–Moon $L_1$ planar orbit no. 17: half period [TU] | Broucke (1968), Table 1 | `2.3039445` | `2.3039446` |
 | Earth–Moon $L_2$ halo station-keeping (2nd crossing) [m/s/yr] | Parker & Anderson (2013), Table 6-5 | `3.11` | `3.09` |

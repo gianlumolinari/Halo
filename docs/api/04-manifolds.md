@@ -46,17 +46,17 @@ print("mesh with", len(s["vertices"]), "points and", len(s["faces"]), "triangles
 
 Let the orbit $x(t)$ have the period $T$ and the monodromy matrix $M$ with a real eigenvalue $\lambda_u$, $\lvert\lambda_u\rvert > 1$. By Theorem 3.6 there is also $\lambda_s = 1/\lambda_u$. Let $w_u$ and $w_s$ be the eigenvectors.
 
-**Theorem 4.1.** *The directions $w_u(t) = \Phi(t, 0)\, w_u$ are the eigenvectors of the monodromy matrix that starts at $x(t)$, for the same eigenvalue, and $w_u(t + T) = \lambda_u w_u(t)$.*
+**Theorem 4.1.** *The directions $`w_u(t) = \Phi(t, 0)\thinspace w_u`$ are the eigenvectors of the monodromy matrix that starts at $`x(t)`$, for the same eigenvalue, and $`w_u(t + T) = \lambda_u w_u(t)`$.*
 
-*Proof.* The monodromy matrix from $x(t)$ is $M_t = \Phi(t + T, t) = \Phi(t + T, T)\, \Phi(T, 0)\, \Phi(t, 0)^{-1}$. As the orbit is periodic, $\Phi(t + T, T) = \Phi(t, 0)$, so $M_t = \Phi(t, 0)\, M\, \Phi(t, 0)^{-1}$ and $M_t w_u(t) = \Phi(t, 0) M w_u = \lambda_u w_u(t)$. For the second statement, $\Phi(t + T, 0) = \Phi(t, 0) M$. ∎
+*Proof.* The monodromy matrix from $x(t)$ is $M_t = \Phi(t + T, t) = \Phi(t + T, T)\thinspace \Phi(T, 0)\thinspace \Phi(t, 0)^{-1}$. As the orbit is periodic, $\Phi(t + T, T) = \Phi(t, 0)$, so $M_t = \Phi(t, 0)\thinspace M\thinspace \Phi(t, 0)^{-1}$ and $M_t w_u(t) = \Phi(t, 0) M w_u = \lambda_u w_u(t)$. For the second statement, $\Phi(t + T, 0) = \Phi(t, 0) M$. ∎
 
 One eigenvector and the matrix $\Phi$ along one revolution therefore give the direction at every point of the orbit. A small error in this direction grows, without changing its direction relative to the orbit, by the factor $\lambda_u$ per revolution. The **unstable manifold** $W^u$ is the set of all states whose trajectories approach the orbit for $t \to -\infty$, and the **stable manifold** $W^s$ those that approach it for $t \to +\infty$. By the stable manifold theorem they are smooth surfaces, invariant under the flow, that touch the planes of $f$ and $w_u$, and of $f$ and $w_s$, at every point of the orbit. The theorem is Theorem 3.2.1 of S. Wiggins, *Introduction to Applied Nonlinear Dynamical Systems and Chaos*, 2nd edition (Springer, 2003), for a point of rest. The orbit is such a point for the map that follows every trajectory for the time $T$ back to a plane across the orbit, and the theorem holds for maps as well. The surfaces have two dimensions if there is one such pair of eigenvalues: one along the trajectories and one across.
 
-**Theorem 4.2.** *All states on $W^u$ and $W^s$ have the Jacobi constant of the orbit, and $\nabla C \cdot w_u = 0$.*
+**Theorem 4.2.** *All states on $`W^u`$ and $`W^s`$ have the Jacobi constant of the orbit, and $`\nabla C \cdot w_u = 0`$.*
 
 *Proof.* $C$ is constant along a trajectory on $W^u$ and continuous, and the trajectory approaches the orbit, so the value is that of the orbit. For the second part, Theorem 3.6 gives $\nabla C^{\mathsf T} w_u = \nabla C^{\mathsf T} M w_u = \lambda_u \nabla C^{\mathsf T} w_u$, which is possible only for zero because $\lambda_u \ne 1$. ∎
 
-**Symmetry.** If the orbit is its own mirror image under $G$ of Theorem 3.1, then $W^s = G\, W^u$. *Proof.* If $x(t)$ approaches the orbit for $t \to -\infty$, then $Gx(-t)$ is a solution that approaches it for $t \to +\infty$. ∎
+**Symmetry.** If the orbit is its own mirror image under $G$ of Theorem 3.1, then $W^s = G\thinspace W^u$. *Proof.* If $x(t)$ approaches the orbit for $t \to -\infty$, then $Gx(-t)$ is a solution that approaches it for $t \to +\infty$. ∎
 
 ## 4.3 Computing a manifold
 

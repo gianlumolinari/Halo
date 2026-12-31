@@ -20,7 +20,7 @@ This chapter treats transfers from a parking orbit to the Moon, to a periodic or
 
 A burn is treated as a change $\Delta v$ of the velocity at a fixed position.
 
-**Theorem 11.1.** *Of all burns that change the velocity $v$ to a velocity of the length $w$, the smallest one is parallel to $v$ and costs $\lvert w - \lvert v \rvert \rvert$. On a Kepler orbit with the semi-major axis $a_1$ the smallest single burn that leads to the semi-major axis $a_2 > a_1$ is made along the velocity at the closest point.*
+**Theorem 11.1.** *Of all burns that change the velocity $`v`$ to a velocity of the length $`w`$, the smallest one is parallel to $`v`$ and costs $`\lvert w - \lvert v \rvert \rvert`$. On a Kepler orbit with the semi-major axis $`a_1`$ the smallest single burn that leads to the semi-major axis $`a_2 > a_1`$ is made along the velocity at the closest point.*
 
 *Proof.* The first part is the triangle inequality, $\lvert \Delta v \rvert \ge \lvert \lvert v + \Delta v \rvert - \lvert v \rvert \rvert$. For the second part, $v^2 = \mu(2/r - 1/a)$ before and after the burn gives
 
@@ -32,7 +32,7 @@ w - v = \frac{\mu(1/a_1 - 1/a_2)}{w + v} .
 
 The numerator does not depend on the position. The denominator is largest where the speed is largest, at the closest point. ∎
 
-`burn_search.Problem` shows this as a small optimisation with one or two unknowns. With a prescribed direction $\hat u$ the size of the burn follows from $\lvert v + \Delta v\,\hat u \rvert = w$,
+`burn_search.Problem` shows this as a small optimisation with one or two unknowns. With a prescribed direction $\hat u$ the size of the burn follows from $\lvert v + \Delta v\thinspace \hat u \rvert = w$,
 
 ```math
 \Delta v = -v \cdot \hat u \pm \sqrt{(v \cdot \hat u)^2 + w^2 - v^2} ,
@@ -86,14 +86,14 @@ for which $\partial e/\partial w = U\Sigma D^{-1}$ has no singular value above 1
 
 `orbit_transfer.flyby` adds a burn near the second body. The unknowns are the state there (6), the burn (3), the time to the orbit and the position on it. The conditions are (11.5) for the path back in time and the equality of the positions at the periodic orbit. The sum of the three burns is minimised. The inequalities are a largest time of flight and a smallest altitude at the second body.
 
-The altitude is taken from the two-body orbit through the state. With $h$ and $\mathcal E$ of this orbit and the gravitational parameter $\mu_2$ of the body, the lowest distance is
+The altitude is taken from the two-body orbit through the state. With $h$ and $ℰ$ of this orbit and the gravitational parameter $\mu_2$ of the body, the lowest distance is
 
 ```math
-r_{\min} = \frac{h^2}{\mu_2(1 + e)}, \qquad e = \sqrt{1 + \frac{2\mathcal Eh^2}{\mu_2^2}} ,
+r_{\min} = \frac{h^2}{\mu_2(1 + e)}, \qquad e = \sqrt{1 + \frac{2ℰh^2}{\mu_2^2}} ,
 \qquad\text{(11.7)}
 ```
 
-which is (9.1) at $\nu = 0$ with $p = h^2/\mu_2$ and $\mathcal E = -\mu_2(1 - e^2)/(2p)$. The final transfer is integrated once more, and one that comes closer to the surface than the limit by more than 20 km is discarded.
+which is (9.1) at $\nu = 0$ with $p = h^2/\mu_2$ and $ℰ = -\mu_2(1 - e^2)/(2p)$. The final transfer is integrated once more, and one that comes closer to the surface than the limit by more than 20 km is discarded.
 
 The first guesses are random states near the second body, followed back to the home body and forward to the orbit. The function repeats the optimisation from `count` of them. The best result is then followed to shorter times of flight.
 
@@ -106,7 +106,7 @@ The first guesses are random states near the second body, followed back to the h
 \qquad\text{(11.8)}
 ```
 
-and for $C_3 > 0$ the same with $\cosh F$ and $t = \sqrt{-a^3/\mu}\,(e\sinh F - F)$. `c3_for` solves this equation for $C_3$ by Brent's method. The slowest transfer has its farthest point at the Moon, $C_3 = -2\mu/(r + r_p)$.
+and for $C_3 > 0$ the same with $\cosh F$ and $t = \sqrt{-a^3/\mu}\thinspace (e\sinh F - F)$. `c3_for` solves this equation for $C_3$ by Brent's method. The slowest transfer has its farthest point at the Moon, $C_3 = -2\mu/(r + r_p)$.
 
 The plane contains the direction $\hat u$ to the Moon. By the argument for (9.24), at the declination $\delta$ of the Moon the motion makes the angle $A$ with the north, $\sin A = \cos i/\cos\delta$, which allows two planes for $\lvert\delta\rvert < i < 180° - \lvert\delta\rvert$. If the inclination is smaller than the declination, a plane with $i = \lvert\delta\rvert$ is used.
 
@@ -123,21 +123,21 @@ With the velocity $v_\infty$ relative to the Moon the burn into a circular orbit
 
 A flight to a planet needs a given velocity $v_\infty$ relative to the Earth. `departure.lga_departure` looks for a flyby of the Moon that supplies a part of it.
 
-**Theorem 11.2.** *Let $\theta \in (0, \pi)$ be the angle from the position $r$ to the direction of $v_\infty$, and $a = \mu/v_\infty^2$. There is exactly one hyperbola on which the spacecraft leaves $r$, turns through $\theta$ and has the asymptotic velocity $v_\infty$. With $b = \sqrt{e^2 - 1}$,*
+**Theorem 11.2.** *Let $`\theta \in (0, \pi)`$ be the angle from the position $`r`$ to the direction of $`v_\infty`$, and $`a = \mu/v_\infty^2`$. There is exactly one hyperbola on which the spacecraft leaves $`r`$, turns through $`\theta`$ and has the asymptotic velocity $`v_\infty`$. With $`b = \sqrt{e^2 - 1}`$,*
 
 ```math
 b = \frac{\lvert r \rvert\sin\theta + \sqrt{\lvert r \rvert^2\sin^2\theta + 4a\lvert r \rvert(1 - \cos\theta)}}{2a} ,
 \qquad\text{(11.10)}
 ```
 
-*and the velocity at $r$, with $\hat t$ perpendicular to $\hat r$ in the direction of motion, is*
+*and the velocity at $`r`$, with $`\hat t`$ perpendicular to $`\hat r`$ in the direction of motion, is*
 
 ```math
 v = \frac{1}{b}\sqrt{\frac\mu a} \left[ (b\cos\theta + \sin\theta)\, \hat r + (1 + b\sin\theta - \cos\theta)\, \hat t \right] .
 \qquad\text{(11.11)}
 ```
 
-*Proof.* The conic is $\lvert r \rvert(1 + e\cos\nu) = a(e^2 - 1) = ab^2$, and the asymptote lies at $\cos\nu_\infty = -1/e$, so $e\sin\nu_\infty = b$. At $r$ the anomaly is $\nu = \nu_\infty - \theta$, hence $e\cos\nu = b\sin\theta - \cos\theta$ and $e\sin\nu = b\cos\theta + \sin\theta$. The conic becomes $ab^2 - \lvert r \rvert\sin\theta\, b - \lvert r \rvert(1 - \cos\theta) = 0$. The product of the roots is negative, so exactly one root is positive. It belongs to a point of the hyperbola, because $\nu_\infty > \frac\pi2$ gives $\nu > -\nu_\infty$. The velocity is $\sqrt{\mu/p}\,(e\sin\nu\,\hat r + (1 + e\cos\nu)\,\hat t)$ with $p = ab^2$. ∎
+*Proof.* The conic is $\lvert r \rvert(1 + e\cos\nu) = a(e^2 - 1) = ab^2$, and the asymptote lies at $\cos\nu_\infty = -1/e$, so $e\sin\nu_\infty = b$. At $r$ the anomaly is $\nu = \nu_\infty - \theta$, hence $e\cos\nu = b\sin\theta - \cos\theta$ and $e\sin\nu = b\cos\theta + \sin\theta$. The conic becomes $ab^2 - \lvert r \rvert\sin\theta\thinspace b - \lvert r \rvert(1 - \cos\theta) = 0$. The product of the roots is negative, so exactly one root is positive. It belongs to a point of the hyperbola, because $\nu_\infty > \frac\pi2$ gives $\nu > -\nu_\infty$. The velocity is $\sqrt{\mu/p}\thinspace (e\sin\nu\thinspace \hat r + (1 + e\cos\nu)\thinspace \hat t)$ with $p = ab^2$. ∎
 
 The second hyperbola in the same plane, on which the spacecraft turns through $2\pi - \theta$, is not considered.
 
@@ -187,7 +187,7 @@ h = r_e \cos\gamma\, \sqrt{v_\infty^2 + \frac{2\mu}{r_e}}, \qquad e = \sqrt{1 + 
 
 which together with (11.14) and the time from the entry to the closest point gives the state (`refine.entry_interface_state`).
 
-**Change of the centre.** `refine.soi_switched_propagate` integrates about the body in whose sphere of influence the spacecraft is, with the radius $a\,(m/M)^{2/5}$ ([2], equation 8.34) for a body of the mass $m$ at the distance $a$ from the mass $M$. The centre is chosen again after pieces of at most five days. All attractions stay in the equations, so the change affects only the rounding errors.
+**Change of the centre.** `refine.soi_switched_propagate` integrates about the body in whose sphere of influence the spacecraft is, with the radius $a\thinspace (m/M)^{2/5}$ ([2], equation 8.34) for a body of the mass $m$ at the distance $a$ from the mass $M$. The centre is chosen again after pieces of at most five days. All attractions stay in the equations, so the change affects only the rounding errors.
 
 `refine.repropagate` integrates the whole solution once from its first state with smaller tolerances and reports the differences at the nodes.
 
@@ -210,24 +210,24 @@ There are two solutions per day for $\lvert\varphi\rvert < i < 180° - \lvert\va
 
 `cislunar.get_catalog_orbit(name)` returns an orbit of a list of known orbits after a differential correction ([section 3.2](03-periodic-orbits.md#32-differential-correction)). `cislunar.find_synodic_resonance(p, q)` computes the southern halo orbit about L2 with $pP = qP_{\text{syn}}$, where $P_{\text{syn}}$ is the time from one new Moon to the next, 29.53 days. With a family as the third argument it returns the member with the nearest period. For $p : q = 9 : 2$ the period is 6.56 days. In the units of [section 1.4](01-models.md#14-the-circular-restricted-three-body-problem) the month has 27.85 days instead of 27.32, so the function compares the ratio of $P$ to the month. `cislunar.eclipse_phasing_scan` moves the starting point along the orbit and adds up the time in the shadows of the Earth and the Moon ([section 1.13](01-models.md#113-sunlight-and-shadow)).
 
-**Theorem 11.3 (frozen orbits under a distant body).** *Let a body with the gravitational parameter $\mu_3$ move on a circle of the radius $a_3$ in the reference plane. To first order in $(a/a_3)^3$ and after averaging over both motions, an orbit with $\omega = \pm 90°$ keeps $e$, $i$ and $\omega$ if $\cos^2 i \le \frac35$ and*
+**Theorem 11.3 (frozen orbits under a distant body).** *Let a body with the gravitational parameter $`\mu_3`$ move on a circle of the radius $`a_3`$ in the reference plane. To first order in $`(a/a_3)^3`$ and after averaging over both motions, an orbit with $`\omega = \pm 90°`$ keeps $`e`$, $`i`$ and $`\omega`$ if $`\cos^2 i \le \frac35`$ and*
 
 ```math
 e^2 = 1 - \tfrac53 \cos^2 i .
 \qquad\text{(11.17)}
 ```
 
-*Proof.* The tidal potential is $\frac{\mu_3}{2a_3^3}\left( 3(r \cdot \hat s)^2 - \lvert r \rvert^2 \right)$ with the direction $\hat s$ to the body ([3], section 6.3, to second order in $\lvert r \rvert/a_3$). The mean over the circle is $\frac{\mu_3}{4a_3^3}(\lvert r \rvert^2 - 3z^2)$. In the plane of the orbit, with $X = a(\cos E - e)$, $Y = a\sqrt{1 - e^2}\sin E$ and the mean over $dM = (1 - e\cos E)\,dE$,
+*Proof.* The tidal potential is $\frac{\mu_3}{2a_3^3}\left( 3(r \cdot \hat s)^2 - \lvert r \rvert^2 \right)$ with the direction $\hat s$ to the body ([3], section 6.3, to second order in $\lvert r \rvert/a_3$). The mean over the circle is $\frac{\mu_3}{4a_3^3}(\lvert r \rvert^2 - 3z^2)$. In the plane of the orbit, with $X = a(\cos E - e)$, $Y = a\sqrt{1 - e^2}\sin E$ and the mean over $dM = (1 - e\cos E)\thinspace dE$,
 
 ```math
 \overline{X^2} = \tfrac12 a^2(1 + 4e^2), \qquad \overline{Y^2} = \tfrac12 a^2(1 - e^2), \qquad \overline{XY} = 0 .
 \qquad\text{(11.18)}
 ```
 
-With $z = \sin i\,(X\sin\omega + Y\cos\omega)$ the averaged potential is
+With $z = \sin i\thinspace (X\sin\omega + Y\cos\omega)$ the averaged potential is
 
 ```math
-\overline{\mathcal R} = \frac{\mu_3a^2}{4a_3^3} \left[ 1 + \tfrac32e^2 - \tfrac32\sin^2 i \left( 1 - e^2 + 5e^2\sin^2\omega \right) \right] .
+\overline{ℛ} = \frac{\mu_3a^2}{4a_3^3} \left[ 1 + \tfrac32e^2 - \tfrac32\sin^2 i \left( 1 - e^2 + 5e^2\sin^2\omega \right) \right] .
 \qquad\text{(11.19)}
 ```
 

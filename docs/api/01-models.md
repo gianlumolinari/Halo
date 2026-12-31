@@ -78,7 +78,7 @@ E = \tfrac12 \lvert v \rvert^2 - \frac{\mu_0}{\lvert r \rvert}
 \qquad\text{(1.3)}
 ```
 
-is constant, because $\dot E = v \cdot \dot v + \mu_0\, r \cdot v / \lvert r \rvert^3 = 0$. The solution in closed form and its derivatives are in [chapter 2](02-propagation.md#24-two-bodies-in-closed-form), the orbital elements in [chapter 9](09-orbits-about-a-body.md).
+is constant, because $\dot E = v \cdot \dot v + \mu_0\thinspace r \cdot v / \lvert r \rvert^3 = 0$. The solution in closed form and its derivatives are in [chapter 2](02-propagation.md#24-two-bodies-in-closed-form), the orbital elements in [chapter 9](09-orbits-about-a-body.md).
 
 ## 1.3 A frame that turns and stretches
 
@@ -135,7 +135,7 @@ l^\ast = L, \qquad t^\ast = \sqrt{\frac{L^3}{G(m_1 + m_2)}}, \qquad \mu = \frac{
 
 In these units the distance between the bodies, the sum of their gravitational parameters and their angular velocity are all 1, and one revolution lasts $2\pi$. In the frame that turns with them, with the origin at the barycentre, the larger body rests at $(-\mu, 0, 0)$ and the smaller at $(1 - \mu, 0, 0)$.
 
-**Equations of motion.** In Lemma 1.1 put $l = 1$, $\dot\theta = 1$ and $\ddot B = 0$. The acceleration is $\ddot X = R\,(\ddot r + 2 K \dot r + K^2 r)$ and equals the sum of the two attractions. With
+**Equations of motion.** In Lemma 1.1 put $l = 1$, $\dot\theta = 1$ and $\ddot B = 0$. The acceleration is $\ddot X = R\thinspace (\ddot r + 2 K \dot r + K^2 r)$ and equals the sum of the two attractions. With
 
 ```math
 r_1^2 = (x + \mu)^2 + y^2 + z^2, \qquad r_2^2 = (x - 1 + \mu)^2 + y^2 + z^2
@@ -253,11 +253,11 @@ print("largest change over", round(20 * m.tstar / 86400, 1), "days:", abs(m.jaco
 
 ## 1.6 The five equilibrium points
 
-**Theorem 1.3.** *For $0 < \mu \le \frac12$ the equations (1.11) have exactly five points of rest. Three lie on the $x$ axis, one in each of the intervals $(-\infty, -\mu)$, $(-\mu, 1 - \mu)$ and $(1 - \mu, \infty)$. The other two, at $(\frac12 - \mu, \pm\frac{\sqrt3}{2}, 0)$, form equilateral triangles with the two bodies.*
+**Theorem 1.3.** *For $`0 < \mu \le \frac12`$ the equations (1.11) have exactly five points of rest. Three lie on the $`x`$ axis, one in each of the intervals $`(-\infty, -\mu)`$, $`(-\mu, 1 - \mu)`$ and $`(1 - \mu, \infty)`$. The other two, at $`(\frac12 - \mu, \pm\frac{\sqrt3}{2}, 0)`$, form equilateral triangles with the two bodies.*
 
 *Proof.* At a point of rest $\nabla\Omega = 0$. The third component $-zS = 0$ requires $z = 0$, because $S > 0$. The second, $y(1 - S) = 0$, leaves two cases.
 
-*Case $y \neq 0$.* Then $S = 1$. The first component can be written as
+*Case $`y \neq 0`$.* Then $S = 1$. The first component can be written as
 
 ```math
 \Omega_x = x\,(1 - S) - \mu(1 - \mu)\left( \frac{1}{r_1^3} - \frac{1}{r_2^3} \right),
@@ -266,7 +266,7 @@ print("largest change over", round(20 * m.tstar / 86400, 1), "days:", abs(m.jaco
 
 so $r_1 = r_2$, and $S = 1$ then gives $r_1 = r_2 = 1$. These are the two triangular points.
 
-*Case $y = 0$.* On the axis $\Omega_x$ is a function of $x$ alone, with the derivative $\Omega_{xx} = 1 + 2(1 - \mu)/r_1^3 + 2\mu/r_2^3 > 0$. In each of the three intervals it rises from $-\infty$ to $+\infty$, since the attraction of each body diverges at the ends of the intervals and the term $x$ dominates at large distances. It therefore vanishes exactly once in each. ∎
+*Case $`y = 0`$.* On the axis $\Omega_x$ is a function of $x$ alone, with the derivative $\Omega_{xx} = 1 + 2(1 - \mu)/r_1^3 + 2\mu/r_2^3 > 0$. In each of the three intervals it rises from $-\infty$ to $+\infty$, since the attraction of each body diverges at the ends of the intervals and the term $x$ dominates at large distances. It therefore vanishes exactly once in each. ∎
 
 `m.lagrange_points()` finds the three roots with Brent's method. In the usual numbering L1 lies between the bodies, L2 beyond the smaller and L3 beyond the larger one; L4 is ahead of the smaller body and L5 behind it.
 
@@ -288,7 +288,7 @@ At a point on the axis $r_1$ and $r_2$ are measured along $x$, and all second de
 \qquad\text{(1.20)}
 ```
 
-**Theorem 1.4.** *At L1, L2 and L3 the linear motion is the product of a hyperbolic direction, an oscillation in the plane and an oscillation perpendicular to it, for every $\mu$ in $(0, \frac12]$.*
+**Theorem 1.4.** *At L1, L2 and L3 the linear motion is the product of a hyperbolic direction, an oscillation in the plane and an oscillation perpendicular to it, for every $`\mu`$ in $`(0, \frac12]`$.*
 
 *Proof.* First, $c > 1$. At L1 both distances are below 1, so $c > (1 - \mu) + \mu = 1$. At the other two points (1.18) with $\Omega_x = 0$ reads
 
@@ -319,7 +319,7 @@ x - x_L = -A_x \cos\omega t, \qquad y = \kappa A_x \sin\omega t, \qquad \kappa =
 
 where $\kappa$ follows from inserting the first two expressions into $\ddot x - 2\dot y = (1 + 2c)(x - x_L)$. This ellipse is the first guess for a Lyapunov orbit in [chapter 3](03-periodic-orbits.md).
 
-**Theorem 1.5.** *The linear motion about L4 and L5 is oscillatory when $27\mu(1 - \mu) < 1$, that is for $\mu < 0.03852$.*
+**Theorem 1.5.** *The linear motion about L4 and L5 is oscillatory when $`27\mu(1 - \mu) < 1`$, that is for $`\mu < 0.03852`$.*
 
 *Proof.* With $r_1 = r_2 = 1$ equation (1.13) gives $\Omega_{xx} = \frac34$, $\Omega_{yy} = \frac94$ and $\Omega_{xy} = \pm\frac{3\sqrt3}{4}(1 - 2\mu)$. The planar equation is
 
@@ -345,7 +345,7 @@ for name, p in m.lagrange_points().items():
 
 The Moon's orbit has an eccentricity of 0.055 and Mercury's 0.206. `ER3BP` lets the two bodies move on a Kepler ellipse. The coordinates are divided by the momentary distance of the bodies, so that both rest at the same places as in the circular problem, and the true anomaly $\nu$ replaces the time.
 
-**Theorem 1.6.** *Let the bodies move on an ellipse with semi-major axis 1 and eccentricity $e$, and let $\xi = (\xi, \eta, \zeta)$ be the coordinates in the frame that turns with them, divided by their distance. With primes for derivatives with respect to $\nu$ and with $\Omega$ from (1.10),*
+**Theorem 1.6.** *Let the bodies move on an ellipse with semi-major axis 1 and eccentricity $`e`$, and let $`\xi = (\xi, \eta, \zeta)`$ be the coordinates in the frame that turns with them, divided by their distance. With primes for derivatives with respect to $`\nu`$ and with $`\Omega`$ from (1.10),*
 
 ```math
 \begin{aligned}
@@ -356,7 +356,7 @@ The Moon's orbit has an eccentricity of 0.055 and Mercury's 0.206. `ER3BP` lets 
 \qquad\text{(1.25)}
 ```
 
-*Proof.* Use Lemma 1.1 with $\theta = \nu$, $\ddot B = 0$, and the distance $l = p/(1 + e\cos\nu)$ with $p = 1 - e^2$. By (1.7) the term with $2\dot l\dot\nu + l\ddot\nu$ vanishes. Derivatives change as $\dot\xi = \dot\nu\, \xi'$ and $\ddot\xi = \dot\nu^2 \xi'' + \ddot\nu\, \xi'$, so the factor of $\xi'$ is $l\ddot\nu + 2\dot l\dot\nu + 2 l\dot\nu^2 K = 2 l \dot\nu^2 K$. What remains is
+*Proof.* Use Lemma 1.1 with $\theta = \nu$, $\ddot B = 0$, and the distance $l = p/(1 + e\cos\nu)$ with $p = 1 - e^2$. By (1.7) the term with $2\dot l\dot\nu + l\ddot\nu$ vanishes. Derivatives change as $\dot\xi = \dot\nu\thinspace \xi'$ and $\ddot\xi = \dot\nu^2 \xi'' + \ddot\nu\thinspace \xi'$, so the factor of $\xi'$ is $l\ddot\nu + 2\dot l\dot\nu + 2 l\dot\nu^2 K = 2 l \dot\nu^2 K$. What remains is
 
 ```math
 l \dot\nu^2 \left( \xi'' + 2K\xi' + K^2 \xi \right) + \ddot l\, \xi
@@ -373,7 +373,7 @@ where $\xi_1$ and $\xi_2$ are the places of the two bodies. Divide by $l\dot\nu^
 \qquad\text{(1.27)}
 ```
 
-In the plane $K^2\xi = -\xi$, and $-\xi + \xi\, e\cos\nu/(1 + e\cos\nu) = -\xi/(1 + e\cos\nu)$. Moved to the right this completes $\partial\Omega/\partial\xi$ and $\partial\Omega/\partial\eta$. Perpendicular to the plane $K^2$ contributes nothing and the term $\ddot l\, \zeta$ stays, which gives the third line. ∎
+In the plane $K^2\xi = -\xi$, and $-\xi + \xi\thinspace e\cos\nu/(1 + e\cos\nu) = -\xi/(1 + e\cos\nu)$. Moved to the right this completes $\partial\Omega/\partial\xi$ and $\partial\Omega/\partial\eta$. Perpendicular to the plane $K^2$ contributes nothing and the term $\ddot l\thinspace \zeta$ stays, which gives the third line. ∎
 
 The equations are equations (50′) and (50″) of Szebehely (1967), section 10.3, where the larger body is again at $+\mu$. For $e = 0$ they are those of the circular problem.
 
@@ -555,14 +555,14 @@ U(r) = \frac{\mu_0}{\lvert r \rvert} - \frac{\mu_0 J_2 R^2}{2} \left( \frac{3 u^
 
 with the equatorial radius $R$, the unit vector $k$ along the pole and the coefficient $J_2$. In textbooks the second term is often written with the Legendre polynomial $P_2(\sin\varphi) = \frac12(3\sin^2\varphi - 1)$ of the latitude, where $\sin\varphi = u/\lvert r \rvert$.
 
-**Acceleration.** With $\nabla u = k$ and $\nabla\lvert r \rvert^{-n} = -n\, r\, \lvert r \rvert^{-n-2}$ the gradient of the second term is
+**Acceleration.** With $\nabla u = k$ and $\nabla\lvert r \rvert^{-n} = -n\thinspace r\thinspace \lvert r \rvert^{-n-2}$ the gradient of the second term is
 
 ```math
 a_{J_2}(r) = -\frac{3}{2} \frac{\mu_0 J_2 R^2}{\lvert r \rvert^5} \left[ \left( 1 - \frac{5u^2}{\lvert r \rvert^2} \right) r + 2 u\, k \right].
 \qquad\text{(1.39)}
 ```
 
-**The pull on the bulge.** The other bodies attract the bulge of the centre as well, which moves the origin. By Newton's third law the body $j$ exerts the force $-m_j\, a_{J_2}(r_j)$ on the centre, where $a_{J_2}(r_j)$ is (1.39) at the place of the body. Dividing by the mass of the centre and subtracting this acceleration of the origin adds
+**The pull on the bulge.** The other bodies attract the bulge of the centre as well, which moves the origin. By Newton's third law the body $j$ exerts the force $-m_j\thinspace a_{J_2}(r_j)$ on the centre, where $a_{J_2}(r_j)$ is (1.39) at the place of the body. Dividing by the mass of the centre and subtracting this acceleration of the origin adds
 
 ```math
 \sum_j \frac{\mu_j}{\mu_0}\, a_{J_2}(r_j)
@@ -638,7 +638,7 @@ s = \frac{x}{r}, \qquad t = \frac{y}{r}, \qquad u = \frac{z}{r} .
 \qquad\text{(1.47)}
 ```
 
-Since $\cos\varphi\, e^{i\lambda} = s + it$ and $\cos\varphi = \sqrt{1 - u^2}$,
+Since $\cos\varphi\thinspace e^{i\lambda} = s + it$ and $\cos\varphi = \sqrt{1 - u^2}$,
 
 ```math
 \bar P_{nm}(\sin\varphi)\, e^{im\lambda} = \bar A_{nm}(u)\, (s + it)^m .
@@ -698,7 +698,7 @@ the first of which is (8.71) of Battin (1999), and the second the sum of his (8.
 
 Multiplying by $N_{nm}/(n - m)$ gives the last line of (1.51). For $m = n - 1$ the last term is zero. The highest derivative $A_{nn}$ is a constant, $A_{nn} = (2n - 1) A_{n-1,n-1}$, which gives the first line. ∎
 
-The body turns about a fixed pole at a constant rate. A vector goes from the axes of the model to those of the body by $R_3(W_0 + \dot W t)\, Q$. The matrix $Q$ goes to axes whose third one is the pole, and $R_3(W)$ to axes turned about it by the angle $W$. The gradient of the acceleration comes from differentiating (1.50) once more and is exact as well.
+The body turns about a fixed pole at a constant rate. A vector goes from the axes of the model to those of the body by $R_3(W_0 + \dot W t)\thinspace Q$. The matrix $Q$ goes to axes whose third one is the pole, and $R_3(W)$ to axes turned about it by the angle $W$. The gradient of the acceleration comes from differentiating (1.50) once more and is exact as well.
 
 | Name | Meaning |
 | --- | --- |
@@ -733,7 +733,7 @@ x = 1 - \mu + \mu^{1/3} X, \qquad y = \mu^{1/3} Y, \qquad z = \mu^{1/3} Z .
 \qquad\text{(1.55)}
 ```
 
-The time does not change. With $\varrho = \sqrt{X^2 + Y^2 + Z^2}$ the attraction of the smaller body is $-\mu\,\mu^{1/3}X/(\mu\varrho^3)$, that is $\mu^{1/3}$ times $-X/\varrho^3$. The attraction of the larger body and the centrifugal term are expanded about $r_1 = 1$. At the origin they are $(1 - \mu) - (1 - \mu) = 0$. Their first derivatives are 3, 0 and $-1$ along the three axes, by (1.20) with $c = 1$ for the larger body alone, up to terms of the size of $\mu$. The second derivatives contribute terms of the size of $\mu^{2/3}$. Dividing by $\mu^{1/3}$ and letting $\mu \to 0$,
+The time does not change. With $\varrho = \sqrt{X^2 + Y^2 + Z^2}$ the attraction of the smaller body is $-\mu\thinspace \mu^{1/3}X/(\mu\varrho^3)$, that is $\mu^{1/3}$ times $-X/\varrho^3$. The attraction of the larger body and the centrifugal term are expanded about $r_1 = 1$. At the origin they are $(1 - \mu) - (1 - \mu) = 0$. Their first derivatives are 3, 0 and $-1$ along the three axes, by (1.20) with $c = 1$ for the larger body alone, up to terms of the size of $\mu$. The second derivatives contribute terms of the size of $\mu^{2/3}$. Dividing by $\mu^{1/3}$ and letting $\mu \to 0$,
 
 ```math
 \ddot X - 2\dot Y = 3X - \frac{X}{\varrho^3}, \qquad
@@ -777,7 +777,7 @@ for name in ("earth-moon", "jupiter-europa", "sun-earth"):
 
 `ER4BP` joins the problems of the last sections. The two main bodies move on an ellipse as in section 1.8, and a further body moves on an ellipse of its own, whose plane may be inclined to theirs. It is closer to the real motion than either the elliptic or the bicircular problem, while its orbits are still two fixed ellipses.
 
-**The place of the further body.** Its orbit has the semi-major axis $a_4$ in units of that of the main bodies, the eccentricity $e_4$, the mean motion $n_4$ in units of theirs, and the mean anomaly $M_4$ at the moment at which the main bodies are closest. At the true anomaly $\nu$ of the main bodies the time since then is the mean anomaly $\mathcal M(\nu)$ of their orbit, from Kepler's equation. The eccentric anomaly $E$ of the further body follows from $E - e_4 \sin E = M_4 + n_4 \mathcal M(\nu)$, and its position in axes that do not turn is
+**The place of the further body.** Its orbit has the semi-major axis $a_4$ in units of that of the main bodies, the eccentricity $e_4$, the mean motion $n_4$ in units of theirs, and the mean anomaly $M_4$ at the moment at which the main bodies are closest. At the true anomaly $\nu$ of the main bodies the time since then is the mean anomaly $ℳ(\nu)$ of their orbit, from Kepler's equation. The eccentric anomaly $E$ of the further body follows from $E - e_4 \sin E = M_4 + n_4 ℳ(\nu)$, and its position in axes that do not turn is
 
 ```math
 R_4 = a_4 \left[ (\cos E - e_4)\, \hat P + \sqrt{1 - e_4^2}\, \sin E\; \hat Q \right],
@@ -786,7 +786,7 @@ R_4 = a_4 \left[ (\cos E - e_4)\, \hat P + \sqrt{1 - e_4^2}\, \sin E\; \hat Q \r
 
 where $\hat P$ points to the closest point of the orbit and $\hat Q$ is perpendicular to it in the plane of the orbit, in the direction of the motion. In the frame of section 1.8 the place is $\xi_4 = R_3(\nu) R_4/\rho$, with $\rho$ from (1.29) and $R_3$ as in section 1.14.
 
-**Theorem 1.7.** *With the further body of the mass $m_4$, in units of the mass of the two main bodies, the equations are*
+**Theorem 1.7.** *With the further body of the mass $`m_4`$, in units of the mass of the two main bodies, the equations are*
 
 ```math
 \xi'' + 2K\xi' = \frac{1}{1 + e\cos\nu} \left[ \nabla\Omega(\xi) - e\cos\nu\; \zeta\, \hat z

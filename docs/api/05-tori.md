@@ -61,7 +61,7 @@ M \delta(\theta) = A\, \mathrm{Re}\left( M w\, e^{i\theta} \right) = A\, \mathrm
 \qquad\text{(5.5)}
 ```
 
-Every point of the ellipse advances by the same angle $\alpha$ in one revolution, so the ellipse as a whole returns to itself. Along the orbit it sweeps the surface $x(t) + A\, \mathrm{Re}(\Phi(t, 0)\, w\, e^{i(\theta - \alpha t/T_0)})$, which closes: the torus of the linear motion. It is the first guess for all three methods. An orbit with two pairs on the unit circle has two kinds of tori, which `mode` distinguishes. ([1], section 1.2; [3], equation 4.)
+Every point of the ellipse advances by the same angle $\alpha$ in one revolution, so the ellipse as a whole returns to itself. Along the orbit it sweeps the surface $x(t) + A\thinspace \mathrm{Re}(\Phi(t, 0)\thinspace w\thinspace e^{i(\theta - \alpha t/T_0)})$, which closes: the torus of the linear motion. It is the first guess for all three methods. An orbit with two pairs on the unit circle has two kinds of tori, which `mode` distinguishes. ([1], section 1.2; [3], equation 4.)
 
 ## 5.3 Small divisors
 
@@ -106,7 +106,7 @@ the first angle has its old value and the second has grown by $\rho$, the rotati
 
 The curve as a whole is mapped to itself ([1], equations 7 and 8; [3], equation 19; [5], equation 7). Nothing is lost by this step.
 
-**Theorem 5.2.** *Let a closed curve $v$, which is not a single point, satisfy (5.10), and let $\rho/2\pi$ be irrational. Then*
+**Theorem 5.2.** *Let a closed curve $`v`$, which is not a single point, satisfy (5.10), and let $`\rho/2\pi`$ be irrational. Then*
 
 ```math
 u(\theta_0, \theta_1) = \varphi_\tau\left( v\left( \theta_1 - \frac{\rho}{2\pi}\theta_0 \right) \right), \qquad \tau = \frac{\theta_0}{2\pi} T ,
@@ -115,7 +115,7 @@ u(\theta_0, \theta_1) = \varphi_\tau\left( v\left( \theta_1 - \frac{\rho}{2\pi}\
 
 *is an invariant torus with the frequencies of (5.9).*
 
-*Proof.* It closes: for $\theta_0 + 2\pi$ the time is $\tau + T$ and the argument of $v$ is smaller by $\rho$. With $\varphi_{\tau+T} = \varphi_\tau \circ \varphi_T$ and (5.10) the additional $T$ increases the argument by $\rho$ again, and the state is the same. It is invariant: a flight for the time $t$ changes $\tau$ into $\tau + t$, that is $\theta_0$ into $\theta_0 + \omega_0 t$. The argument of $v$ does not change, so $\theta_1$ has to grow by $\rho\,\omega_0 t/2\pi = \omega_1 t$. This is (5.1). Condition (5.2) means that $\omega_1/\omega_0 = \rho/2\pi$ is irrational. ∎ ([1], equation 9 and proposition 2.1.)
+*Proof.* It closes: for $\theta_0 + 2\pi$ the time is $\tau + T$ and the argument of $v$ is smaller by $\rho$. With $\varphi_{\tau+T} = \varphi_\tau \circ \varphi_T$ and (5.10) the additional $T$ increases the argument by $\rho$ again, and the state is the same. It is invariant: a flight for the time $t$ changes $\tau$ into $\tau + t$, that is $\theta_0$ into $\theta_0 + \omega_0 t$. The argument of $v$ does not change, so $\theta_1$ has to grow by $\rho\thinspace \omega_0 t/2\pi = \omega_1 t$. This is (5.1). Condition (5.2) means that $\omega_1/\omega_0 = \rho/2\pi$ is irrational. ∎ ([1], equation 9 and proposition 2.1.)
 
 The curve fixes $\rho$ only up to multiples of $2\pi$, which describe the same curve with a different way of counting the angles.
 
@@ -150,7 +150,7 @@ $6N$ equations for the $6N + 2$ unknowns $v_j$, $T$ and $\rho$. ([1], equations 
 
 If $v(\theta)$ solves (5.10), so does $v(\theta + \beta)$, the same curve counted from another point, and so does $\varphi_s(v(\theta))$, another curve of the same torus, because $\varphi_T$ and $\varphi_s$ can be exchanged. These two shifts are called the phases. In addition the tori form families with two parameters, for example the size and the Jacobi constant. So the solution of (5.14) has four free numbers although there are only two more unknowns than equations. Two equations must therefore follow from the others.
 
-**Theorem 5.3.** *Let $v$ solve (5.10), let $\Lambda$ be the matrix (2.5), and let $\delta F(\theta)$ be the change of $\varphi_T(v(\theta)) - v(\theta + \rho)$ caused by any small changes $\delta v$, $\delta T$, $\delta\rho$. Then*
+**Theorem 5.3.** *Let $`v`$ solve (5.10), let $`\Lambda`$ be the matrix (2.5), and let $`\delta F(\theta)`$ be the change of $`\varphi_T(v(\theta)) - v(\theta + \rho)`$ caused by any small changes $`\delta v`$, $`\delta T`$, $`\delta\rho`$. Then*
 
 ```math
 \int_0^{2\pi} \nabla C(v(\theta + \rho)) \cdot \delta F(\theta)\, d\theta = 0,
@@ -170,7 +170,7 @@ where $\Phi(\theta)$ is the derivative of $\varphi_T$ at $v(\theta)$.
 
 First relation. Because $C(\varphi_T(x)) = C(x)$, $\nabla C(v(\theta + \rho))^{\mathsf T}\Phi(\theta) = \nabla C(v(\theta))^{\mathsf T}$. The first two terms of (5.16) give the integrals of $\nabla C(v) \cdot \delta v$ at $\theta$ and at $\theta + \rho$, which are equal over a full turn and cancel. The third is zero since $\nabla C \cdot f = 0$. The fourth is the derivative of $C(v(\theta))$ along the curve, whose integral over a full turn is zero.
 
-Second relation. Differentiating (5.10) gives $v'(\theta + \rho) = \Phi(\theta) v'(\theta)$. With $\Phi^{\mathsf T}\Lambda\Phi = \Lambda$ from Theorem 2.3 the first term becomes $v'(\theta) \cdot \Lambda\, \delta v(\theta)$, and cancels with the second as before. For the third, $\Lambda f = \frac12\nabla C$: with $f = (v, \nabla\Omega - 2Kv)$ for a state with the velocity $v$, $\Lambda f = (2Kv + \nabla\Omega - 2Kv,\; -v) = (\nabla\Omega, -v)$, which is half the gradient (3.5). So the term is again the derivative of $C$ along the curve. The fourth vanishes because $\Lambda^{\mathsf T} = -\Lambda$. ∎
+Second relation. Differentiating (5.10) gives $v'(\theta + \rho) = \Phi(\theta) v'(\theta)$. With $\Phi^{\mathsf T}\Lambda\Phi = \Lambda$ from Theorem 2.3 the first term becomes $v'(\theta) \cdot \Lambda\thinspace \delta v(\theta)$, and cancels with the second as before. For the third, $\Lambda f = \frac12\nabla C$: with $f = (v, \nabla\Omega - 2Kv)$ for a state with the velocity $v$, $\Lambda f = (2Kv + \nabla\Omega - 2Kv,\thickspace -v) = (\nabla\Omega, -v)$, which is half the gradient (3.5). So the term is again the derivative of $C$ along the curve. The fourth vanishes because $\Lambda^{\mathsf T} = -\Lambda$. ∎
 
 The matrix of the derivatives of (5.14) therefore has at most the rank $6N - 2$, up to the error of the interpolation. In the computed examples it has exactly this rank. Four conditions have to be added, and the system is solved by least squares. All its equations are met in the end.
 
@@ -234,7 +234,7 @@ The first guess is the ellipse (5.4). The size is raised in steps, a step that f
 **Moving a curve along its torus.** A torus $\breve u$ found before, with the frequencies $\breve\omega_0$, $\breve\omega_1$, defines where the angles are zero. Let $\breve v$ be its curve at $\breve\theta_0$. A flight for the time $\Delta\theta_0/\breve\omega_0$ adds $\Delta\theta_0$ to the first angle and $\breve\omega_1\Delta\theta_0/\breve\omega_0$ to the second, by (5.1). What is missing to $\Delta\theta_1$ is a turn of the curve:
 
 ```math
-(\mathcal Q \breve v)(\theta) = \varphi_{\Delta\theta_0/\breve\omega_0}\left( \breve v\left( \theta + \Delta\theta_1 - \frac{\breve\omega_1}{\breve\omega_0}\Delta\theta_0 \right) \right) .
+(𝒬 \breve v)(\theta) = \varphi_{\Delta\theta_0/\breve\omega_0}\left( \breve v\left( \theta + \Delta\theta_1 - \frac{\breve\omega_1}{\breve\omega_0}\Delta\theta_0 \right) \right) .
 \qquad\text{(5.22)}
 ```
 
@@ -295,32 +295,32 @@ With these four conditions there are two equations more than unknowns. To obtain
 \qquad\text{(5.28)}
 ```
 
-**Theorem 5.4.** *If a surface with linearly independent derivatives $u_0 = \partial u/\partial\theta_0$ and $u_1 = \partial u/\partial\theta_1$ satisfies (5.28), then $\kappa_0 = \kappa_1 = 0$, and the surface is an invariant torus.*
+**Theorem 5.4.** *If a surface with linearly independent derivatives $`u_0 = \partial u/\partial\theta_0`$ and $`u_1 = \partial u/\partial\theta_1`$ satisfies (5.28), then $`\kappa_0 = \kappa_1 = 0`$, and the surface is an invariant torus.*
 
 *Proof.* Take the product of (5.28) with $\Lambda^{\mathsf T} u_q$ from the left, that is $u_q \cdot \Lambda(\dots)$, and integrate over both angles.
 
 The term with $f$ gives $u_q \cdot \Lambda f(u) = \frac12 u_q \cdot \nabla C(u) = \frac12 \partial C(u)/\partial\theta_q$, as in the proof of Theorem 5.3. Its integral over a full turn is zero.
 
-The terms with the frequencies contain $u_q \cdot \Lambda u_q = 0$ and $I = \int\!\!\int u_1 \cdot \Lambda u_0$. Integrating by parts in $\theta_1$ gives $I = -\int\!\!\int u \cdot \Lambda u_{01}$, and in the same way $\int\!\!\int u_0 \cdot \Lambda u_1 = -\int\!\!\int u \cdot \Lambda u_{01} = I$. But $u_0 \cdot \Lambda u_1 = -u_1 \cdot \Lambda u_0$, so $I = -I = 0$.
+The terms with the frequencies contain $u_q \cdot \Lambda u_q = 0$ and $I = \int\negthinspace \negthinspace \int u_1 \cdot \Lambda u_0$. Integrating by parts in $\theta_1$ gives $I = -\int\negthinspace \negthinspace \int u \cdot \Lambda u_{01}$, and in the same way $\int\negthinspace \negthinspace \int u_0 \cdot \Lambda u_1 = -\int\negthinspace \negthinspace \int u \cdot \Lambda u_{01} = I$. But $u_0 \cdot \Lambda u_1 = -u_1 \cdot \Lambda u_0$, so $I = -I = 0$.
 
-What remains is $\sum_p \kappa_p \int\!\!\int u_q \cdot \Lambda\Lambda u_p = -\sum_p \kappa_p \int\!\!\int (\Lambda u_q) \cdot (\Lambda u_p) = 0$ for $q = 0, 1$. The matrix of these integrals is that of the scalar products of the two functions $\Lambda u_0$ and $\Lambda u_1$. They are linearly independent, because $\Lambda$ is regular, so the matrix is regular and both $\kappa_p$ vanish. ∎
+What remains is $\sum_p \kappa_p \int\negthinspace \negthinspace \int u_q \cdot \Lambda\Lambda u_p = -\sum_p \kappa_p \int\negthinspace \negthinspace \int (\Lambda u_q) \cdot (\Lambda u_p) = 0$ for $q = 0, 1$. The matrix of these integrals is that of the scalar products of the two functions $\Lambda u_0$ and $\Lambda u_1$. They are linearly independent, because $\Lambda$ is regular, so the matrix is regular and both $\kappa_p$ vanish. ∎
 
 Parameters of this kind are used in [7], section 2.2.2. In the code the terms have the opposite sign, which only changes the sign of the two numbers. They are unknowns of the linear system of every Newton step and are not kept, because they vanish at the solution. The method is not affected by the instability of the orbit, since no error can grow along a flight. Its system of equations is much larger, and orbits with a close pass need so many points along $\theta_0$ that the other two methods are the better choice.
 
 ## 5.10 Directions that leave a torus
 
-A small deviation from the curve $v$ is carried by one map to $\Phi(\theta)\, \delta v(\theta)$ at the point $v(\theta + \rho)$. A field of directions $\delta v(\theta)$ with
+A small deviation from the curve $v$ is carried by one map to $\Phi(\theta)\thinspace \delta v(\theta)$ at the point $v(\theta + \rho)$. A field of directions $\delta v(\theta)$ with
 
 ```math
 \Phi(\theta)\, \delta v(\theta) = \lambda\, \delta v(\theta + \rho)
 \qquad\text{(5.29)}
 ```
 
-for one number $\lambda$ is called an invariant bundle. In the $N$ points this is the eigenvalue problem of the matrix $(Q(-\rho) \otimes I)\, \mathrm{diag}(\Phi_0, \dots, \Phi_{N-1})$ of size $6N$. ([6]; [5], equations 10 and 27.)
+for one number $\lambda$ is called an invariant bundle. In the $N$ points this is the eigenvalue problem of the matrix $(Q(-\rho) \otimes I)\thinspace \mathrm{diag}(\Phi_0, \dots, \Phi_{N-1})$ of size $6N$. ([6]; [5], equations 10 and 27.)
 
-**Theorem 5.5.** *(a) With $\lambda$ also $\lambda e^{-ik\rho}$ is an eigenvalue for every integer $k$, with the field $e^{ik\theta}\delta v(\theta)$. (b) If the bundles of $\lambda_u$ and $\lambda_s$ satisfy $\delta v_s \cdot \Lambda\, \delta v_u \ne 0$ somewhere on the curve, then $\lvert\lambda_u\lambda_s\rvert = 1$.*
+**Theorem 5.5.** *(a) With $`\lambda`$ also $`\lambda e^{-ik\rho}`$ is an eigenvalue for every integer $`k`$, with the field $`e^{ik\theta}\delta v(\theta)`$. (b) If the bundles of $`\lambda_u`$ and $`\lambda_s`$ satisfy $`\delta v_s \cdot \Lambda\thinspace \delta v_u \ne 0`$ somewhere on the curve, then $`\lvert\lambda_u\lambda_s\rvert = 1`$.*
 
-*Proof.* (a) $\Phi(\theta) e^{ik\theta}\delta v(\theta) = \lambda e^{ik\theta}\delta v(\theta + \rho) = \lambda e^{-ik\rho} \left[ e^{ik(\theta + \rho)}\delta v(\theta + \rho) \right]$. (b) Let $g(\theta) = \delta v_s(\theta) \cdot \Lambda\, \delta v_u(\theta)$. By (5.29) and Theorem 2.3, $\lambda_s\lambda_u\, g(\theta + \rho) = g(\theta)$. The largest value of $\lvert g \rvert$ is the same on both sides and not zero. ∎
+*Proof.* (a) $\Phi(\theta) e^{ik\theta}\delta v(\theta) = \lambda e^{ik\theta}\delta v(\theta + \rho) = \lambda e^{-ik\rho} \left[ e^{ik(\theta + \rho)}\delta v(\theta + \rho) \right]$. (b) Let $g(\theta) = \delta v_s(\theta) \cdot \Lambda\thinspace \delta v_u(\theta)$. By (5.29) and Theorem 2.3, $\lambda_s\lambda_u\thinspace g(\theta + \rho) = g(\theta)$. The largest value of $\lvert g \rvert$ is the same on both sides and not zero. ∎
 
 The eigenvalues lie on circles, and all of one circle describe the same direction. `hyperbolic_bundle(circle, stable)` returns the real one. The states
 
