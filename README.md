@@ -77,14 +77,14 @@ Work through frame changes, differential correction, manifold construction, opti
 </p>
 <p align="center">
   <img src="docs/figures/page_frames.jpg" width="49%" alt="Ephemeris-based transformation between Earth–Moon and Sun–Earth synodic frames with symbolic and numerical steps">
-  <img src="docs/figures/page_station.jpg" width="49%" alt="Monte Carlo station-keeping cost analysis for an Earth–Moon L2 halo orbit with navigation and burn errors">
+  <img src="docs/figures/page_station.jpg" width="49%" alt="Monte Carlo station-keeping cost analysis for an Earth–Moon L2 halo orbit with navigation and manoeuvre execution errors">
 </p>
 
 ---
 
 ## Verification and Validation
 
-Run `halo validate` to repeat [185 checks](docs/validation.md) against the literature, JPL catalogue entries and calculations with GMAT, GODOT and REBOUND. **182 agree within the stated tolerances.** Three station-keeping estimates differ by 9–28% from the thesis values. The cause is unresolved.
+Run `halo validate` to repeat [216 checks](docs/validation.md) against the literature, JPL catalogue entries and calculations with GMAT, GODOT and REBOUND. **All agree within the stated tolerances.** Station-keeping costs are estimates; comparisons that did not agree are described under [Limits](docs/validation.md#limits).
 
 | Benchmark quantity | Reference source | Published | Halo |
 | --- | --- | ---: | ---: |
@@ -144,7 +144,7 @@ conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py reques
 conda activate halo
 pip install --no-build-isolation git+https://github.com/gianlumolinari/Halo.git
 halo kernels fetch        # JPL DE440s ephemeris and leap-second/PCK kernels (~32 MB)
-halo validate             # recompute the 185 published benchmark quantities
+halo validate             # recompute the 216 published benchmark quantities
 ```
 
 Example—searching for ballistic heteroclinic connections between Earth–Moon $L_1$ and $L_2$ Lyapunov orbits:

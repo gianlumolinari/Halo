@@ -1483,11 +1483,11 @@ def budget_html(sol):
         L = lunar.get(mode)
         if L and L.get("ok"):
             tl = L.get("timeline", {})
-            notes.append((f"<p>Timeline: perigee burn {tl.get('perigee_date')}, lunar flyby {L['node']['date']}, "
+            notes.append((f"<p>Timeline: manoeuvre at perigee {tl.get('perigee_date')}, lunar flyby {L['node']['date']}, "
                           f"geocentric leg {tl.get('geocentric_days', 0):.1f} d, heliocentric node "
                           f"{sol['launch_date'] if mode == 'departure' else sol['arrival_date']}.</p>" if tl else "")
                          + f"<p>{what}: <b>{L['total_dv']:.3f} km/s</b> with the lunar flyby on {L['node']['date']} "
-                         f"(burn at perigee {L['dv_leo']:.3f} km/s, flyby at {L['node']['altitude']:.0f} km with "
+                         f"(manoeuvre at perigee {L['dv_leo']:.3f} km/s, flyby at {L['node']['altitude']:.0f} km with "
                          f"{L['node']['dv'] * 1000:.0f} m/s), against <b>{L['direct_dv']:.3f} km/s</b> direct: "
                          f"{'saves' if L['saving'] > 0 else 'costs'} {abs(L['saving']) * 1000:.0f} m/s.</p>")
         elif L is not None:

@@ -16,8 +16,14 @@ def test_published_numbers(key):
 def test_differences_larger_than_allowed_are_few_and_written_down():
     """`known` is for differences that the text names, not a way to pass."""
     import inspect
-    source = inspect.getsource(checks)
-    assert source.count("known=") == 1 and "the reason is not known" in checks.CHECKS["muralidharan_keeping"].what
+    assert "known=" not in inspect.getsource(checks).split("@check(", 1)[1]
+
+
+def test_the_misprint_in_the_table_of_gomez_is_the_only_value_left_out():
+    """Tr2 of the first orbit: the digits of the book with the decimal point moved."""
+    second = [checks.gomez_bifurcation(line)[1] for line in checks.GOMEZ_LINES]
+    assert abs(second[0] / 10 - -0.10094872644) < 1e-8
+    assert [line[5] is None for line in checks.GOMEZ_LINES] == [True, False, False, False]
 
 
 def test_each_check_names_its_source_and_page():

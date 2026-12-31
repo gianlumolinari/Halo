@@ -42,6 +42,8 @@ The works Halo's methods and checks come from. Each page of the application list
 - Gómez, G., Koon, W. S., Lo, M. W., Marsden, J. E., Masdemont, J., Ross, S. D. Connecting orbits and invariant manifolds in the spatial restricted three-body problem. *Nonlinearity* 17, 1571–1606, 2004.
 - Parker, J. S., Anderson, R. L. *Low-Energy Lunar Trajectory Design*. JPL Deep Space Communications and Navigation Series, 2013.
 - Gómez, G., Llibre, J., Martínez, R., Simó, C. *Dynamics and Mission Design Near Libration Points*, Vol. I. World Scientific, 2001.
+- Dichmann, D. J., Lebois, R., Carrico, J. P. Dynamics of orbits near 3:1 resonance in the Earth–Moon system. *The Journal of the Astronautical Sciences* 60, 51–86, 2013.
+- Howell, K. C., Breakwell, J. V. Almost rectilinear halo orbits. *Celestial Mechanics* 32, 29–52, 1984.
 - Gómez, G., Marcote, M., Mondelo, J. M. The invariant manifold structure of the spatial Hill's problem. *Dynamical Systems* 20, 115, 2005.
 - Carletta, S., Pontani, M., Teofilatto, P. *Aerospace* 9, 175, 2022, for the restricted four-body problem with elliptic and inclined orbits.
 - Simó, C., Gómez, G., Jorba, À., Masdemont, J. The bicircular model near the triangular libration points of the RTBP. 1995.

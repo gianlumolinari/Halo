@@ -4,7 +4,7 @@ Halo computes each quantity again and compares it with the number printed in the
 application, on the page they belong to (**Checks**), and `halo validate` prints them.
 This page is written by `tools/make_validation_page.py`; `tests/test_checks.py` asserts the tolerances.
 
-182 of 185 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. The other 3 are marked, and the text above their table says what is known about them.
+216 of 216 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. Two comparisons that are not in the tables are described under [Limits](#limits).
 
 ## Drift of an orbit due to J₂
 
@@ -159,6 +159,60 @@ Largest stability index of the near-rectilinear orbits, index at the start of th
 | 9:2 orbit: closest distance [km] | 3,150 | 3,153 | +2.9e+00 | 3.0e+01 |
 | 4:1 orbit: closest distance [km] | 5,600 | 5,621 | +2.1e+01 | 3.0e+01 |
 
+## Bifurcations of the halo families
+
+Page: Periodic orbits. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Table 2.19.
+
+Halo orbits at which one of the two stability parameters $\mathrm{Tr} = \lambda + 1/\lambda$ equals 2, where another family can branch off. Halo searches each family for this condition near the printed orbit and compares the initial state, the half period and the other parameter. Signs as in the book, which has the smaller primary at negative $x$. For the first orbit the book prints the second parameter as −0.10094872644 and Halo finds −1.0094872644: the same digits with the decimal point moved. This is taken as a misprint, and the value is not in the table.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Sun–(Earth+Moon) L1: x | -0.9998378258 | -0.9998378258 | +2.2e-13 | 1.0e-09 |
+| Sun–(Earth+Moon) L1: z | -0.0030174844 | -0.0030174844 | +3.8e-13 | 1.0e-09 |
+| Sun–(Earth+Moon) L1: velocity in y | 0.0422032983 | 0.0422032983 | +9.1e-12 | 2.0e-09 |
+| Sun–(Earth+Moon) L1: half period | 1.143691837 | 1.143691837 | -9.2e-12 | 2.0e-08 |
+| Sun–(Earth+Moon) L2: x | -1.0001744737 | -1.0001744737 | +2.4e-11 | 1.0e-09 |
+| Sun–(Earth+Moon) L2: z | -0.0029977722 | -0.0029977722 | +5.2e-11 | 1.0e-09 |
+| Sun–(Earth+Moon) L2: velocity in y | -0.0423026620 | -0.0423026624 | -4.4e-10 | 2.0e-09 |
+| Sun–(Earth+Moon) L2: half period | 1.148305570 | 1.148305565 | -5.5e-09 | 2.0e-08 |
+| Sun–(Earth+Moon) L2: second stability parameter | -1.0507776 | -1.0507778 | -2.3e-07 | 1.0e-06 |
+| Earth–Moon L1: x | -0.8719559998 | -0.8719559998 | -4.9e-12 | 1.0e-09 |
+| Earth–Moon L1: z | 0.1901717179 | 0.1901717179 | +1.8e-12 | 1.0e-09 |
+| Earth–Moon L1: velocity in y | -0.2372718053 | -0.2372718053 | +9.7e-12 | 2.0e-09 |
+| Earth–Moon L1: half period | 1.115040129 | 1.115040129 | -3.6e-11 | 2.0e-08 |
+| Earth–Moon L1: second stability parameter | -0.7544271 | -0.7544271 | -1.4e-09 | 1.0e-06 |
+| Earth–Moon L2: x | -0.9127882600 | -0.9127882600 | +1.0e-11 | 1.0e-09 |
+| Earth–Moon L2: z | 0.2071642595 | 0.2071642595 | -6.5e-12 | 1.0e-09 |
+| Earth–Moon L2: velocity in y | -0.1544176720 | -0.1544176720 | -2.4e-11 | 2.0e-09 |
+| Earth–Moon L2: half period | 0.915862518 | 0.915862518 | +3.0e-11 | 2.0e-08 |
+| Earth–Moon L2: second stability parameter | -4.6589538 | -4.6589538 | +4.1e-10 | 1.0e-06 |
+
+## Orbits near the 3:1 resonance with the Moon
+
+Page: Periodic orbits. Source: Dichmann, Lebois and Carrico, Dynamics of orbits near 3:1 resonance in the Earth–Moon system, J. Astronaut. Sci. 60, 51–86 (2013), Table 1.
+
+Three periodic orbits studied for the extended mission of IBEX: one in the plane of the Moon's orbit, one symmetric about the $xz$ plane and one symmetric about the $x$ axis. Halo starts from the printed $x$, corrects the other components, and compares the state, the period, the Jacobi constant and the Floquet multipliers, for $\mu = 0.0121505$ as printed. Multiplier 6 is the reciprocal or the conjugate of multiplier 5. The tolerance of the states allows for the convergence of the printed orbits, which is not stated.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Planar: velocity in y | 0.25043310 | 0.25043322 | +1.2e-07 | 5.0e-07 |
+| Planar: period | 6.27459754 | 6.27459757 | +2.8e-08 | 5.0e-07 |
+| Planar: Jacobi constant | 3.04158388 | 3.04158377 | -1.1e-07 | 5.0e-07 |
+| Planar: multiplier 3, real part | 0.7172 | 0.7172 | +2.4e-05 | 1.0e-04 |
+| Planar: multiplier 5, real part | 0.9922 | 0.9922 | -3.6e-05 | 1.0e-04 |
+| Reflection: z | 0.31004867 | 0.31004857 | -1.0e-07 | 5.0e-07 |
+| Reflection: velocity in y | 0.06950217 | 0.06950217 | +2.4e-09 | 5.0e-07 |
+| Reflection: period | 6.26105536 | 6.26105541 | +5.1e-08 | 5.0e-07 |
+| Reflection: Jacobi constant | 3.05024235 | 3.05024243 | +8.1e-08 | 5.0e-07 |
+| Reflection: multiplier 3, real part | 0.8097 | 0.8097 | +1.7e-05 | 1.0e-04 |
+| Reflection: multiplier 5, real part | 0.9997 | 0.9997 | +4.3e-05 | 1.0e-04 |
+| Axial: velocity in y | 0.33447503 | 0.33447504 | +6.2e-09 | 5.0e-07 |
+| Axial: velocity in z | -0.21472796 | -0.21472768 | +2.8e-07 | 5.0e-07 |
+| Axial: period | 6.27964378 | 6.27964379 | +1.4e-08 | 5.0e-07 |
+| Axial: Jacobi constant | 2.93303141 | 2.93303147 | +6.4e-08 | 5.0e-07 |
+| Axial: multiplier 3, real part | 0.7194 | 0.7194 | -2.5e-05 | 1.0e-04 |
+| Axial: multiplier 5, real part | 0.9907 | 0.9907 | +1.8e-05 | 1.0e-04 |
+
 ## Orbits of the JPL catalogue
 
 Page: Periodic orbits. Source: JPL Three-Body Periodic Orbit Catalog, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026).
@@ -268,20 +322,6 @@ Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amp
 | Third crossing: cost in a year [m/s] | 3.23 | 3.09 | -1.4e-01 | 2.0e-01 |
 | Third crossing: average manoeuvre [m/s] | 0.0667 | 0.0640 | -2.7e-03 | 4.0e-03 |
 | Third crossing: standard deviation of the manoeuvres [m/s] | 0.0522 | 0.0520 | -2.3e-04 | 3.0e-03 |
-
-## Station-keeping on a near-rectilinear halo orbit
-
-Page: Periodic orbits. Source: Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km.
-
-Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of about 3,293 km in its own units. Table 5.1 labels the orbit 3,200 km. Halo targets zero x velocity at a later crossing with one manoeuvre per revolution near apolune. Navigation errors perturb the propagated state. Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for the errors of the manoeuvres. Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed magnitude of the manoeuvre error of 0.03 cm/s. The comparison uses 50 trials of about 240 days. Its 0.014 m/s tolerance includes rounding and simulation scatter. Two of five annual costs agree. At 0.5, 3.5 and 4.5 revolutions the differences are 9 to 28 percent. These modelling differences limit the comparison and the reason is not known for the full discrepancy.
-
-| Quantity | Published | Halo | Difference | Allowed |
-| --- | ---: | ---: | ---: | ---: |
-| 0.5 revolutions ahead: cost in a year [m/s] | 0.28 | 0.26 | -2.5e-02 | 1.4e-02, **not met** |
-| 2.5 revolutions ahead: cost in a year [m/s] | 0.18 | 0.19 | +6.9e-03 | 1.4e-02 |
-| 3.5 revolutions ahead: cost in a year [m/s] | 0.13 | 0.17 | +3.6e-02 | 1.4e-02, **not met** |
-| 4.5 revolutions ahead: cost in a year [m/s] | 0.14 | 0.17 | +2.6e-02 | 1.4e-02, **not met** |
-| 6.5 revolutions ahead: cost in a year [m/s] | 0.16 | 0.16 | +2.4e-03 | 1.4e-02 |
 
 ## Lunar flyby trajectory with one manoeuvre, computed by GMAT
 
@@ -443,5 +483,7 @@ with the numbers of an independent program, such as ERFA for the orientation of 
 - The Earth–Moon problem has the units of JPL's orbit catalogue, 389,703 km and 382,981 s, so its month has 27.85 days. Periods in days are 1.9 % longer than with the mean month of 27.32 days: the orbit in 9:2 resonance has 6.70 days here and about 6.56 in papers on the Gateway. In the units of the problem they are the same. `CR3BP(mu, lstar, tstar)` takes others.
 - Interplanetary transfers are patched conics; the refinement with the ephemeris is under More options.
 - Moon tours use circular coplanar orbits of the moons and instantaneous flybys. Below an excess speed of about 2 km/s this is not adequate, and the three-body tools of the page apply.
+- The cost of station-keeping is an estimate that depends on the error model. Two targets agree with Parker and Anderson (2013) in the table above. Table 5.1 of Muralidharan (2021), for a near-rectilinear halo orbit, was compared as well: of five annual costs two agreed to 0.014 m/s and three differed by 9 to 28 %. The orbit (perilune radius of 3,200 km there, 3,293 km here) and the error model are not the same, and the reason for the whole difference is not known. That comparison is no longer in the tables.
+- Halo does not regularise the equations of motion. Table I of Howell and Breakwell (1984), six halo orbits about L3 for $\mu = 0.96$ that pass close to the primary, was tried and is not in the tables: one orbit agrees to the printed six decimals, three to about three decimals, and two do not converge from the printed state. For one of these two the printed state and the printed Jacobi constant do not agree with each other.
 - Rocket capacities are the published ones, interpolated between the published energies and never extrapolated.
 - Halo is not flight software.

@@ -444,7 +444,7 @@ class CR3BPPage(FamilyTools, Page):
         self._rows = [("Jacobi constant", f"{D['C']:.6f}"), ("Period", f"{D['period_days']:.3f} d ({D['period_tu']:.5f} TU)"),
                       *((f"Amplitude {q}", f"{a_:,.0f} km") for q, a_ in zip("xyz", Ak)),
                       ("Stability index ν", f"{D['stability']:.2f}"),
-                      (f"Minimum altitude, {p1_nm}", f"{a1:,.0f} km"), (f"Minimum altitude, {p2_nm}", f"{a2:,.0f} km")]
+                      (f"Min. altitude, {p1_nm}", f"{a1:,.0f} km"), (f"Min. altitude, {p2_nm}", f"{a2:,.0f} km")]
         self.show_results()
         self.mg_btn.setEnabled(D["unstable"])
         self.mg_btn.setToolTip("" if D["unstable"] else "this orbit is not unstable: no hyperbolic manifolds")
@@ -459,7 +459,10 @@ class CR3BPPage(FamilyTools, Page):
     _rows = ()
 
     def result_rows(self):
-        return self.eph.result_rows() if self.tabs.shown() is self.eph else list(self._rows)
+        shown = self.tabs.shown()
+        if shown is self.special_tab:                            # it shows another orbit, with its own values
+            return []
+        return self.eph.result_rows() if shown is self.eph else list(self._rows)
 
     def _draw_forbidden(self, *_):
         """The zero-velocity surface around what the scene shows."""
@@ -548,7 +551,7 @@ class CR3BPPage(FamilyTools, Page):
         names, a = [q.title() for q in r["model"].primaries], r["altitude_km"]
         rows = [("Initial epoch", S.mjd2000_to_date(r["epoch"])[:10]), ("Duration", f"{r['days']:,.1f} d"),
                 ("Maximum distance from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
-                (f"Minimum altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Minimum altitude, {names[1]}", f"{a[1]:,.0f} km"),
+                (f"Min. altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Min. altitude, {names[1]}", f"{a[1]:,.0f} km"),
                 ("Largest position defect", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
         self.tabs.setCurrentWidget(self.eph)
         self.eph.show_result(r, (f"Converged in {r['iterations']} iterations ({r['method']}); ballistic trajectory. " if r["ok"] else

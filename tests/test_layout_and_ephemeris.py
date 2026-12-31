@@ -182,3 +182,20 @@ def test_controls_that_do_not_fit_go_behind_view():
     assert not bar.b_more.isHidden() and b.parent() is bar.more
     bar.place(0, 0, 900, 400)
     assert [bar.layout().itemAt(i).widget() for i in range(4)] == order and bar.b_more.isHidden()
+
+
+def test_a_tab_with_its_own_values_has_no_results_card(window):
+    """The card shows the result of the page; it would cover a tab that is about another orbit or tour."""
+    from PySide6 import QtWidgets
+    orbits, tours = window.page["CR3BPPage"], window.page["MoonToursPage"]
+    window.show_page(tours)
+    tours.kpis.set_metrics([("Flybys", "3")])
+    for p, tab in ((orbits, orbits.special_tab), (tours, tours.encounters)):
+        window.show_page(p)
+        p.tabs.setCurrentWidget(tab)
+        p.stage.arrange()
+        QtWidgets.QApplication.processEvents()
+        assert p.stage.facts.isHidden() and p.result_rows() == []
+        p.tabs.setCurrentIndex(0)
+        p.stage.arrange()
+        assert not p.stage.facts.isHidden()

@@ -63,7 +63,7 @@ class OrbitTransferPage(Page):
         self.tabs.addTab(self.cost, "Δv and time of flight")
         both = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
         self.turning = plot2d("Rotating frame", "x [km]", "y [km]", equal=True)
-        self.still = plot2d("Axes that do not turn", "x [km]", "y [km]", equal=True)
+        self.still = plot2d("Inertial frame", "x [km]", "y [km]", equal=True)
         both.addWidget(self.turning)
         both.addWidget(self.still)
         both.setSizes([500, 500])
@@ -298,7 +298,7 @@ class OrbitTransferPage(Page):
         q.plot([0.0], [0.0], pen=None, symbol="o", symbolSize=13, symbolBrush=(90, 150, 235), symbolPen=None, name=names["home"])
         for b in t.burns:
             p.plot([(b["x"][0] - x0) * L], [b["x"][1] * L], pen=None, symbol="star", symbolSize=13, symbolBrush=(255, 90, 90), symbolPen=(60, 60, 60),
-                   name="burn" if b is t.burns[0] else None)
+                   name="manoeuvre" if b is t.burns[0] else None)
             q.plot(*turned(b["x"][None], np.array([b["day"]])), pen=None, symbol="star", symbolSize=13, symbolBrush=(255, 90, 90), symbolPen=(60, 60, 60))
 
     def _draw_scene(self, t):

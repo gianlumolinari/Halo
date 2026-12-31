@@ -60,7 +60,7 @@ class OwnTrajectoryPage(Page):
             self.view.addItem(f.name, key)
         self.also.addItem("none", "")
         self.b_save = _button("Save in this frame…")
-        self.b_save.setToolTip("All states as a table (.csv) or, in axes that do not turn, as a CCSDS OEM")
+        self.b_save.setToolTip("All states as a table (.csv) or, in an inertial frame, as a CCSDS OEM")
         self.b_save.clicked.connect(lambda: self.save())
         self.form.addWidget(_group("Show", [("Frame", self.view), ("Comparison", self.also), self.b_save]))
         self.target = QtWidgets.QComboBox()

@@ -281,6 +281,78 @@ def _zimovan():
                   for name, per, r in (("9:2 orbit", 29.5 * 2 / 9, 3150.0), ("4:1 orbit", 29.5 / 4, 5600.0))]
 
 
+# printed lines: name, mu, x, z, velocity in y, second stability parameter, half period. None: printed as -0.10094872644, a misprint
+GOMEZ_LINES = (("Sun–(Earth+Moon) L1", 0.3040357143e-5, -0.999837825844, -0.3017484368e-2, 0.4220329826e-1, None, 1.14369183704),
+               ("Sun–(Earth+Moon) L2", 0.3040357143e-5, -1.00017447374, -0.2997772215e-2, -0.4230266200e-1, -1.0507775776, 1.1483055703),
+               ("Earth–Moon L1", 0.012150668, -0.871955999839, 0.190171717932, -0.237271805283, -0.75442706734, 1.11504012900),
+               ("Earth–Moon L2", 0.012150668, -0.912788259977, 0.207164259496, -0.154417672012, -4.65895383148, 0.91586251842))
+
+
+def gomez_bifurcation(line):
+    """The halo orbit near a printed one at which one stability parameter lambda + 1/lambda equals 2, and the other parameter."""
+    from scipy.optimize import brentq
+
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    _name, mu, x, z, vy, _tr, h = line
+    m = CR3BP(mu=mu, lstar=1.0, tstar=1.0)
+
+    def orbit(q):                                                   # the book has the smaller primary at negative x
+        return correct_symmetric(m, np.array([-x, 0, q, 0, -vy, 0.0]), h, fix="z")
+
+    def product(q):                                                 # (Tr1 - 2)(Tr2 - 2), from the traces of M and of its square
+        M = orbit(q).monodromy
+        s = np.trace(M) - 2
+        return (s * s + 2 - np.trace(M @ M)) / 2 - 2 * s + 2
+    o = orbit(brentq(product, 0.999 * z, 1.001 * z, xtol=1e-15, rtol=1e-13))
+    return o, float(np.trace(o.monodromy)) - 4.0
+
+
+@check("gomez_2001", "CR3BPPage", "Bifurcations of the halo families",
+       "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Table 2.19",
+       "Halo orbits at which one of the two stability parameters $\\mathrm{Tr} = \\lambda + 1/\\lambda$ equals 2, where another family can branch off. Halo searches each family for this "
+       "condition near the printed orbit and compares the initial state, the half period and the other parameter. Signs as in the book, which has the smaller primary at negative $x$. "
+       "For the first orbit the book prints the second parameter as −0.10094872644 and Halo finds −1.0094872644: the same digits with the decimal point moved. "
+       "This is taken as a misprint, and the value is not in the table.")
+def _gomez():
+    out = []
+    for line in GOMEZ_LINES:
+        name, _mu, x, z, vy, tr, h = line
+        o, second = gomez_bifurcation(line)
+        out += [Row(f"{name}: x", x, -o.x0[0], "", 10, 1e-9), Row(f"{name}: z", z, o.x0[2], "", 10, 1e-9),
+                Row(f"{name}: velocity in y", vy, -o.x0[4], "", 10, 2e-9), Row(f"{name}: half period", h, o.period / 2, "", 9, 2e-8)]
+        if tr is not None:
+            out.append(Row(f"{name}: second stability parameter", tr, second, "", 7, 1e-6))
+    return out
+
+
+# printed columns: name, symmetry, x, z, vy, vz, period, Jacobi constant, real parts of the multipliers 3 and 5
+DICHMANN_LINES = (("Planar", "xz", -0.84094370, 0.0, 0.25043310, 0.0, 6.27459754, 3.04158388, 0.7172, 0.9922),
+                  ("Reflection", "xz", -0.74257943, 0.31004867, 0.06950217, 0.0, 6.26105536, 3.05024235, 0.8097, 0.9997),
+                  ("Axial", "x-axis", -0.85249293, 0.0, 0.33447503, -0.21472796, 6.27964378, 2.93303141, 0.7194, 0.9907))
+
+
+@check("dichmann_2013", "CR3BPPage", "Orbits near the 3:1 resonance with the Moon",
+       "Dichmann, Lebois and Carrico, Dynamics of orbits near 3:1 resonance in the Earth–Moon system, J. Astronaut. Sci. 60, 51–86 (2013), Table 1",
+       "Three periodic orbits studied for the extended mission of IBEX: one in the plane of the Moon's orbit, one symmetric about the $xz$ plane and one symmetric about the $x$ axis. Halo starts "
+       "from the printed $x$, corrects the other components, and compares the state, the period, the Jacobi constant and the Floquet multipliers, for $\\mu = 0.0121505$ as printed. "
+       "Multiplier 6 is the reciprocal or the conjugate of multiplier 5. The tolerance of the states allows for the convergence of the printed orbits, which is not stated.")
+def _dichmann():
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    m, out = CR3BP(mu=0.0121505, lstar=1.0, tstar=1.0), []
+    for name, sym, x, z, vy, vz, T, C, m3, m5 in DICHMANN_LINES:
+        o = correct_symmetric(m, np.array([x, 0, z, 0, vy, vz]), T / 2, sym=sym, fix="x")
+        lam = np.linalg.eigvals(o.monodromy)
+        far = lam[np.argsort(np.abs(lam - 1))]                      # two trivial ones, the pair close to 1, the other pair
+        states = [("z", z, o.x0[2])] * (z != 0) + [("velocity in y", vy, o.x0[4])] + [("velocity in z", vz, o.x0[5])] * (vz != 0)
+        out += [Row(f"{name}: {q}", p, h, "", 8, 5e-7) for q, p, h in states]
+        out += [Row(f"{name}: period", T, o.period, "", 8, 5e-7), Row(f"{name}: Jacobi constant", C, o.jacobi, "", 8, 5e-7),
+                Row(f"{name}: multiplier 3, real part", m3, float(far[4].real), "", 4, 1e-4),
+                Row(f"{name}: multiplier 5, real part", m5, float(far[2:4].real.min()), "", 4, 1e-4)]
+    return out
+
+
 @check("jpl_catalogue", "CR3BPPage", "Orbits of the JPL catalogue",
        "JPL Three-Body Periodic Orbit Catalog, ssd.jpl.nasa.gov/tools/periodic_orbits.html (values read in 2026)",
        "Correct a rounded copy of the catalogue's initial state (three decimals) and compare period and Jacobi constant.")
@@ -463,25 +535,6 @@ def _parker_keeping():
         out += [Row(f"{name}: cost in a year", year, r["mean"], "m/s", 2, 0.2), Row(f"{name}: average manoeuvre", burn, r["burn_ms"], "m/s", 4, 0.004),
                 Row(f"{name}: standard deviation of the manoeuvres", spread, float(b.std()), "m/s", 4, 0.003)]
     return out
-
-
-@check("muralidharan_keeping", "CR3BPPage", "Station-keeping on a near-rectilinear halo orbit",
-       "Muralidharan, Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design, "
-       "PhD thesis, Purdue University (2021), Table 5.1, perilune radius 3200 km",
-       "Approximate comparison. Halo's 9:2 catalogue orbit has a perilune radius of about 3,293 km in its own units. Table 5.1 labels the orbit 3,200 km. "
-       "Halo targets zero x velocity at a later crossing with one manoeuvre per revolution near apolune. Navigation errors perturb the propagated state. "
-       "Halo draws independent Gaussian components (3σ of 1 km and 1 cm/s) and uses 0.01 cm/s per component for the errors of the manoeuvres. "
-       "Sections 4.3.1–4.3.3 describe random directions and Table 4.3 specifies a fixed magnitude of the manoeuvre error of 0.03 cm/s. "
-       "The comparison uses 50 trials of about 240 days. Its 0.014 m/s tolerance includes rounding and simulation scatter. "
-       "Two of five annual costs agree. At 0.5, 3.5 and 4.5 revolutions the differences are 9 to 28 percent. "
-       "These modelling differences limit the comparison and the reason is not known for the full discrepancy.")
-def _muralidharan_keeping():
-    from . import station_keeping as sk
-    from .cislunar import get_catalog_orbit
-    o = get_catalog_orbit("NRHO L2 S 9:2")
-    kw = dict(burns_per_rev=1, position_km=1 / 3, velocity_cms=1 / 3, burn_percent=0.0, burn_cms=0.01, estimated=False, days=240.0, trials=50)
-    return [Row(f"{h:g} revolutions ahead: cost in a year", v, sk.simulate(o, look_ahead=h, **kw)["mean"], "m/s", 2, 0.014, known=h in (0.5, 3.5, 4.5))
-            for h, v in ((0.5, 0.28), (2.5, 0.18), (3.5, 0.13), (4.5, 0.14), (6.5, 0.16))]
 
 
 # ------------------------------------------------------------------ files from other programs

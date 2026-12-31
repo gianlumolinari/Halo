@@ -116,6 +116,9 @@ class MoonToursPage(Page):
         self.tabs.addTab(self.encounters, "Mission flybys")
         self.tabs.currentChanged.connect(self._switch_view)
 
+    def result_rows(self):
+        return [] if self.tabs.shown() is self.encounters else None     # that tab shows a flown or planned tour, with its own values
+
     def _switch_view(self, *_):
         if not hasattr(self, "encounters"):
             return
@@ -282,7 +285,7 @@ class MoonToursPage(Page):
                     continue
                 if not np.isfinite(c["dv"]):
                     continue
-                rows.append([str(len(rows) + 1), f"arrival periapsis {rp / R:.2f} R: burn {c['dv'] * 1e3:.0f} m/s "
+                rows.append([str(len(rows) + 1), f"arrival periapsis {rp / R:.2f} R: manoeuvre {c['dv'] * 1e3:.0f} m/s "
                              f"({c['dv_no_flyby'] * 1e3:.0f} without the flyby)", f"{self.p_target.value():.2f}",
                              f"{c['rp'] / R:.2f}", "—", "0.0", f"{np.degrees(c['turn']):.2f}",
                              f"{c['flyby_altitude']:.0f}" if np.isfinite(c["flyby_altitude"]) else "—", "—"])
@@ -317,7 +320,7 @@ class MoonToursPage(Page):
             res = tours3b.low_energy_endgame(moon, V, steps, altitude=alt)
             for i, l in enumerate(res["classical"]["legs"], 1):
                 o = l["orbit2"]
-                rows.append([str(i), f"{l['n']}:{l['m']}  burn {l['dv'] * 1e3:.0f} m/s  v∞ → {l['vinf_out']:.3f}",
+                rows.append([str(i), f"{l['n']}:{l['m']}  manoeuvre {l['dv'] * 1e3:.0f} m/s  v∞ → {l['vinf_out']:.3f}",
                              f"{o['period'] / DAY:.2f}", f"{o['rp'] / R:.2f}", f"{o['ra'] / R:.2f}", "0.0",
                              f"{np.degrees(l['turn']):.2f}" if "turn" in l else "—",
                              f"{l['flyby_altitude']:.0f}" if "flyby_altitude" in l else "—",
@@ -597,7 +600,7 @@ class MoonToursPage(Page):
                 b1 = patched["burn1_xy"] / R
                 p.plot([b1[0]], [b1[1]], pen=None, symbol="star", symbolSize=15,
                        symbolBrush=(255, 235, 100), symbolPen=(35, 25, 10),
-                       name=f"Burn Δv₁ ({patched['dv1_kms'] * 1e3:.0f} m/s)")
+                       name=f"Manoeuvre Δv₁ ({patched['dv1_kms'] * 1e3:.0f} m/s)")
                 txt1 = pg.TextItem(f"Δv₁ = {patched['dv1_kms'] * 1e3:.0f} m/s", color=pg.getConfigOption("foreground"), anchor=(0.0, 1.1))
                 txt1.setPos(float(b1[0]), float(b1[1]))
                 p.addItem(txt1)
@@ -605,7 +608,7 @@ class MoonToursPage(Page):
                     b2 = patched["burn2_xy"] / R
                     p.plot([b2[0]], [b2[1]], pen=None, symbol="star", symbolSize=15,
                            symbolBrush=(255, 155, 70), symbolPen=(35, 20, 10),
-                           name=f"Burn Δv₂ ({patched['dv2_kms'] * 1e3:.0f} m/s)")
+                           name=f"Manoeuvre Δv₂ ({patched['dv2_kms'] * 1e3:.0f} m/s)")
                     txt2 = pg.TextItem(f"Δv₂ = {patched['dv2_kms'] * 1e3:.0f} m/s", color=pg.getConfigOption("foreground"), anchor=(0.0, 1.1))
                     txt2.setPos(float(b2[0]), float(b2[1]))
                     p.addItem(txt2)

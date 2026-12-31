@@ -34,7 +34,7 @@ class StationKeepingTab(QtWidgets.QWidget):
         self.b_go.clicked.connect(self.compute)
         bar = QtWidgets.QWidget()
         flow = FlowLayout(bar, margin=4, hspacing=8, vspacing=4)
-        for label, w in (("Manoeuvres per revolution", self.burns), ("Aim ahead", self.ahead), ("Position error", self.pos), ("Velocity error", self.vel), ("Burn error", self.exe)):
+        for label, w in (("Manoeuvres per revolution", self.burns), ("Aim ahead", self.ahead), ("Position error", self.pos), ("Velocity error", self.vel), ("Manoeuvre error", self.exe)):
             flow.addWidget(_pair(label, w))
         flow.addWidget(self.b_go)
         bar.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Maximum)
@@ -92,7 +92,7 @@ class StationKeepingTab(QtWidgets.QWidget):
         self._r = r
         good = r["kept"] > 0
         self.kpi.set_metrics([("Mean", f"{r['mean']:.2f} m/s per year" if good else "–"), ("95 % need less than", f"{r['p95']:.2f} m/s per year" if good else "–"),
-                            ("Average burn", f"{100 * r['burn_ms']:.2f} cm/s" if good else "–"), ("Manoeuvres per year", f"{len(r['times_days']) / r['years']:.0f}"),
+                            ("Average manoeuvre", f"{100 * r['burn_ms']:.2f} cm/s" if good else "–"), ("Manoeuvres per year", f"{len(r['times_days']) / r['years']:.0f}"),
                             ("Trials that stayed", f"{r['kept']} of {r['trials']}")])
         self.draw()
 

@@ -172,7 +172,7 @@ class OrbitPage(Page):
             a = r["altitude_km"]
             rows += [("Initial epoch", S.mjd2000_to_date(r["epoch"])[:10]), ("Duration", f"{r['days']:,.1f} d"),
                      ("Maximum distance from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
-                     (f"Minimum altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Minimum altitude, {names[1]}", f"{a[1]:,.0f} km"),
+                     (f"Min. altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Min. altitude, {names[1]}", f"{a[1]:,.0f} km"),
                      ("Largest position defect", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
             text += "The result holds for these periods only and does not imply stability over longer times."
         else:
