@@ -333,7 +333,7 @@ def test_page(window, tmp_path, monkeypatch):
     assert p.result["follows"] == "nbody" and len(p.result["burns_ms"]) == 1
     p.scale.setCurrentIndex(p.scale.findData("TAI"))
     p.frame.setCurrentIndex(p.frame.findData("SE"))
-    assert p.result["follows"] is None and "No model explains" in p.hint
+    assert p.result["follows"] is None and "No model reproduces" in p.hint
     # units of the frame need a synodic frame: the setting is taken back and the trajectory stays
     before = p.own
     assert not p.frame.model().item(p.frame.findData("J2000/EARTH")).isEnabled()

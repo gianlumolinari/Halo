@@ -1,4 +1,4 @@
-"""The real motion of the two bodies of a three-body system, for orbits carried from the CR3BP into an ephemeris model.
+"""The motion of the primaries of a three-body system from ephemerides, for the transition of orbits from the CR3BP to an ephemeris model.
 
 System            centre    other bodies                      ephemeris
 Sun-planet        Sun       the planet and its strong neighbours   DE440 (barycentres of the planetary systems)

@@ -26,8 +26,8 @@ SWEEP_MODES = [
 
 class ModelFidelityPage(Page):
     title = "Model fidelity"
-    summary = ("The same orbit in models of increasing detail, from two bodies to the DE440 ephemeris: how far apart the "
-               "trajectories get, and when.")
+    summary = ("One orbit in models of increasing fidelity, from the two-body problem to the DE440 ephemeris model, and the distance "
+               "between the solutions as a function of time.")
     MORE_INPUTS = ("Comparison", "Model parameters", "Sweep of one parameter")
 
     def __init__(self, win):
@@ -47,7 +47,7 @@ class ModelFidelityPage(Page):
         self.epoch_ed = _date_edit("2028-10-01")
         self.dur_sp = _spin(19.7, 0.2, 1500.0, 1.0, 2, "d")
         self.form.addWidget(_group("Orbit", [
-            ("Start from", self.arch_cb), self.arch_hint, ("Epoch", self.epoch_ed), ("Duration", self.dur_sp)]))
+            ("Initial orbit", self.arch_cb), self.arch_hint, ("Epoch", self.epoch_ed), ("Duration", self.dur_sp)]))
 
         # ---- the models
         mod_w = QtWidgets.QWidget()
@@ -70,8 +70,8 @@ class ModelFidelityPage(Page):
         self.mode_cb = QtWidgets.QComboBox()
         self.mode_cb.addItem("Same initial state in every model", "open_loop")
         self.mode_cb.addItem("Corrected in each model", "transition")
-        self.mode_cb.setToolTip("The second choice corrects the path in each model by multiple shooting, until position and "
-                                "velocity join at every patch point")
+        self.mode_cb.setToolTip("The second choice corrects the trajectory in each model by multiple shooting until position and "
+                                "velocity are continuous at every patch point")
         self.ref_cb = QtWidgets.QComboBox()
         self.ref_cb.addItem("CR3BP", "cr3bp")
         self.ref_cb.addItem("DE440", "de440")
@@ -90,7 +90,7 @@ class ModelFidelityPage(Page):
         self.nu0_sp = _spin(0.0, 0.0, 360.0, 15.0, 1, "deg")
         self.ths0_sp = _spin(0.0, 0.0, 360.0, 15.0, 1, "deg")
         self.eps_sp = _spin(1.0, 0.0, 1.5, 0.1, 2)
-        self.eps_sp.setToolTip("1: the real mass of the fourth body; 0: no fourth body")
+        self.eps_sp.setToolTip("Factor of the mass of the fourth body. 1: its actual mass; 0: no fourth body")
         self.srp_sp = _spin(0.020, 0.0, 2.0, 0.005, 3, "m²/kg")
         self.form.addWidget(_group("Model parameters", [
             self.sync_chk, ("Eccentricity (ER3BP)", self.ecc_sp), ("True anomaly at the start (ER3BP)", self.nu0_sp),
@@ -150,13 +150,13 @@ class ModelFidelityPage(Page):
         sv.setContentsMargins(4, 4, 4, 4)
         self.sw_drift = plot2d("Distance from the CR3BP trajectory", "parameter", "distance [km]")
         self.sw_drift.addLegend(offset=(-12, 12))
-        self.sw_alt = plot2d("Lowest altitude over the smaller body", "parameter", "altitude [km]")
+        self.sw_alt = plot2d("Minimum altitude above the smaller primary", "parameter", "altitude [km]")
         sv.addWidget(self.sw_drift, 1)
         sv.addWidget(self.sw_alt, 1)
         self.tabs.addTab(sw_w, "Sweep")
 
         self.table = Table(["Model", "Furthest apart [km]", "Apart at the end [km]", "1,000 km apart after [d]",
-                            "Velocity difference, largest [m/s]", "Change of C, largest", "Lowest altitude, smaller body [km]"])
+                            "Velocity difference, largest [m/s]", "Change of C, largest", "Minimum altitude, smaller primary [km]"])
         self.add_bottom("Distances from the reference trajectory", self.table, 185)
 
         self._sync_toggled(self.sync_chk.isChecked())
@@ -351,7 +351,7 @@ class ModelFidelityPage(Page):
                 driver = f"The eccentricity of the {p2_name}'s orbit and the {body4}'s gravity matter about equally here."
         self.summary_box.setHtml(
             f"<b>{p1_name}–{p2_name}</b>, {r['duration_days']:.1f} days from {r['epoch_utc'][:10]}.<br>"
-            f"Eccentricity {ang['e_used']:.5f}, true anomaly at the start {ang['nu0_deg']:.1f}°, {body4} angle at the start "
+            f"Eccentricity {ang['e_used']:.5f}, initial true anomaly {ang['nu0_deg']:.1f}°, {body4} angle at the start "
             f"{ang['theta_s0_deg']:.1f}° ({'from DE440' if ang['from_spice'] else 'typed'}).<br>{driver}"
         )
         self.note(f"{n_ok} models compared")
@@ -396,6 +396,6 @@ class ModelFidelityPage(Page):
             f"<b>{r['title']}</b><br>"
             f"Closest to the CR3BP: {r['max_drift_km'][best_i]:,.0f} km, at {vals[best_i]:.4g}.<br>"
             f"Furthest from it: {r['max_drift_km'][worst_i]:,.0f} km, at {vals[worst_i]:.4g}.<br>"
-            f"Lowest altitude over the smaller body: {np.nanmin(r['min_alt2_km']):,.0f} km."
+            f"Minimum altitude above the smaller primary: {np.nanmin(r['min_alt2_km']):,.0f} km."
         )
         self.tabs.setCurrentIndex(3)

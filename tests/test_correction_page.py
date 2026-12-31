@@ -79,7 +79,7 @@ def test_a_hopeless_guess_is_reported(page):
     assert not page._dc["converged"] and page.orbit() is None and not page.b_open.isEnabled()
     assert "does not converge" in page.info.text()
     page.newton["slider"].setValue(page.newton["slider"].maximum())
-    assert "No way on" in page.newton["text"].source()
+    assert "No convergence" in page.newton["text"].source()
     mu = page._dc["model"].mu
     page.z0.setValue(0.0)
     for x, words in ((1.0 - mu, "inside Moon"), (-mu, "inside Earth"), (1.0 - mu + 0.0047, "centre of a body")):
@@ -114,7 +114,7 @@ def test_text_shows_the_numbers_of_the_iteration(page):
         assert f"Iteration {k} of" in text and all(sci(v) in text for v in it["F"])
         if it["step"] is not None:
             assert all(sci(v) in text for v in np.ravel(it["DF"])) and all(sci(v) in text for v in it["step"])
-    assert "Done" in text
+    assert "Converged solution" in text
 
 
 @pytest.mark.parametrize("family", FAMILIES)

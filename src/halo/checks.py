@@ -449,7 +449,7 @@ def _howell_isee3():
 @check("parker_keeping", "CR3BPPage", "Station-keeping on a halo orbit near the Moon",
        "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5",
        "Cost of staying on a southern L2 halo orbit that reaches 10,000 km from the plane, with a burn at each crossing of $y=0$ that makes $\\dot{x}$ zero at the second or "
-       "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book flies in a model with the real positions of the Sun, the Earth and the Moon, "
+       "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the burn. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, "
        "Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: "
        "there the cost comes from the eccentric orbit of the Moon, which Halo's model does not have. Tab Station-keeping.")
 def _parker_keeping():

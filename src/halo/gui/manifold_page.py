@@ -15,8 +15,8 @@ from .views import Scene3D, pen, plot2d
 
 KINDS = ("Lyapunov", "halo (north)", "halo (south)")
 ORBITS = tuple(f"{L} {k}" for L in ("L1", "L2") for k in KINDS)
-WAYS = {"L1": (("Towards the smaller body", "secondary"), ("Towards the larger body", "primary")),
-        "L2": (("Towards the smaller body", "secondary"), ("Away from both", "outside"))}
+WAYS = {"L1": (("Towards the smaller primary", "secondary"), ("Towards the larger primary", "primary")),
+        "L2": (("Towards the smaller primary", "secondary"), ("Away from both", "outside"))}
 RED, BLUE, GOLD, SLATE, VIOLET, MARK = (255, 110, 100), (78, 170, 255), (245, 185, 60), (148, 163, 184), (200, 120, 235), (74, 222, 128)
 FRAMES = 30                                                    # pictures of the growing tube
 
@@ -289,7 +289,7 @@ class ManifoldStepsPage(Page):
             p.setAspectLocked(True)
             X = o.states(400).x
             p.plot(X[:, 0], X[:, 1], pen=pen(VIOLET, 2.2), name="Orbit")
-            p.plot([o.x0[0]], [o.x0[1]], pen=None, symbol="o", symbolSize=10, symbolBrush=MARK, name="Start")
+            p.plot([o.x0[0]], [o.x0[1]], pen=None, symbol="o", symbolSize=10, symbolBrush=MARK, name="Initial state")
         elif k in (1, 2):
             names("Where a deviation of 1 km goes", "time [days]", "log₁₀ of its size [km]")
             t = b["growth_days"]

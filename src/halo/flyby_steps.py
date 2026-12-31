@@ -7,8 +7,9 @@
 Patched conics: near the planet only its gravity acts (a hyperbola), far from
 it only that of the Sun. The flyby itself takes no time and no distance on the
 scale of the orbit about the Sun. Vectors are in ecliptic J2000 axes, in km and
-km/s. The B-plane follows W. Kizner, Planetary and Space Science 7 (1961)
-125-131, with the ecliptic pole as the reference direction:
+km/s. The B-plane contains the centre of the planet and is perpendicular to the
+incoming asymptote (Walter, Astronautics, section 9.5.3). The axes in this plane
+depend on a reference direction, here the pole of the ecliptic, k:
 
     S = v_inf,in / v_inf,    T = S x k / |S x k|,    R = S x T.
 
@@ -103,7 +104,7 @@ def path(vinf_in, rp, theta, mu, r_max, n=401):
     e, s = q["e"], 1.0 / q["e"]
     c = np.sqrt(1.0 - s * s)
     Bh = np.cos(theta) * T + np.sin(theta) * R
-    x, y = s * S + c * Bh, c * S - s * Bh                 # to the closest point, and the direction of motion there
+    x, y = s * S + c * Bh, c * S - s * Bh                 # to the periapsis, and the direction of motion there
     k = mu / vinf**2
     H = np.arccosh((r_max / k + 1.0) / e)
     H = np.linspace(-H, H, n)

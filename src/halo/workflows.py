@@ -1162,7 +1162,7 @@ def _distance_from(curve, points):
 
 
 def _ephemeris_path(m, res, system, base, samples=24):
-    """The corrected arcs as one path: in the turning frame, and about the larger body with its companion, with their gaps."""
+    """The corrected arcs as one trajectory: in the rotating frame and relative to the larger primary, with the position defects between the arcs."""
     from . import ephemeris_system as E
     from .propagate import propagate
     eph = res.info["eph"]
@@ -1173,7 +1173,7 @@ def _ephemeris_path(m, res, system, base, samples=24):
     X, t = np.vstack([s.x for s in sols]), np.concatenate([s.t for s in sols])
     syn, et = E.rotating(eph, X, t, p1, p2, m.mu), eph.et(t)
     dev = _distance_from(base[:, :3], syn) * m.lstar
-    # heights in km, with the distance of the two bodies at that time
+    # altitudes in km, with the instantaneous distance of the primaries
     at = {p: (np.zeros((len(t), 3)) if p == eph.center else spice.state(p, et, eph.center, eph.frame)[:, :3]) for p in (p1, p2)}
     r = eph.to_dim(X)[:, :3]
     alt = [float(np.linalg.norm(r - at[p], axis=1).min() - C.RADIUS.get(p, 0.0)) for p in (p1, p2)]

@@ -49,6 +49,7 @@ class FactsCard(QtWidgets.QFrame):
                     lab.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
                     lab.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
                 self.grid.addWidget(lab, i, j)
+                lab.show()                                     # the layout counts only visible labels, and the card is measured at once
 
 
 class Stage(QtWidgets.QWidget):

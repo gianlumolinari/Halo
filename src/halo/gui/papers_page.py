@@ -126,7 +126,7 @@ class PapersPage(Page):
             it.setSizeHint(QtCore.QSize(0, 34))
             self.list.addItem(it)
         self.list.currentRowChanged.connect(self._changed)
-        self.b_run = _button("Compute it again", primary=True)
+        self.b_run = _button("Recompute", primary=True)
         self.b_run.clicked.connect(self.compute)
         self.b_open = _button("Open")
         self.b_open.clicked.connect(self.open_page)
@@ -191,7 +191,7 @@ class PapersPage(Page):
         self._show_text()
         from .registry import page_classes
         title = next(c.title for _g, cs in page_classes() for c in cs if c.__name__ == p.page)
-        self.b_open.setText(_esc_amp(f"Open it in {title}"))
+        self.b_open.setText(_esc_amp(f"Open in {title}"))
         self.b_open.setToolTip(p.page_note)
         if self.result:
             self._draw()

@@ -284,7 +284,8 @@ def jacobian(state, src: str, dst: str, mu: float = 398600.435507, rel_step: flo
     return J
 
 
-# ------------------------------------ First-order J2 Brouwer-Lyddane (Schaub & Junkins, App. G of the 2002 edition)
+# ------------------------------------ First-order J2 Brouwer-Lyddane (Schaub & Junkins, App. G of the 2002 edition,
+#                                      with one term of Brouwer 1959, p. 395, that is absent from their Eq. G.306)
 def _brouwer_map(a, e, inc, raan, argp, M, j2: float, r_eq: float, *, sign: float) -> np.ndarray:
     """First-order Brouwer-Lyddane mapping (sign = +1: mean->osc; -1: osc->mean)."""
     from .orbit import mean_to_true
@@ -316,6 +317,10 @@ def _brouwer_map(a, e, inc, raan, argp, M, j2: float, r_eq: float, *, sign: floa
     )
     di = -e * de1 / (eta**2 * np.tan(inc)) if abs(np.tan(inc)) > 1e-8 else 0.0
     di += 0.5 * g2p * ci * si * (3.0 * c2g2f + 3.0 * e * c2gf + e * c2g3f)
+    # The short-period terms of l and g on p. 395 of Brouwer (1959) contain this bracket with the factors -eta^3/(4e) and
+    # +eta^2/(4e); their sum is eta^2 e/(4(1 + eta)) times the bracket and belongs to l + g + h.
+    bracket = 2.0 * (3.0 * c2 - 1.0) * ((ar * eta)**2 + ar + 1.0) * sf \
+        + 3.0 * (1.0 - c2) * ((-(ar * eta)**2 - ar + 1.0) * s2gf + ((ar * eta)**2 + ar + 1.0 / 3.0) * s2g3f)
     lmh = M + argp + raan + g2p / 8.0 * eta**3 * (1.0 - 11.0 * c2 - 40.0 * c2**2 / denom) * np.sin(2.0 * argp) \
         - g2p / 16.0 * (2.0 + e**2 - 11.0 * (2.0 + 3.0 * e**2) * c2
                         - 40.0 * (2.0 + 5.0 * e**2) * c2**2 / denom
@@ -323,13 +328,11 @@ def _brouwer_map(a, e, inc, raan, argp, M, j2: float, r_eq: float, *, sign: floa
         + g2p / 4.0 * (-6.0 * (1.0 - 5.0 * c2) * (f - M + e * sf)
                        + (3.0 - 5.0 * c2) * (3.0 * s2g2f + 3.0 * e * s2gf + e * s2g3f)) \
         - g2p / 8.0 * e**2 * ci * (11.0 + 80.0 * c2 / denom + 200.0 * c2**2 / denom**2) * np.sin(2.0 * argp) \
-        - g2p / 2.0 * ci * (6.0 * (f - M + e * sf) - 3.0 * s2g2f - 3.0 * e * s2gf - e * s2g3f)
+        - g2p / 2.0 * ci * (6.0 * (f - M + e * sf) - 3.0 * s2g2f - 3.0 * e * s2gf - e * s2g3f) \
+        + g2p / 4.0 * eta**2 * e / (1.0 + eta) * bracket
 
     edl = g2p / 8.0 * e * eta**3 * (1.0 - 11.0 * c2 - 40.0 * c2**2 / denom) * np.sin(2.0 * argp) \
-        - g2p / 4.0 * eta**3 * (
-            2.0 * (3.0 * c2 - 1.0) * ((ar * eta)**2 + ar + 1.0) * sf
-            + 3.0 * (1.0 - c2) * ((-(ar * eta)**2 - ar + 1.0) * s2gf + ((ar * eta)**2 + ar + 1.0 / 3.0) * s2g3f)
-        )
+        - g2p / 4.0 * eta**3 * bracket
     dh = -g2p / 8.0 * e**2 * ci * (11.0 + 80.0 * c2 / denom + 200.0 * c2**2 / denom**2) * np.sin(2.0 * argp) \
         - g2p / 2.0 * ci * (6.0 * (f - M + e * sf) - 3.0 * s2g2f - 3.0 * e * s2gf - e * s2g3f)
     d1 = (e + de) * np.sin(M) + edl * np.cos(M)

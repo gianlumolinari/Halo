@@ -14,9 +14,9 @@ from .views import Table, pen, plot2d, polylines, zero_velocity_lines
 
 ORDERED, CHAOS = (96, 150, 225), (140, 146, 160)
 UNSTABLE, STABLE, CHOSEN = (255, 96, 84), (70, 205, 130), (255, 205, 70)
-AXES = {"periapsis": ("direction of the closest point [°]", "semi-major axis [LU]"),
+AXES = {"periapsis": ("longitude of the periapsis [°]", "osculating semi-major axis [LU]"),
         "up": ("x [LU]", "velocity along x [LU/TU]"), "down": ("x [LU]", "velocity along x [LU/TU]")}
-SHOWN = 16                                                 # crossings of the path that are drawn
+SHOWN = 16                                                 # crossings of the trajectory that are drawn
 
 
 def dots(plot, u, v, color, size=2.2, alpha=230, name=None):
@@ -31,7 +31,7 @@ def dots(plot, u, v, color, size=2.2, alpha=230, name=None):
 
 class PoincarePage(Page):
     title = "Poincaré map"
-    summary = "All motions of one energy in one picture: ordered orbits draw curves, chaotic ones fill areas, and resonant orbits sit between them."
+    summary = "Intersections of planar orbits of the same Jacobi constant with a surface of section: ordered orbits appear as curves, chaotic orbits as scattered points, and resonant periodic orbits as isolated points."
 
     HEAD = ("Orbit", "Kind", "Period [days]", "Stability index ν", "Points on the map")
 
@@ -41,47 +41,47 @@ class PoincarePage(Page):
         self.system = QtWidgets.QComboBox()
         self.system.addItems(SYSTEMS)
         self.C = _spin(3.15, 2.0, 4.0, 0.01, 5)
-        self.C.setToolTip("The same for every orbit of the map. A smaller value means more energy")
+        self.C.setToolTip("Common to all orbits of the map. A smaller Jacobi constant corresponds to a higher energy")
         self.gates = QtWidgets.QLabel()
         self.gates.setObjectName("hint")
         self.gates.setWordWrap(True)
         self.section = QtWidgets.QComboBox()
         for k, name in P.SECTIONS.items():
             self.section.addItem(name, k)
-        self.section.setToolTip("When a point is put on the map: at each closest point to the larger body, or at each crossing of the line through the two bodies")
-        self.form.addWidget(_group("Motion", [("System", self.system), ("Jacobi constant", self.C), self.gates, ("A point at", self.section)]))
+        self.section.setToolTip("Surface of section: the periapsis passages with respect to the larger primary, or the crossings of the x axis in one direction")
+        self.form.addWidget(_group("Motion", [("System", self.system), ("Jacobi constant", self.C), self.gates, ("Section", self.section)]))
         self.which = QtWidgets.QComboBox()
         for p, q in P.RESONANCES:
             self.which.addItem(f"{p}:{q}", (p, q))
         self.which.addItem("None", None)
         self.which.setCurrentIndex(1)
-        self.which.setToolTip("3:1 means three revolutions of the spacecraft while the smaller body makes one")
+        self.which.setToolTip("3:1 denotes three revolutions of the spacecraft during one revolution of the smaller primary")
         self.tubes = QtWidgets.QCheckBox("Manifolds of the unstable orbit")
         self.tubes.setChecked(True)
         self.form.addWidget(_group("Resonant orbit", [("Resonance", self.which), self.tubes]))
         self.orbits = _ispin(90, 10, 600, 10)
         self.crossings = _ispin(300, 60, 3000, 50)
         self.map_colour=QtWidgets.QComboBox()
-        self.map_colour.addItems(["Orbit type","Flight time","Starting orbit"])
+        self.map_colour.addItems(["Orbit type","Time of flight","Orbit number"])
         self.map_colour.currentIndexChanged.connect(lambda *_: self.draw())
         self.b_map = _button("Compute the map", True)
-        self.b_zoom = _button("Fill the part on the screen")
-        self.b_zoom.setToolTip("Zoom in on the map first. New orbits then start inside this part only")
+        self.b_zoom = _button("Refine the visible region")
+        self.b_zoom.setToolTip("Zoom in on the map first. The initial states of the new orbits are then restricted to the visible region")
         self.form.addWidget(_group("Map", [("Colour by",self.map_colour), ("Orbits", self.orbits), ("Points of each", self.crossings), self.b_map, self.b_zoom]))
         self.finish()
 
         self.plot = plot2d("", *AXES["periapsis"])
-        self.plot.setToolTip("Click to fly the orbit that starts at this point. The direction is counted from that of the smaller body")
-        self.turning = plot2d("Turning frame", "x, turning frame [LU]", "y [LU]", equal=True)
-        self.fixed = plot2d("Fixed axes", "X, fixed axes [LU]", "Y [LU]", equal=True)
+        self.plot.setToolTip("Click to propagate the orbit from this point. The longitude of the periapsis is measured from the direction of the smaller primary")
+        self.turning = plot2d("Rotating frame", "x, rotating frame [LU]", "y [LU]", equal=True)
+        self.fixed = plot2d("Inertial frame", "X, inertial frame [LU]", "Y [LU]", equal=True)
         paths = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         paths.addWidget(self.turning)
         paths.addWidget(self.fixed)
         both = SideOrStack(self.plot, paths, [640, 380], inner=paths)
         self.tabs.addTab(both, "Map")
         self.tabs.tabBar().hide()
-        self.table = Table([*self.HEAD, "Closest to Earth [km]", "Closest to Moon [km]"])
-        self.table.setToolTip("Select a row to see this orbit")
+        self.table = Table([*self.HEAD, "Minimum distance to Earth [km]", "Minimum distance to Moon [km]"])
+        self.table.setToolTip("Select a row to display this orbit")
         self.add_bottom("Resonant orbits at this Jacobi constant", self.table, 120)
         self.text = self.live_text()
 
@@ -135,7 +135,7 @@ class PoincarePage(Page):
 
     def _gates(self):
         c, (c1, c2, c3) = self.C.value(), self._gate_values()
-        way = ("No way between the two bodies" if c >= c1 else "Open at L1, closed to the outside" if c >= c2 else
+        way = ("Closed at L1, no transit between the primaries" if c >= c1 else "Open at L1, closed at L2" if c >= c2 else
                "Open at L1 and L2" if c >= c3 else "Open at L1, L2 and L3")
         self.gates.setText(f"{way}. L1 opens below {c1:.5f}, L2 below {c2:.5f}.")
 
@@ -188,7 +188,7 @@ class PoincarePage(Page):
             rows.append([f"{r['p']}:{r['q']}", "stable" if abs(o["nu"]) < 1 else "unstable", f"{o['period'] * m.tstar / 86400:.3f}", f"{o['nu']:.4f}", str(len(o["points"])),
                          f"{np.hypot(a[:, 0] + m.mu, a[:, 1]).min() * m.lstar:,.0f}", f"{np.hypot(a[:, 0] - 1 + m.mu, a[:, 1]).min() * m.lstar:,.0f}"])
         big, small = self.names()
-        self.table.setHorizontalHeaderLabels([*self.HEAD, f"Closest to {big} [km]", f"Closest to {small} [km]"])
+        self.table.setHorizontalHeaderLabels([*self.HEAD, f"Minimum distance to {big} [km]", f"Minimum distance to {small} [km]"])
         self.table.blockSignals(True)
         self.table.fill(rows)
         self.table.clearSelection()
@@ -218,7 +218,7 @@ class PoincarePage(Page):
     def choose(self, u, v):
         x0 = P.state_at(self.model(), self.section.currentData(), u, v, self.C.value())[0]
         if not np.isfinite(x0[0]):
-            self.note("No motion with this Jacobi constant passes here")
+            self.note("No motion with this Jacobi constant exists at this point")
             return
         self.table.blockSignals(True)
         self.table.clearSelection()
@@ -246,7 +246,7 @@ class PoincarePage(Page):
         self.draw_marks()
         self.draw_path()
         if resonant is None:
-            what = {1: "hits a body", 2: "stays away from the section", 3: "leaves the system"}.get(int(end[0]))
+            what = {1: "reaches the surface of a primary", 2: "does not intersect the section again", 3: f"exceeds the distance of {P.FAR:g} LU"}.get(int(end[0]))
             self.note(f"This orbit {what} after {len(U[0])} points" if what else "This orbit is ordered" if growth[0] <= P.ORDERED else "This orbit is chaotic")
         self._text()
 
@@ -310,11 +310,11 @@ class PoincarePage(Page):
             return
         n = len(c["at"])
         if not c["resonant"]:
-            self._marks.append(dots(self.plot, c["u"][n:], c["v"][n:], CHOSEN, 4.0, 255, "chosen orbit, later"))
+            self._marks.append(dots(self.plot, c["u"][n:], c["v"][n:], CHOSEN, 4.0, 255, "selected orbit, later crossings"))
         colors, edge = path_colors(n), pen((20, 24, 32), 1.0)
-        for k in range(n):                                        # the same colour at the same crossing of the path
+        for k in range(n):                                        # the same colour at the same crossing of the trajectory
             it = self.plot.plot([c["u"][k]], [c["v"][k]], pen=None, symbol="o", symbolSize=13, symbolBrush=pg.mkBrush(*colors[k]), symbolPen=edge,
-                                **({"name": "crossings of the path shown, first to last"} if k == n // 2 else {}))
+                                **({"name": "crossings of the trajectory shown, first to last"} if k == n // 2 else {}))
             it.setZValue(20)
             it.sign = it
             self._marks.append(it)
@@ -338,9 +338,9 @@ class PoincarePage(Page):
         R1, R2 = m.primary_radii_lu()
         X = np.column_stack([x[:, 0] * np.cos(t) - x[:, 1] * np.sin(t), x[:, 0] * np.sin(t) + x[:, 1] * np.cos(t)])
         lim = 1.2 * max(1.0, min(1.6, np.abs(x[:, :2]).max()))
-        name = f"{c['resonant'][0]}:{c['resonant'][1]} resonant orbit" if c["resonant"] else "Chosen orbit"
+        name = f"{c['resonant'][0]}:{c['resonant'][1]} resonant orbit" if c["resonant"] else "Selected orbit"
         days = t[-1] * m.tstar / 86400
-        for p, y, title in ((self.turning, x[:, :2], f"{name}, {days:,.1f} days"), (self.fixed, X, "The same path, fixed axes")):
+        for p, y, title in ((self.turning, x[:, :2], f"{name}, {days:,.1f} days"), (self.fixed, X, "The same trajectory, inertial frame")):
             p.clear()
             p.getPlotItem().setTitle(title)
             if p is self.turning:
@@ -355,7 +355,7 @@ class PoincarePage(Page):
                 p.plot([np.interp(tc, t, y[:, 0])], [np.interp(tc, t, y[:, 1])], pen=None, symbol="o", symbolSize=10, symbolBrush=pg.mkBrush(*col), symbolPen=pen((20, 24, 32), 1.0))
             p.setXRange(-lim, lim, padding=0)
             p.setYRange(-lim, lim, padding=0)
-        self.turning.setToolTip(f"{big} on the left, {small} on the right. The grey curves are the limits of the motion")
+        self.turning.setToolTip(f"{big} on the left, {small} on the right. The grey curves are the zero-velocity curves")
 
     def _text(self):
         c, r, kind = self.chosen, self.res, self.section.currentData()
@@ -376,19 +376,25 @@ def text_html(m, C, kind, c, res, theme):
     x0 = c["x0"]
     om2 = float(P._omega2(m.mu, x0[0], x0[1]))
     v2 = float(x0[3] ** 2 + x0[4] ** 2)
-    T.head("Why a plane is enough", False)
-    T.par("The position and velocity in the plane are four numbers. The Jacobi constant fixes one of them and the section another, so two are left: the two axes of the map. "
-          "For the start of the orbit on the right:")
+    T.head("Reduction to a two-dimensional map", False)
+    T.par("A Poincaré map records the successive intersections of trajectories with a surface of section. The state of planar motion in the circular restricted three-body problem has four components, $x$, $y$, $\\dot{x}$ and $\\dot{y}$. "
+          "At a fixed Jacobi constant $C$, trajectories remain on a three-dimensional energy surface, and the condition of the section reduces the dimension to two (Murray and Dermott 2000, Sect. 9.3.1; Kumar et al. 2025, Sect. 3.1). A point of the map therefore determines the state, "
+          "if the direction in which the section is crossed is specified.")
+    T.par("In the rotating frame and in nondimensional units, the initial state of the orbit shown beside the map has the components")
     T.eq(rf"x={number(x0[0])}\,,\quad y={number(x0[1])}\,,\quad \dot{{x}}={number(x0[3])}")
+    T.par(r"The Jacobi constant determines the magnitude of the velocity (Murray and Dermott 2000, Eq. 9.5), with $2\Omega=x^2+y^2+2(1-\mu)/r_1+2\mu/r_2$, the mass ratio $\mu$, and the distances $r_1$ and $r_2$ from the larger and the smaller primary. It follows that")
     T.eq(rf"\dot{{x}}^2+\dot{{y}}^2=2\Omega-C={number(om2)}-{number(C, 5)}={number(v2)}")
     T.eq(rf"|\dot{{y}}|=\sqrt{{{number(v2)}-({number(x0[3])})^2}}={number(abs(x0[4]))}")
     if kind == "periapsis":
-        T.head("From this state to the point on the map")
+        T.head("Coordinates of the periapsis map")
         X, Y = x0[0] + m.mu, x0[1]
         r = float(np.hypot(X, Y))
         a, b = x0[3] - Y, x0[4] + X
         th, sma = P.coordinates(m, kind, x0)
-        T.par("Seen from the larger body and along axes that do not turn, the position is $(x+\\mu,\\ y)$ and the velocity gains the turn of the frame, $\\hat{\\mathbf{z}}\\times\\mathbf{r}$:")
+        T.par("A point is recorded at each periapsis passage with respect to the larger primary, where the distance $r$ from this primary has a local minimum. The coordinates of the map are the angle $\\theta$ of the periapsis from the $x$ axis of the rotating frame and the osculating semi-major axis $a$ "
+              "(Kumar et al. 2025, Sects. 2.1.1 and 3.1).")
+        T.par("The position relative to the larger primary is $\\mathbf{r}=(x+\\mu,\\ y)$. The velocity relative to this primary in non-rotating axes is the velocity in the rotating frame plus $\\hat{\\mathbf{z}}\\times\\mathbf{r}$. "
+              "The vis-viva equation (Murray and Dermott 2000, Eq. 2.34) for the gravitational parameter $1-\\mu$ of the larger primary yields $a$, which is Eq. 9.9 there for $y=0$:")
         T.eq(rf"r=\sqrt{{({number(X)})^2+({number(Y)})^2}}={number(r)}")
         T.eq(rf"v^2=(\dot{{x}}-y)^2+(\dot{{y}}+x+\mu)^2=({number(a)})^2+({number(b)})^2={number(a * a + b * b)}")
         T.eq(rf"\frac{{1}}{{a}}=\frac{{2}}{{r}}-\frac{{v^2}}{{1-\mu}}=\frac{{2}}{{{number(r)}}}-\frac{{{number(a * a + b * b)}}}{{{number(1 - m.mu)}}}\ \Rightarrow\ a={number(float(sma))}")
@@ -397,25 +403,34 @@ def text_html(m, C, kind, c, res, theme):
         p, q = c["resonant"]
         nu = next((o["nu"] for o in (res or {}).get("orbits", []) if np.allclose(o["x0"], x0)), None)
         T.head(f"The {p}:{q} resonance")
-        T.par(f"The spacecraft makes {p} revolutions while the smaller body makes {q}. Kepler's third law gives the semi-major axis:")
+        T.par(f"In a {p}:{q} mean-motion resonance, the spacecraft completes approximately {p} revolutions about the larger primary during {q} revolution{'s' if q > 1 else ''} of the smaller primary (Kumar et al. 2025, Sect. 2.2). "
+              r"The period of the smaller primary is $2\pi$. With the period $2\pi q/p$ of the spacecraft and the gravitational parameter $1-\mu$, Kepler's third law (Murray and Dermott 2000, Eq. 2.22) yields the nominal semi-major axis")
         T.eq(rf"a=\left[(1-\mu)\,\frac{{q^2}}{{p^2}}\right]^{{1/3}}={number(P.resonant_axis(m, p, q))}")
-        T.par("The pull of the smaller body moves the orbit slightly away from this value. The period in the turning frame is")
+        T.par(rf"This value neglects the gravitational attraction of the smaller primary. In the three-body problem, the period of the resonant orbit in the rotating frame is approximately but not exactly equal to $2\pi\cdot{q}$ (Kumar et al. 2025, Sect. 2.2). For the orbit shown it is")
         T.eq(rf"T={number(c['period'])}=2\pi\cdot{number(c['period'] / 2 / np.pi)}\ \rightarrow\ {number(c['period'] * m.tstar / 86400, 3)}\ \mathrm{{days}}")
         if nu is not None:
-            T.head("Stable or unstable")
-            T.par("After one period the orbit is back at its point. The return map $M$ of a small deviation is a 2 × 2 matrix with determinant 1, so its trace decides:")
+            T.head("Linear stability")
+            T.par("The monodromy matrix of the planar problem has the eigenvalues 1, 1, $\\lambda$ and $1/\\lambda$ (Parker and Anderson 2013, Eqs. 2.45 and 2.46, for the spatial problem). The pair of unit eigenvalues belongs to the direction along the orbit and to the variation of the Jacobi constant. "
+                  "The linearised return map $M$ on the section at fixed Jacobi constant has the remaining two eigenvalues, so that $\\det M=1$ and $\\mathrm{tr}\\,M=\\lambda+1/\\lambda$. The trace therefore determines the stability:")
             T.eq(rf"\nu=\frac{{\mathrm{{tr}}\,M}}{{2}}={number(nu, 4)}\,,\qquad\lambda=\nu\pm\sqrt{{\nu^2-1}}")
             if abs(nu) < 1:
-                T.par("$|\\nu|<1$: a deviation only turns about the point. Around it there is an island of closed curves.")
+                T.par("Since $|\\nu|<1$, the eigenvalues are complex conjugates of magnitude 1, and a small deviation rotates about the periodic point in the linear approximation. "
+                      "On the map, such a point is in general the centre of an island of closed curves, which correspond to quasi-periodic orbits (Murray and Dermott 2000, p. 423).")
             else:
                 L = abs(nu) + np.sqrt(nu * nu - 1)
-                T.par(f"$|\\nu|>1$: a deviation grows by the factor $|\\lambda|={number(L, 3)}$ in each period. The directions in which it grows and shrinks continue as the unstable and the stable manifold. "
-                      "Where the two cross, an orbit leaves the resonant orbit and comes back to it. Such crossings make the motion around them chaotic.")
+                T.par(f"Since $|\\nu|>1$, the eigenvalues are real, and a deviation along the unstable eigenvector is multiplied by $|\\lambda|={number(L, 3)}$ in each period. The unstable and the stable manifold of the orbit are tangent to the two eigenvectors at the periodic point. "
+                      "The stable manifold is computed as the image of the unstable manifold under the symmetry $y\\rightarrow-y$, $t\\rightarrow-t$ of the equations of motion (Koon et al. 2022, Eq. 3.3.1).")
+                T.par("An intersection of the two manifolds is a homoclinic point. The orbit through this point approaches the resonant orbit for $t\\rightarrow-\\infty$ and for $t\\rightarrow+\\infty$. If the intersection is transverse, an iterate of the map has an invariant Cantor set on which it is "
+                      "topologically conjugate to a full shift on $N$ symbols (Smale–Birkhoff homoclinic theorem; Wiggins 2003, Theorem 26.0.6). This implies chaotic dynamics near the intersection. The transversality is not verified by the program.")
     else:
-        T.head("Ordered or chaotic")
-        T.par("The state transition matrix $\\Phi$ says how much a small change of the start has grown. On an ordered orbit it grows in proportion to the time, on a chaotic one exponentially. "
-              "Halo fits a power of the time:")
+        T.head("Classification as ordered or chaotic")
+        T.par("In a Hamiltonian system, the distance between neighbouring orbits grows linearly with time in regions of ordered motion and exponentially in chaotic regions (Froeschlé et al. 1997, p. 41). The state transition matrix $\\Phi(t)$ describes this growth to first order in the initial deviation. "
+              rf"The program (<code>halo.poincare.follow</code>) evaluates the norm of the planar part of $\Phi$ at {P.STRETCHES} times along the orbit and fits a power of the time by linear regression of $\ln|\Phi|$ on $\ln t$:")
         T.eq(r"|\Phi(t)|\sim t^{\,p}" + (rf"\,,\qquad p={number(c['growth'], 2)}" if np.isfinite(c["growth"]) else ""))
-        T.par({1: "This orbit hits one of the bodies.", 2: "This orbit stops crossing the section.", 3: f"This orbit goes farther than {P.FAR:g} LU and is not followed any longer."}.get(
-            c["end"], f"Up to $p={P.ORDERED:g}$ the orbit counts as ordered. Close to the limit the answer can change if more points are taken."))
+        T.par({1: "This orbit reaches the surface of one of the primaries and is not classified.", 2: "This orbit does not intersect the section again and is not classified.", 3: f"This orbit exceeds the distance of {P.FAR:g} LU from the barycentre. The propagation is terminated there, and the orbit is not classified."}.get(
+            c["end"], f"An exponent near 0 corresponds to bounded deviations, an exponent near 1 to linear growth, and a large exponent to exponential growth. The program classifies the orbit as ordered if $p\\leq{P.ORDERED:g}$; this threshold is a numerical criterion, not a proof. "
+                       "A chaotic orbit can resemble an ordered one over a long time (Murray and Dermott 2000, p. 418), so that the classification near the threshold can change if more points are computed."))
+    T.par("<i>Sources: Murray and Dermott, Solar System Dynamics (2000), sections 2.3, 9.3 and 9.4. Kumar, Rawat, Rosengren and Ross, Cislunar resonant transport and heteroclinic pathways: from 3:1 to 2:1 to L1 (2025), sections 2 and 3. "
+          "Parker and Anderson, Low-Energy Lunar Trajectory Design (2013), section 2.6.8. Koon, Lo, Marsden and Ross, Dynamical Systems, the Three-Body Problem and Space Mission Design (2022), section 3.3. "
+          "Wiggins, Introduction to Applied Nonlinear Dynamical Systems and Chaos (2003), chapter 26. Froeschlé, Lega and Gonczi, Fast Lyapunov indicators, Celest. Mech. Dyn. Astron. 67 (1997) 41.</i>")
     return T.html()

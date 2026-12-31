@@ -25,7 +25,7 @@ def test_torus_of_a_halo_orbit(window):
     r = t._r
     assert abs(r["size_km"] / t.size.value() - 1) < 0.05 and r["between"] < 1e-7
     text = t.text.toPlainText()
-    assert "Which torus" in text and "Newton" in text and "nan" not in t.text.source()
+    assert "Selection of the torus" in text and "Newton" in text and "nan" not in t.text.source()
     t.lab.slider.setValue(5*t.lab.steps)
     assert "5.000 T" in t.lab.label.text()
     t.theme_changed()

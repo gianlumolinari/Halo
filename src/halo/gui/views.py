@@ -1033,7 +1033,7 @@ class Animation(QtWidgets.QWidget):
 
     def load(self, t, sc, bodies, *, static=None, extent=1.0, info=None, fmt_time=str, speeds=(("1×", 1.0),),
              sc_color=(255, 255, 255), trail_color=(255, 200, 90), grid=True, fit=None, start=0, speed_index=0,
-             trail=None, by_frame=False):
+             trail=None, by_frame=False, trail_width=2.5):
         """trail: how much of the path behind the spacecraft is bright, in units of t (None: all of it).
         by_frame: each frame takes the same time on screen, whatever the time between them."""
         self.stop()
@@ -1060,7 +1060,7 @@ class Animation(QtWidgets.QWidget):
             self._bodies.append((it, lab, pos if moving else None, b.get("sphere"), b.get("label_offset", 0.0)))
             self._body_meta.append(dict(name=str(b.get("name") or b.get("body") or f"Body {len(self._body_meta)+1}"),
                                         pos=pos, moving=moving, radius=float(b.get("sphere") or 0.0)))
-        self._trail = gl.GLLinePlotItem(pos=self.sc[:1], color=rgba(trail_color), width=2.5, antialias=True,
+        self._trail = gl.GLLinePlotItem(pos=self.sc[:1], color=rgba(trail_color), width=trail_width, antialias=True,
                                         mode="line_strip")
         s.addItem(self._trail)
         self._sc = s.points(self.sc[0], sc_color, 9)
@@ -1254,14 +1254,14 @@ class OrbitPlayer(QtWidgets.QWidget):
     """Animated periodic orbits of a CR3BP: the rotating frame on the left and
     an inertial frame on the right, on one clock.
 
-    Fly the orbit:    a spacecraft on one orbit, repeating;
+    Propagate:        a spacecraft on one orbit, repeating;
     Sweep the family: the orbit changing shape along its family;
     Manifold flow:    arcs of the invariant manifolds flowing with time.
 
     set_orbit / set_family / set_flow hand over the data; nothing is drawn
     until the widget is on screen."""
     memberShown = QtCore.Signal(int)
-    MODES = ["Fly the orbit", "Sweep the family", "Manifold flow"]
+    MODES = ["Propagate", "Sweep the family", "Manifold flow"]
     SPEEDS = (("Slow", 24.0), ("Normal", 12.0), ("Fast", 5.0))        # seconds per cycle
 
     def __init__(self, parent=None):
@@ -1527,8 +1527,8 @@ class OrbitPlayer(QtWidgets.QWidget):
         self.loop.setVisible(k == 0)
         if k == 0:
             o = self.orbit
-            s.line(o["curve"], o["color"], 1.2, 0.35)
-            self._trail = s.line(o["X"][:2, :3], o["color"], 3.0)
+            s.line(o["curve"], o["color"], 2.2, 0.7)
+            self._trail = s.line(o["X"][:2, :3], o["color"], 4.0)
             self._sc = s.points(o["X"][0, :3], (255, 255, 255), 10)
             legend.insert(0, (o["color"], o["label"] or "orbit"))
             self._n = len(o["t"])
@@ -1587,7 +1587,7 @@ class OrbitPlayer(QtWidgets.QWidget):
             ext = max(ext, 1.0)
         col = self.orbit["color"] if (k == 0) else (255, 255, 255)
         z = np.zeros((2, 3))
-        self._trail_i = s.line(z, col, 2.2)
+        self._trail_i = s.line(z, col, 3.2)
         self._sc_i = s.points(z[0], (255, 255, 255), 9)
         self._sc_i.setVisible(k == 0)
         s.opts["center"] = pg.Vector(0, 0, 0)

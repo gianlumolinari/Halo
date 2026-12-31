@@ -14,7 +14,7 @@ from .views import Scene3D, Table, pen, plot2d
 
 DAY = 86400.0
 FROM_PAGE = "Orbit shown in Periodic orbits"
-ROUTES = (("Straight to the orbit", "direct"), ("Burn near the Moon", "flyby"))
+ROUTES = (("Direct transfer", "direct"), ("Manoeuvre near the Moon", "flyby"))
 COLORS = {"from the parking orbit": (88, 166, 255), "after the flyby": (255, 170, 70), "on the stable manifold": (74, 208, 160)}
 ORBIT, GOLD, DOTS = (200, 120, 235), (240, 180, 50), (140, 150, 170)
 LONGEST = {("earth-moon", "direct"): 20.0, ("earth-moon", "flyby"): 8.0, ("sun-earth", "direct"): 220.0}
@@ -22,8 +22,8 @@ LONGEST = {("earth-moon", "direct"): 20.0, ("earth-moon", "flyby"): 8.0, ("sun-e
 
 class OrbitTransferPage(Page):
     title = "Reaching an orbit"
-    summary = ("From a circular parking orbit to a halo, Lyapunov or distant retrograde orbit: straight, along the stable manifold, or with a "
-               "burn near the Moon. The burns against the flight time.")
+    summary = ("From a circular parking orbit to a halo, Lyapunov or distant retrograde orbit: direct, along the stable manifold, or with a "
+               "manoeuvre near the Moon. Total Δv as a function of the time of flight.")
 
     def __init__(self, win):
         super().__init__(win, controls_width=(340, 420))
@@ -41,15 +41,15 @@ class OrbitTransferPage(Page):
         self.days = _spin(20.0, 2.0, 400.0, 1.0, 1, "d")
         self.b_run = _button("Find transfers", primary=True)
         self.b_run.clicked.connect(self.compute)
-        g = _group("Orbit to reach", [("System", self.system), ("Orbit", self.target), (self.size_label, self.size)])
+        g = _group("Target orbit", [("System", self.system), ("Orbit", self.target), (self.size_label, self.size)])
         self._size_row = (self.size_label, self.size)
         self.form.addWidget(g)
-        self.form.addWidget(_group("Way there", [("Route", self.route), ("Parking orbit, altitude", self.h), ("Longest flight", self.days), self.b_run]))
+        self.form.addWidget(_group("Transfer", [("Type", self.route), ("Parking orbit, altitude", self.h), ("Maximum time of flight", self.days), self.b_run]))
         self.inc = _spin(-1.0, -1.0, 180.0, 5.0, 1, "°")
         self.inc.setSpecialValueText("any")
         self.inc.setToolTip("Angle between the parking orbit and the plane in which the Earth and the Moon move")
         self.h_flyby = _spin(100.0, 20.0, 10_000.0, 50.0, 0, "km")
-        self.more = _collapsible_group("Burn near the Moon", [("Inclination of the parking orbit", self.inc), ("Lowest altitude at the Moon", self.h_flyby)])
+        self.more = _collapsible_group("Manoeuvre near the Moon", [("Inclination of the parking orbit", self.inc), ("Lowest altitude at the Moon", self.h_flyby)])
         self.form.addWidget(self.more)
         self.info = MathView(margin=4)
         self.info.setMinimumHeight(130)
@@ -59,22 +59,22 @@ class OrbitTransferPage(Page):
         self.kpis = KpiStrip()
         self.right.insertWidget(0, self.kpis)
         self._kpis(None)
-        self.cost = plot2d("Burns against flight time", "flight time [days]", "all burns [m/s]")
-        self.tabs.addTab(self.cost, "Cost and time")
+        self.cost = plot2d("Total Δv as a function of the time of flight", "time of flight [days]", "total Δv [m/s]")
+        self.tabs.addTab(self.cost, "Δv and time of flight")
         both = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
-        self.turning = plot2d("Axes that turn with the two bodies", "x [km]", "y [km]", equal=True)
+        self.turning = plot2d("Rotating frame", "x [km]", "y [km]", equal=True)
         self.still = plot2d("Axes that do not turn", "x [km]", "y [km]", equal=True)
         both.addWidget(self.turning)
         both.addWidget(self.still)
         both.setSizes([500, 500])
-        self.tabs.addTab(both, "Path")
+        self.tabs.addTab(both, "Trajectory")
         self.scene = Scene3D()
         self.tabs.addTab(self.scene, "3D")
         self.maths = self.live_text()
-        self.table = Table(["Flight time [d]", "Departure [m/s]", "Near the Moon [m/s]", "Arrival [m/s]", "After departure [m/s]", "All burns [m/s]",
+        self.table = Table(["Time of flight [d]", "Departure [m/s]", "Near the Moon [m/s]", "Arrival [m/s]", "After departure [m/s]", "Total Δv [m/s]",
                             "On the manifold [d]", "Inclination [°]", "Phase of arrival", "Closest to the Moon [km]"])
         self.table.itemSelectionChanged.connect(self._row)
-        self.add_bottom("Transfers found: each is cheaper than all the faster ones (click one to see it)", self.table, 185)
+        self.add_bottom("Transfers found: each has a smaller Δv than all faster ones (select one to display it)", self.table, 185)
         self.tabs.currentChanged.connect(self._tab)
 
         self.system.currentIndexChanged.connect(self._system)
@@ -85,7 +85,7 @@ class OrbitTransferPage(Page):
                        (self.h_flyby, "valueChanged")):
             getattr(w, sig).connect(self._stale)
         self._system()
-        self.info.set_math("The parking orbit is a circle. Its plane is the one that makes the transfer cheapest, unless an inclination is given.")
+        self.info.set_math("The parking orbit is a circle. Its plane minimises the total Δv unless an inclination is specified.")
 
     # ---- inputs
     def _system(self, *_):
@@ -131,7 +131,7 @@ class OrbitTransferPage(Page):
         if self.target.currentText() == FROM_PAGE and self._given_orbit() is None:
             out.append(f"The page Periodic orbits shows no {self.system.currentText()} orbit: compute one there first.")
         if self.route.currentData() == "flyby" and self.days.value() > 12:
-            out.append("With a burn near the Moon the search covers flights of up to 12 days.")
+            out.append("With a manoeuvre near the Moon the search covers flights of up to 12 days.")
         return out
 
     def unit_model(self):
@@ -212,14 +212,14 @@ class OrbitTransferPage(Page):
         self._tab()
 
     def _kpis(self, t):
-        names = ("Flight time", "Departure", "Near the Moon", "Arrival", "All burns")
+        names = ("Time of flight", "Departure", "Near the Moon", "Arrival", "Total Δv")
         if t is None:
             self.kpis.set_metrics([(n, "—") for n in names])
             return
         s = [1e3 * np.linalg.norm(b["dv"]) for b in t.burns]
         mid = [("Near the Moon", f"{s[1]:.1f} m/s")] if len(s) == 3 else []
-        self.kpis.set_metrics([("Flight time", f"{t.days:.2f} d"), ("Departure", f"{s[0]:,.1f} m/s"), *mid, ("Arrival", f"{s[-1]:.1f} m/s"),
-                               ("All burns", f"{t.total_ms:,.1f} m/s")])
+        self.kpis.set_metrics([("Time of flight", f"{t.days:.2f} d"), ("Departure", f"{s[0]:,.1f} m/s"), *mid, ("Arrival", f"{s[-1]:.1f} m/s"),
+                               ("Total Δv", f"{t.total_ms:,.1f} m/s")])
 
     def _tab(self, *_):
         w, t = self.tabs.shown(), self._chosen()
@@ -250,14 +250,14 @@ class OrbitTransferPage(Page):
         if g is not None and len(g["total"]):
             top = max(min(g["total"]) * 1.0 + 800.0, max((t.total_ms for t in found), default=0.0) + 100.0)
             ok = g["total"] < top
-            p.plot(g["days"][ok], g["total"][ok], pen=None, symbol="o", symbolSize=3, symbolBrush=(*DOTS, 130), symbolPen=None, name="burn along the velocity")
+            p.plot(g["days"][ok], g["total"][ok], pen=None, symbol="o", symbolSize=3, symbolBrush=(*DOTS, 130), symbolPen=None, name="manoeuvre along the velocity")
         if found:
             d, c = np.array([t.days for t in found]), np.array([t.total_ms for t in found])
             it = p.plot(d, c, pen=pen(GOLD, 1.4), symbol="o", symbolSize=10, symbolBrush=GOLD, symbolPen=(60, 60, 60), name="best transfers (click one)")
             it.sigPointsClicked.connect(lambda _i, pts, *_: len(pts) and self.table.selectRow(int(pts[0].index())))
         if chosen is not None:
             p.plot([chosen.days], [chosen.total_ms], pen=None, symbol="star", symbolSize=20, symbolBrush=(255, 90, 90), symbolPen=(60, 60, 60), name="shown")
-        p.getPlotItem().setTitle(f"{r['target']}: burns against flight time")
+        p.getPlotItem().setTitle(f"{r['target']}: total Δv as a function of the time of flight")
 
     def _draw_paths(self, t):
         for p in (self.turning, self.still):

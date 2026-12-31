@@ -13,10 +13,10 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
 T_s = <<tstar>>      # unit of time [s]
 DAY = 86400 / T_s                        # one day in units of time
-V_ms = L_km / T_s * 1000                 # unit of speed [m/s]
+V_ms = L_km / T_s * 1000                 # unit of velocity [m/s]
 home = np.array(<<home>>)      # place of <<home_the>> in the rotating frame
 GM = <<gm>>              # of <<home_the>> [km^3/s^2]
 GM_model = <<gm_model>>  # of the body at this place in the three-body model<<gm_note>>
@@ -43,11 +43,11 @@ def periapsis(t, s):
 
 periapsis.terminal, periapsis.direction = True, -1      # going back in time, the smallest is where it falls through zero
 
-# 3. The orbit to reach: the state where the transfer meets it
+# 3. The target orbit: the state at which the transfer arrives
 state = np.array(<<orbit>>)
 period = <<period>>
 <<manifold>>
-# 4. The burns, from the last to the first: name, [m/s] in the rotating axes, days since the burn before (None: since the departure)
+# 4. The manoeuvres, from the last to the first: name, [m/s] in the rotating axes, days since the previous manoeuvre (None: since the departure)
 burns = [
     <<burns>>
 ]
@@ -69,7 +69,7 @@ def altitude(factor):
     return np.linalg.norm(relative(fly(factor)[0])[0]) * L_km - R
 
 
-# 5. Newton's method on the size of that burn, until the periapsis has the altitude of the parking orbit
+# 5. Newton's method for the magnitude of this manoeuvre, until the periapsis has the altitude of the parking orbit
 factor = 1.0
 for k in range(20):
     error = altitude(factor) - h_km
@@ -116,7 +116,7 @@ REACH_PY_MANIFOLD = '''orbit = state
 values, vectors = np.linalg.eig(flow(orbit, period)[1])
 v = np.real(vectors[:, np.argmin(np.abs(values))])
 v /= np.linalg.norm(v[:3])
-v *= np.sign(v[:3] @ <<side>>)                      # one of the two sides
+v *= np.sign(v[:3] @ <<side>>)                      # one of the two branches
 beside = orbit + <<eps>> / L_km * v
 coast = solve_ivp(motion, (0, -<<coast>> * DAY), beside, method="DOP853", rtol=1e-12, atol=1e-12)      # days on the manifold
 state = coast.y[:, -1].copy()                            # the last burn is made here
@@ -129,10 +129,10 @@ clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
 T_s = <<tstar>>;     % unit of time [s]
 DAY = 86400/T_s;                         % one day in units of time
-V_ms = L_km/T_s*1000;                    % unit of speed [m/s]
+V_ms = L_km/T_s*1000;                    % unit of velocity [m/s]
 home = <<home>>';              % place of <<home_the>> in the rotating frame
 GM = <<gm>>;             % of <<home_the>> [km^3/s^2]
 GM_model = <<gm_model>>; % of the body at this place in the three-body model<<gm_note>>
@@ -140,7 +140,7 @@ R = <<radius>>;                 % radius of <<home_the>> [km]
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. The orbit to reach: the state where the transfer meets it
+%% 3. The target orbit: the state at which the transfer arrives
 state = <<orbit>>';
 period = <<period>>;
 <<manifold>>
@@ -230,7 +230,7 @@ REACH_M_MANIFOLD = '''orbit = state;
 [~, k] = min(abs(diag(values)));
 v = real(vectors(:, k));
 v = v/norm(v(1:3));
-v = v*sign(<<side>>*v(1:3));                        % one of the two sides
+v = v*sign(<<side>>*v(1:3));                        % one of the two branches
 beside = orbit + <<eps>>/L_km*v;
 [~, coast] = ode89(@(t, y) motion(y, mu), [0, -<<coast>>*DAY], beside, odeset('RelTol', 1e-12, 'AbsTol', 1e-12));      % days on the manifold
 state = coast(end, :)';                                  % the last burn is made here
@@ -245,18 +245,18 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
 T_s = <<tstar>>      # unit of time [s]
 
 
 # 2. Equations of motion
 <<model>>
 
-# 3. The periodic orbit: start and period (the Code of "Periodic orbits" computes them)
+# 3. The periodic orbit: initial state and period (the Code of "Periodic orbits" computes them)
 orbit = np.array(<<x0>>)
 period = <<period>>
 
-# 4. The monodromy matrix: how a small deviation has changed after one period
+# 4. The monodromy matrix, which maps a small initial deviation to the deviation after one period
 M = flow(orbit, period)[1]
 values, vectors = np.linalg.eig(M)
 print("eigenvalues:", np.round(values, 6))
@@ -267,7 +267,7 @@ v = np.real(vectors[:, k])
 v *= np.sign(v[:3] @ <<side>>)             # one of the two branches
 
 
-# 5. Along the orbit the direction is carried by the state transition matrix; step off by eps
+# 5. Transport of the direction along the orbit by the state transition matrix; displacement by eps
 eps = <<eps_km>> / L_km
 
 
@@ -277,7 +277,7 @@ def seed(tau):
     return s, s + eps * d / np.linalg.norm(d[:3])
 
 
-# 6. Follow each point <<way>> to the section <<section_name>>
+# 6. Propagation of each state <<way>> to the section <<section_name>>
 def motion(t, s):
     return cr3bp(t, np.concatenate([s, np.zeros(36)]))[:6]
 
@@ -304,7 +304,7 @@ print(f"jacobi_change = {jacobi(off) - jacobi(on):.6e}")
 path, t, y = follow(tau)
 <<report>>
 
-# 7. The whole tube, and the curve it draws on the section
+# 7. The manifold, and its intersection with the section
 fig, (ax, cut) = plt.subplots(1, 2, figsize=(13, 6))
 for tau in np.arange(<<n>>) / <<n>> * period:
     path, t, y = follow(tau)
@@ -323,16 +323,16 @@ clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
 T_s = <<tstar>>;     % unit of time [s]
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. The periodic orbit: start and period (the Code of "Periodic orbits" computes them)
+%% 3. The periodic orbit: initial state and period (the Code of "Periodic orbits" computes them)
 orbit = <<x0>>';
 period = <<period>>;
 
-%% 4. The monodromy matrix: how a small deviation has changed after one period
+%% 4. The monodromy matrix, which maps a small initial deviation to the deviation after one period
 [~, M, ring] = flow(orbit, period, mu);
 [vectors, values] = eig(M, 'vector');
 disp('eigenvalues:'), disp(values)
@@ -342,10 +342,10 @@ fprintf('determinant = %.6f\\n', det(M));
 v = real(vectors(:, k));
 v = v*sign(<<side>>*v(1:3));               % one of the two branches
 
-%% 5. Along the orbit the direction is carried by the state transition matrix; step off by eps
+%% 5. Transport of the direction along the orbit by the state transition matrix; displacement by eps
 eps_lu = <<eps_km>>/L_km;
 
-%% 6. Follow each point <<way>> to the section <<section_name>>
+%% 6. Propagation of each state <<way>> to the section <<section_name>>
 t_max = <<t_max>>;                           % [units of time]
 tau = <<phase>>*period;                       % the point whose numbers are on the page
 [on, off] = seed(tau, orbit, v, eps_lu, mu);
@@ -353,7 +353,7 @@ fprintf('jacobi_change = %.6e\\n', jacobi(off, mu) - jacobi(on, mu));
 [~, t, y] = follow(off, t_max, mu);
 <<report>>
 
-%% 7. The whole tube, and the curve it draws on the section
+%% 7. The manifold, and its intersection with the section
 figure
 tube = subplot(1, 2, 1); hold on; axis equal; grid on; xlabel('x'); ylabel('y')
 cut = subplot(1, 2, 2); hold on; grid on; xlabel('<<name_a>>'); ylabel('<<name_b>>'); title('section <<section_name>>')
@@ -404,7 +404,7 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
 T_s = <<tstar>>      # unit of time [s]
 V_cms = L_km / T_s * 1e5                 # unit of speed [cm/s]
 
@@ -412,7 +412,7 @@ V_cms = L_km / T_s * 1e5                 # unit of speed [cm/s]
 # 2. Equations of motion
 <<model>>
 
-# 3. The orbit, from a crossing of the xz-plane, and the plan
+# 3. The orbit, from a crossing of the xz plane, and the sequence of manoeuvres
 orbit = np.array(<<x0>>)
 period = <<period>>
 burns_per_rev = <<burns>>
@@ -448,14 +448,14 @@ def burn(state, phase):
     return dv
 
 
-# 4. The first burn of the first flight on the page: this is the state as the navigation sees it
+# 4. The first manoeuvre of the first trial on the page, from the estimated state
 known = np.array(<<known>>)
 dv = burn(known, 0.0) * V_cms
 for name, value in zip("xyz", dv):
     print(f"burn_{name}_cm_s = {value:.6f}")
 print(f"burn_cm_s = {np.linalg.norm(dv):.6f}")
 
-# 5. A short flight with random errors. For a real estimate take a year and many flights, as the page does:
+# 5. A short simulation with random errors. An estimate requires a year and many trials, as on the page:
 #    it found <<mean>> m/s per year on average, over <<trials>> flights of <<years>> years.
 rng = np.random.default_rng(1)
 number = <<number>>                             # burns in this flight
@@ -477,7 +477,7 @@ years = number * dt * T_s / (365.25 * 86400)
 print("burns [cm/s]:", np.round(sizes, 3))
 print(f"cost_of_this_flight = {sum(sizes) / 100 / years:.2f} m/s per year")
 
-# 6. The flight, and the size of its burns
+# 6. The trajectory, and the magnitudes of its manoeuvres
 fig = plt.figure(figsize=(12, 5))
 ax, bars = fig.add_subplot(121, projection="3d"), fig.add_subplot(122)
 ax.plot(*np.column_stack(path)[:3], lw=0.8)
@@ -494,26 +494,26 @@ clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
 T_s = <<tstar>>;     % unit of time [s]
 V_cms = L_km/T_s*1e5;                    % unit of speed [cm/s]
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. The orbit, from a crossing of the xz-plane, and the plan
+%% 3. The orbit, from a crossing of the xz plane, and the sequence of manoeuvres
 orbit = <<x0>>';
 period = <<period>>;
 burns_per_rev = <<burns>>;
 looks = <<looks>>;                 % revolutions from a burn to the crossing it aims at; <<looks_note>>
 position_km = <<pos>>;  velocity_cms = <<vel>>;  burn_percent = <<pct>>;      % errors, standard deviations of each component
 
-%% 4. The first burn of the first flight on the page: this is the state as the navigation sees it
+%% 4. The first manoeuvre of the first trial on the page, from the estimated state
 known = <<known>>';
 dv = burn(known, 0, looks, period, mu, V_cms)*V_cms;
 fprintf('burn_x_cm_s = %.6f\\nburn_y_cm_s = %.6f\\nburn_z_cm_s = %.6f\\n', dv);
 fprintf('burn_cm_s = %.6f\\n', norm(dv));
 
-%% 5. A short flight with random errors. For a real estimate take a year and many flights, as the page does:
+%% 5. A short simulation with random errors. An estimate requires a year and many trials, as on the page:
 %  it found <<mean>> m/s per year on average, over <<trials>> flights of <<years>> years.
 rng(1)
 number = <<number>>;                            % burns in this flight
@@ -532,7 +532,7 @@ years = number*dt*T_s/(365.25*86400);
 fprintf('burns [cm/s]: %s\\n', mat2str(sizes, 4));
 fprintf('cost_of_this_flight = %.2f m/s per year\\n', sum(sizes)/100/years);
 
-%% 6. The flight, and the size of its burns
+%% 6. The trajectory, and the magnitudes of its manoeuvres
 figure
 subplot(1, 2, 1); plot3(path(1,:), path(2,:), path(3,:)); hold on; axis equal; grid on
 plot3(1 - mu, 0, 0, 'k.', 'MarkerSize', 16); xlabel('x'); ylabel('y'); zlabel('z')

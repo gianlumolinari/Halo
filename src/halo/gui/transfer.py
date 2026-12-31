@@ -27,7 +27,7 @@ def _hms(sec):
 class TransferPage(Page):
     title = "Interplanetary"
     MAIN_TABS = ("Trajectory (3D)", "Animation", "Flybys", "Δv budget", "Gravity assist")
-    MORE_INPUTS = ("Time of flight", "Details", "Optimisation", "Full-ephemeris refinement", "Finding the flybys")
+    MORE_INPUTS = ("Time of flight", "Details", "Optimisation", "Full-ephemeris refinement", "Flyby sequence")
 
     RESULT_COLUMNS = ["#", "Mission", "Departure", "Launch", "C3 [km²/s²]", "Elapsed [d]", "Onboard Δv [km/s]",
                       "Arr./entry v∞", "Target ephemeris", "Encounter", "Check"]
@@ -71,8 +71,8 @@ class TransferPage(Page):
         top.addLayout(row)
         fl.addLayout(top)
         self.b_star = _button("Find the flybys")
-        self.b_star.setToolTip("Tries every order of flybys in the launch window and lists the cheapest routes. The planets that may be "
-                               "used, their number and the longest flight are under More options.")
+        self.b_star.setToolTip("Evaluates every flyby sequence in the launch window and lists those with the smallest Δv. The planets that may be "
+                               "used, their number and the maximum time of flight are under More options.")
         self.b_star.clicked.connect(self.find_flybys)
         fl.addWidget(self.b_star)
         self.target = QtWidgets.QLineEdit("Mars")
@@ -94,7 +94,7 @@ class TransferPage(Page):
         self.tsource.setToolTip("ephemeris of a small-body target; planets always come from DE440")
         self.tsource.currentIndexChanged.connect(self._source_changed)
         self.lga_dep = QtWidgets.QCheckBox("Lunar flyby at Earth departure")
-        self.lga_dep.setToolTip("Moon gravity assist between the LEO departure burn and the escape (patched conics)")
+        self.lga_dep.setToolTip("Moon gravity assist between the departure manoeuvre from LEO and the escape (patched conics)")
         self.lga_ret = QtWidgets.QCheckBox("Lunar flyby before Earth capture (return)")
         self.lga_ret.setToolTip("Moon gravity assist on the way in, then capture into LEO (time-reversed departure)")
         self.route_group = _group("Route", [("Target", tw), self.target_info, ("Flybys (in order)", self.fbw)])
@@ -122,7 +122,7 @@ class TransferPage(Page):
 
         # model
         self.model = QtWidgets.QComboBox()
-        self.model.addItems(["Unpowered flybys + deep-space manoeuvres", "Powered flybys (burn at periapsis)"])
+        self.model.addItems(["Unpowered flybys + deep-space manoeuvres", "Powered flybys (manoeuvre at periapsis)"])
         self.arrival = QtWidgets.QComboBox()
         self.arrival.addItems(["Rendezvous", "Flyby", "Orbit insertion"])
         self.rp = _spin(3700.0, 100.0, 5e6, 100.0, 0, "km")
@@ -162,7 +162,7 @@ class TransferPage(Page):
         self.form.addWidget(_group("Optimisation", [("Optimise for", self.objective), ("Launch-date step", self.bin),
                                                     ("Trade-off points", self.ncaps), ("1 km²/s² of C3 is worth", self.c3_price)]))
         self.ref_mode = QtWidgets.QComboBox()
-        self.ref_mode.addItems(["Continuity (keep the patched-conic impulses as the guess)",
+        self.ref_mode.addItems(["Continuity (patched-conic impulses as the initial guess)",
                                 "Minimum Δv (NLP, then continuity)"])
         self.ref_pts = _ispin(8, 2, 16)
         self.fb_alt = _spin(0.0, 0.0, 1e6, 100.0, 0, "km")
@@ -196,8 +196,8 @@ class TransferPage(Page):
         self.maxfb = _ispin(3, 1, 5)
         self.max_years = _spin(0.0, 0.0, 30.0, 0.5, 1, "years")
         self.max_years.setSpecialValueText("automatic")
-        self.form.addWidget(_group("Finding the flybys", [("May be used", cw), ("At most", self.maxfb),
-                                                          ("Longest flight", self.max_years)]))
+        self.form.addWidget(_group("Flyby sequence", [("May be used", cw), ("At most", self.maxfb),
+                                                          ("Maximum time of flight", self.max_years)]))
         self.results = Table(self.RESULT_COLUMNS)
         self.results.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
         self.results.itemSelectionChanged.connect(self.show_selected)
@@ -239,7 +239,7 @@ class TransferPage(Page):
         self.fb_bplane_lbl.setMinimumHeight(66)              # three lines
         bp_split = QtWidgets.QSplitter(QtCore.Qt.Horizontal)
         self.fb_bplane_scene = Scene3D()
-        self.fb_bplane_2d = plot2d("B-Plane Target Bullseye (B·T vs B·R)", "B·T [km]", "B·R [km]", equal=True)
+        self.fb_bplane_2d = plot2d("Aiming point in the B-plane", "B·T [km]", "B·R [km]", equal=True)
         self.fb_bplane_2d.invertY(True)                      # R points down, as in navigation and in the tab Gravity assist
         bp_split.addWidget(self.fb_bplane_scene)
         bp_split.addWidget(self.fb_bplane_2d)
@@ -579,7 +579,7 @@ class TransferPage(Page):
         self.fill_results(keep=False)
         self.show_agreement(r.get("agreement"))
         if r.get("mode") == "star":
-            self.solutions_label.setText(f"Routes found, cheapest first ({r['tried']} of the grid refined). Select one to take it "
+            self.solutions_label.setText(f"Sequences found, in order of Δv ({r['tried']} of the grid refined). Select one to take it "
                                          "into the form")
         if r.get("mode") not in ("moon", "star"):
             self.draw_optimisation(r)
@@ -598,8 +598,8 @@ class TransferPage(Page):
             text += f" · {a['agree']} of {a['of']} searches found the best one"
             if a["of"] < self.SEARCH[1]["restarts"]:
                 text += f" · <a href='longer' style='color:{tokens()['accent']}'>Search longer</a>"
-            tip = (f"Halo ran {a['of']} independent searches; {a['agree']} ended within 10 m/s of the cheapest solution. "
-                   "Agreement is a good sign and no proof: all of them can miss the same solution.")
+            tip = (f"Halo ran {a['of']} independent searches; {a['agree']} ended within 10 m/s of the best solution. "
+                   "Agreement does not prove global optimality.")
         self.solutions_label.setText(text)
         self.solutions_label.setToolTip(tip)
 
@@ -867,7 +867,7 @@ class TransferPage(Page):
                         f"{S.spice.et2utc(T.get('epoch', 0), 'ISOC', 0)} UTC")
             elif T.get("kind") == "rendezvous":
                 term = (f"rendezvous miss {T.get('position_error_km', float('nan')):.3f} km (tolerance "
-                        f"{ts.get('tol_pos_km', 1.0):.1f} km), velocity-matching burn {T.get('matching_burn_ms', float('nan')):.1f} m/s")
+                        f"{ts.get('tol_pos_km', 1.0):.1f} km), velocity-matching manoeuvre {T.get('matching_burn_ms', float('nan')):.1f} m/s")
             elif T.get("kind") == "orbit":
                 term = f"capture periapsis {T.get('periapsis_radius_km', float('nan')):,.1f} km (aim {T.get('rp_aim_km', 0):,.1f})"
             else:
@@ -1070,7 +1070,7 @@ class TransferPage(Page):
             f"v∞ at the Moon {b['vinf']:.3f} km/s.</p>"
             + ("<p>Integrated with the Earth, the Moon and the Sun as point masses (DE440). The patched conic it started from gives "
                f"{q['dv_tli'] * 1000:.0f} + {q['dv_loi'] * 1000:.0f} m/s.</p>" if q["integrated"] else
-               "<p>Patched conic: the correction with the integrated path did not converge for this date.</p>"))
+               "<p>Patched conic: the correction in the ephemeris model did not converge for this date.</p>"))
         self.compare.setHtml(self.budget.toHtml())
         self.anim_view.blockSignals(True)
         self.anim_view.clear()
@@ -1189,7 +1189,7 @@ class TransferPage(Page):
             for d in sol["dsm"]:
                 if d["dv"] > 1e-3 and d.get("r") is not None:
                     s.points(d["r"] / AU, (255, 170, 0), 8)
-            s.set_legend([((255, 200, 90), "spacecraft (path flown so far)")] +
+            s.set_legend([((255, 200, 90), "spacecraft (trajectory up to this time)")] +
                          [(col(k), nm(k)) for k in a["bodies"]])
 
         def info(i):

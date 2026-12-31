@@ -3,7 +3,7 @@
     from halo import burn_search as B
     p = B.Problem()                                  # the example of ESA's GODOT tutorial on burn epoch and delta-v
     p.delta_v(0.2)                                   # burn needed after 0.2 periods, along a fixed direction [km/s]
-    p.search("descent", start=(0.35,))               # the steps of steepest descent from a first guess
+    p.search("descent", start=(0.35,))               # the steps of steepest descent from an initial guess
 
 One impulsive burn takes the spacecraft from an orbit to one with a given semi-major axis. The semi-major axis after the
 burn depends on the speed alone, so for every time and direction the size of the burn follows from an equation of second
@@ -27,7 +27,7 @@ class Problem:
     raan: float = 0.2
     argp: float = 0.3
     nu: float = 0.1                               # true anomaly at the time zero
-    a_target: float = 7200.0                      # semi-major axis after the burn [km]
+    a_target: float = 7200.0                      # semi-major axis after the manoeuvre [km]
     free: bool = False                            # False: burn along `fixed`; True: any direction in the plane of the orbit
     fixed: tuple = (1.0, 0.0, 0.0)
     mu: float = MU
@@ -97,7 +97,7 @@ class Problem:
         return np.abs(self.delta_v(x[..., 0], x[..., 1] * np.pi / 2 if self.free else 0.0))
 
     def after(self, tau, alpha=0.0):
-        """State after the burn and the burn vector."""
+        """State after the manoeuvre and the manoeuvre vector."""
         r, v = self.state(tau)
         dv = self.delta_v(tau, alpha) * self.direction(r, v, alpha)
         return r, v + dv, dv
@@ -123,7 +123,7 @@ class Problem:
         return f0, g, H
 
     def search(self, method="descent", start=(0.35,), *, steps=40, tol=1e-6, seed=1, members=24):
-        """The steps of a method from a first guess: a list of dicts with x, cost and slope, for the population also all its members."""
+        """The steps of a method from an initial guess: a list of dicts with x, cost and slope, for the population also all its members."""
         if method == "population":
             return self._evolve(steps, seed, members)
         if method not in METHODS:

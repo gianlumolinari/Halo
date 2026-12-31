@@ -71,7 +71,7 @@ def test_units_and_labels_follow_the_section(window, poincare):
     p.section.setCurrentIndex(0)
     _wait(window, lambda: p.map["section"] == "periapsis" and p.res["section"] == "periapsis")
     window.apply_units()
-    assert "closest point" in axis.labelText
+    assert "longitude of the periapsis" in axis.labelText
 
 
 def test_the_system_sets_a_jacobi_constant_with_an_open_way(window, poincare):
@@ -92,14 +92,14 @@ def test_the_search_ends_in_the_nearer_valley(window):
     assert p.k == 1 and p.table.rowCount() == 2
     p.k = len(p.steps) - 1
     p.draw()
-    assert "not the deepest" in p.hint
+    assert "a local minimum" in p.hint
     x = p.p.state(0.1)[0]
     at = p._plane(x[None])[0]
     p.ship.setPos(*at)                                     # drag the spacecraft
     assert p.t0.value() == pytest.approx(0.1, abs=1e-3) and p.k == 0
     p.k = len(p.steps) - 1
     p.draw()
-    assert "the least possible" in p.hint
+    assert "the smallest value found" in p.hint
 
 
 @pytest.mark.parametrize("method", [0, 1, 2])

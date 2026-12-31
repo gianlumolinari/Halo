@@ -19,14 +19,14 @@ CARDS = [                                                  # in the order of the
     ("gallery_moontours.jpg", "Moon tours", "Tisserand graph, flybys, leveraging and endgame", "MoonToursPage"),
     ("gallery_orbits.jpg", "Periodic orbits", "Lyapunov, halo, retrograde and rarer families", "CR3BPPage"),
     ("gallery_poincare.jpg", "Poincaré map", "Order, chaos and resonant orbits at one energy", "PoincarePage"),
-    ("gallery_manifolds.jpg", "Manifolds and connections", "Tubes, Poincaré sections, and paths between orbits", "ConnectionsPage"),
+    ("gallery_manifolds.jpg", "Manifolds and connections", "Invariant manifold tubes, Poincaré sections and heteroclinic connections", "ConnectionsPage"),
     ("gallery_reach.jpg", "Reaching an orbit", "From a parking orbit to a halo orbit or the Gateway's", "OrbitTransferPage"),
     ("gallery_cyclers.jpg", "Cyclers", "Orbits that return to both bodies again and again", "CyclersPage"),
     ("gallery_rockets.jpg", "Rockets", "Which one can launch it, and at what time of day", "LaunchVehiclePage"),
     ("gallery_frames.jpg", "Frames and rotations", "Direction cosine matrices, one turn of the axes at a time", "FramesPage"),
     ("gallery_correction.jpg", "Differential correction", "Newton's method on a periodic orbit, matrix by matrix", "CorrectionPage"),
     ("gallery_build.jpg", "Building a manifold", "From a periodic orbit to its tube in seven steps", "ManifoldStepsPage"),
-    ("gallery_burn.jpg", "Optimising a manoeuvre", "Follow an optimiser to the cheapest burn", "BurnSearchPage"),
+    ("gallery_burn.jpg", "Optimising a manoeuvre", "Minimisation of the Δv of a manoeuvre", "BurnSearchPage"),
     ("gallery_papers.jpg", "Reproduce a paper", "Background, equations, and the printed numbers next to Halo's", "PapersPage"),
 ]
 # shown first in the "Design a mission to" box: name, atlas key

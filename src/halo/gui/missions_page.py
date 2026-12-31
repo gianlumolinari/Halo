@@ -239,7 +239,7 @@ class MissionsPage(Page):
         self.list.currentItemChanged.connect(self._picked)
         self.b_design = _button("Design a mission like this")
         self.b_design.clicked.connect(self.design)
-        self.b_atlas = _button("See it in the atlas")
+        self.b_atlas = _button("Open in the atlas")
         self.b_atlas.clicked.connect(self.atlas)
         self.form.addWidget(self.search)
         self.form.addWidget(self.list, 100)

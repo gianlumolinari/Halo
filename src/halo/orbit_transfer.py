@@ -539,7 +539,7 @@ def direct(orbit, *, h_km=185.0, t_max_days=30.0, n=6, eps_km=None, grid=None, p
 
 
 def _flyby_starts(orbit, home, rk, h_moon, t_max, count, seed, cancel):
-    """First guesses for `flyby`: random states close to the second body, followed back to
+    """Initial guesses for `flyby`: random states close to the second body, followed back to
     the home body and forward to the orbit, joined where the positions nearly agree."""
     from scipy.spatial import cKDTree
     m = orbit.model
@@ -628,7 +628,7 @@ def flyby(orbit, *, h_km=185.0, t_max_days=8.0, h_flyby_km=100.0, inclination=No
     to the orbit and the phase of arrival. Conditions: the path back in time
     has its periapsis on the parking orbit, the path forward meets the orbit,
     the flyby stays above `h_flyby_km`, the whole takes at most `t_max_days`.
-    The sum of the three burns is made smallest from `count` first guesses.
+    The sum of the three burns is made smallest from `count` initial guesses.
     With `faster`, the best one is then followed to shorter flight times.
     `inclination` [deg] of the parking orbit against the plane of the two
     bodies; None leaves it free."""

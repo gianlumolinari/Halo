@@ -22,30 +22,30 @@ class StationKeepingTab(QtWidgets.QWidget):
         from .cr3bp_lab_tabs import _pair
         self.page, self._r, self._for = page, None, None
         self.burns = _ispin(2, 1, 12)
-        self.burns.setToolTip("Evenly spaced in time, the first where the orbit crosses the xz plane far from the smaller body")
+        self.burns.setToolTip("Equally spaced in time; the first manoeuvre is at the crossing of the xz plane far from the smaller primary")
         self.ahead = _spin(1.0, 0.5, 9.5, 0.5, 1, "rev")
-        self.ahead.setToolTip("How far ahead a burn aims: it makes the velocity along x zero at this crossing of the xz plane")
+        self.ahead.setToolTip("Target of a manoeuvre: it nulls the x component of the velocity at this crossing of the xz plane")
         self.pos, self.vel = _spin(1.0, 0.0, 1000.0, 0.5, 2, "km"), _spin(1.0, 0.0, 1000.0, 0.5, 2, "cm/s")
         self.pos.setToolTip("Navigation error of each component of the position, one standard deviation")
         self.vel.setToolTip("Navigation error of each component of the velocity, one standard deviation")
         self.exe = _spin(1.0, 0.0, 50.0, 0.5, 1, "%")
-        self.exe.setToolTip("Error of a burn, as a part of its size, one standard deviation of each component")
+        self.exe.setToolTip("Execution error relative to the magnitude of the manoeuvre, one standard deviation per component")
         self.b_go = _button("Compute the cost", primary=True)
         self.b_go.clicked.connect(self.compute)
         bar = QtWidgets.QWidget()
         flow = FlowLayout(bar, margin=4, hspacing=8, vspacing=4)
-        for label, w in (("Burns per revolution", self.burns), ("Aim ahead", self.ahead), ("Position error", self.pos), ("Velocity error", self.vel), ("Burn error", self.exe)):
+        for label, w in (("Manoeuvres per revolution", self.burns), ("Aim ahead", self.ahead), ("Position error", self.pos), ("Velocity error", self.vel), ("Burn error", self.exe)):
             flow.addWidget(_pair(label, w))
         flow.addWidget(self.b_go)
         bar.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Maximum)
         self.kpi = KpiStrip()
-        self.total = plot2d("The burns added up", "time [days]", "sum of the burns [m/s]")
-        self.looks = plot2d("Cost for other look-ahead times", "revolutions ahead", "m/s per year")
+        self.total = plot2d("Cumulative Δv", "time [days]", "cumulative Δv [m/s]")
+        self.looks = plot2d("Annual Δv for other target crossings", "revolutions to the target crossing", "annual Δv [m/s]")
         left = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         left.addWidget(self.total)
         left.addWidget(self.looks)
         self.text = page.live_text(self, lesson=True, diagram="")
-        self.text.set_math("<p>How much propellant does it take to stay on the selected orbit for a year, when neither the state nor the burns are exact? "
+        self.text.set_math("<p>The annual Δv for station-keeping on the selected orbit is estimated by a Monte Carlo simulation with navigation and execution errors. "
                            "Press Compute the cost.</p>")
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
@@ -92,7 +92,7 @@ class StationKeepingTab(QtWidgets.QWidget):
         self._r = r
         good = r["kept"] > 0
         self.kpi.set_metrics([("Mean", f"{r['mean']:.2f} m/s per year" if good else "–"), ("95 % need less than", f"{r['p95']:.2f} m/s per year" if good else "–"),
-                            ("Average burn", f"{100 * r['burn_ms']:.2f} cm/s" if good else "–"), ("Burns in a year", f"{len(r['times_days']) / r['years']:.0f}"),
+                            ("Average burn", f"{100 * r['burn_ms']:.2f} cm/s" if good else "–"), ("Manoeuvres per year", f"{len(r['times_days']) / r['years']:.0f}"),
                             ("Trials that stayed", f"{r['kept']} of {r['trials']}")])
         self.draw()
 

@@ -688,7 +688,7 @@ def test_manoeuvres_earth_to_moon(window):
 def test_transfer_page_says_how_many_searches_agree(window):
     tp = window.page["TransferPage"]
     tp.show_agreement(dict(agree=4, of=4))
-    assert "4 of 4 searches" in tp.solutions_label.text() and "Search longer" in tp.solutions_label.text() and "no proof" in tp.solutions_label.toolTip()
+    assert "4 of 4 searches" in tp.solutions_label.text() and "Search longer" in tp.solutions_label.text() and "does not prove" in tp.solutions_label.toolTip()
     tp.show_agreement(None)
     assert tp.solutions_label.text() == tp.SOLUTIONS
     tp.SEARCH = (dict(gens=60, restarts=2, hops=3), dict(gens=60, restarts=3, hops=6))
@@ -1159,3 +1159,19 @@ def test_the_headings_of_the_sidebar_are_complete(window):
         assert label.font().bold() and item.sizeHint().height() >= label.sizeHint().height()
     assert seen >= 5
     assert all(t["nav_head"] != t["nav"] for t in theme.THEMES.values())
+
+
+def test_results_card_has_room_for_its_rows_at_once(window):
+    from PySide6 import QtWidgets
+    from halo.gui.stage import FactsCard
+    class Parent(QtWidgets.QWidget):
+        pass
+    parent = Parent()
+    parent.show()
+    card = FactsCard(parent)
+    card.show()
+    card.set_rows([("Duration", "9.000 d")])
+    one = card.sizeHint().height()
+    card.set_rows([("Duration", "9.000 d"), ("Model", "Sun, Moon")])
+    assert one > 28 and card.sizeHint().height() > one + 8               # measured before the event loop runs
+    parent.close()

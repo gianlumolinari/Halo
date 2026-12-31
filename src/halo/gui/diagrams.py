@@ -99,8 +99,8 @@ def orbit(s):
     s.math(p + [-52, 10], r"\mathbf{v}", RED)
     s.math((c[0] + a + 8, 102), r"r_p=a(1-e)", at="l", size=12)
     s.math((c[0] - a - 8, 102), r"r_a=a(1+e)", at="r", size=12)
-    s.text((c[0] + a + 8, 84), "closest point", at="l")
-    s.text((c[0] - a - 8, 84), "farthest point", at="r")
+    s.text((c[0] + a + 8, 84), "periapsis", at="l")
+    s.text((c[0] - a - 8, 84), "apoapsis", at="r")
 
 
 def flyby(s):
@@ -132,8 +132,8 @@ def flyby(s):
     s.arrow(B, B + 46 * o, RED)
     s.math(A + [26, 19], r"\mathbf{v}_\infty^-", RED)
     s.math(B + [38, 14], r"\mathbf{v}_\infty^+", RED)
-    s.text((412, 184), "same speed far away,", at="r")
-    s.text((412, 169), "another direction", at="r")
+    s.text((412, 184), "equal excess speeds,", at="r")
+    s.text((412, 169), "different directions", at="r")
 
 
 def lambert(s):
@@ -183,7 +183,7 @@ def pump(s):
     s.math(tip + [0, 38], r"\delta", GOLD)
     s.math((170, 64), r"\mathbf{V}_M")
     s.math(tip + [38, 25], r"v_\infty", RED)
-    s.text((50, 184), "The flyby moves the tip along the circle", at="l")
+    s.text((50, 184), "The flyby moves the end point along the circle", at="l")
 
 
 def axes(s):
@@ -207,7 +207,7 @@ def axes(s):
     s.math((292, 152), r"x'=x\,\cos\theta+y\,\sin\theta", at="l", size=11.5)
     s.math((292, 130), r"y'=y\,\cos\theta-x\,\sin\theta", at="l", size=11.5)
     s.text((292, 104), "one vector,", at="l")
-    s.text((292, 90), "two sets of axes", at="l")
+    s.text((292, 90), "two reference frames", at="l")
 
 
 def cr3bp(s):
@@ -254,8 +254,8 @@ def cr3bp(s):
         q = at(0.5 - mu, y * np.sqrt(3) / 2)
         s.disc(q, 2.6, RED)
         s.math(q + [-12, 5 * y], f"L_{n}", RED, 11.5)
-    s.text((412, 184), "axes turn with", at="r")
-    s.text((412, 170), "the two bodies", at="r")
+    s.text((412, 184), "rotating frame", at="r")
+    s.text((412, 170), "of the primaries", at="r")
     s.text((12, 184), "zero-velocity curve", at="l")
 
 
@@ -279,10 +279,10 @@ def shooting(s):
     s.math((372, 88), r"\dot{x}\neq0", RED, 12, "l")
     s.arrow((330, 60), (330, 18), GREEN)
     s.math((325, 26), r"\dot{x}=0", GREEN, 12, "r")
-    s.text((262, 178), "guess", RED, "l")
+    s.text((262, 178), "initial guess", RED, "l")
     s.text((200, 137), "corrected", GREEN)
-    s.text((205, 32), "second half:")
-    s.text((205, 19), "the mirror image")
+    s.text((205, 32), "second half by")
+    s.text((205, 19), "symmetry")
 
 
 def manifold(s):
@@ -302,11 +302,11 @@ def manifold(s):
         s.curve(c[0] + 62 * np.sinh(h), c[1] + k * 24 * np.cosh(h), "dim", 1.0, True)
         s.curve(c[0] + k * 58 * np.cosh(h), c[1] + 24 * np.sinh(h), "dim", 1.0, True)
     s.disc(c, 5.5, GOLD)
-    s.text(c + [0, -19], "the orbit", GOLD)
+    s.text(c + [0, -19], "periodic orbit", GOLD)
     s.math((356, 182), r"\mathbf{v}_u,\ \lambda_u>1", RED, 12, "r")
     s.math((356, 18), r"\mathbf{v}_s,\ \lambda_s<1", GREEN, 12, "r")
-    s.text((64, 182), "arrives", GREEN, "l")
-    s.text((64, 18), "leaves", RED, "l")
+    s.text((64, 182), "stable", GREEN, "l")
+    s.text((64, 18), "unstable", RED, "l")
 
 
 def transfer(s):
@@ -346,10 +346,10 @@ def leapfrog(s):
     s.math(p[0] + [10, -8], r"\mathbf{q}_0", at="l")
     s.math(p[2] + [0, 14], r"\mathbf{q}_1")
     s.math(p[4] + [10, 6], r"\mathbf{q}_2", at="l")
-    s.text((70, 108), "half drift", BLUE, "r")
-    s.text((146, 86), "kick", RED, "l")
-    s.text((160, 152), "half drift", BLUE, "r")
-    s.text((210, 40), "the kick changes the velocity, the drift the position")
+    s.text((70, 108), "drift, h/2", BLUE, "r")
+    s.text((146, 86), "kick, h", RED, "l")
+    s.text((160, 152), "drift, h/2", BLUE, "r")
+    s.text((210, 40), "kick: change of velocity; drift: change of position")
 
 
 def intervals(s):
@@ -366,8 +366,8 @@ def intervals(s):
         s.disc(q, 4)
     s.math((x[3] + 8, Y[3] - 10), r"\delta\mathbf{r},\ \delta\mathbf{v}", RED, at="l")
     s.text((x[0], Y[0] - 16), "states of the file", None, "l")
-    s.text((x[1] + 8, Y[1] - 6), "flown with the model", BLUE, "l")
-    s.text((x[3] + 8, Y[3] - 28), "a burn acted here", RED, "l")
+    s.text((x[1] + 8, Y[1] - 6), "propagated in the model", BLUE, "l")
+    s.text((x[3] + 8, Y[3] - 28), "manoeuvre", RED, "l")
 
 
 def islands(s):
@@ -391,14 +391,14 @@ def islands(s):
         s.disc((c0, 104), 4)
     s.text((125, 88), "stable", GOLD)
     s.text((210, 66), "unstable", None)
-    s.text((210, 12), "each closed curve holds the points of one orbit")
+    s.text((210, 12), "each closed curve: one quasi-periodic trajectory")
 
 
 def valleys(s):
-    """A cost with two valleys, and the steps of a search that ends in the nearer one."""
+    """A cost function with two minima, and the iterates of a search that converges to the nearer, higher one."""
     s.arrow((40, 24), (392, 24), "dim", 1.2)
     s.arrow((40, 24), (40, 190), "dim", 1.2)
-    J = lambda q: 108 + 46 * np.cos((q - 40) / 340 * 4 * np.pi) + 16 * np.sin((q - 40) / 340 * 2 * np.pi - 1.2)  # noqa: E731
+    J = lambda q: 108 + 46 * np.cos((q - 40) / 340 * 4 * np.pi) - 16 * np.sin((q - 40) / 340 * 2 * np.pi - 1.2)  # noqa: E731
     x = np.linspace(48, 374, 300)
     s.curve(x, J(x), BLUE, 2.2)
     q = np.array([231.0, 254.0, 275.0, 290.0, 296.0])
@@ -406,9 +406,9 @@ def valleys(s):
         s.line((a, J(a)), (b, J(b)), GOLD, 1.8)
     for a in q:
         s.disc((a, J(a)), 4, GOLD)
-    s.text((q[0] + 8, J(q[0]) + 8), "first guess", GOLD, "l")
-    s.text((296, J(296.0) - 18), "a valley", None)
-    s.text((126, J(126.0) - 18), "the deepest", GREEN)
+    s.text((q[0] + 8, J(q[0]) + 8), "initial guess", GOLD, "l")
+    s.text((296, J(296.0) - 18), "local minimum", None)
+    s.text((126, J(126.0) - 18), "global minimum", GREEN)
     s.math((384, 38), r"\tau", "dim")
     s.math((58, 186), r"\Delta v", "dim")
 
@@ -432,13 +432,13 @@ def section(s):
     s.text((92, 176), "unstable manifold", RED, "l")
     s.text((372, 176), "stable manifold", GREEN, "r")
     s.text((219, 104), "transit", None)
-    s.text((219, 42), "where the curves cross: a connection", GOLD)
+    s.text((219, 42), "intersection: heteroclinic connection", GOLD)
 
 
 def arcs(s):
-    """The periodic orbit cut into arcs, flown among the real bodies: with gaps before the correction, without after it."""
+    """The periodic orbit divided into arcs in the ephemeris model: with defects before the correction, continuous after it."""
     n = 6
-    for c, gap, words, col in ((np.array([108.0, 92.0]), 1.0, "first guess: gaps", RED), (np.array([312.0, 92.0]), 0.0, "corrected: they join", GREEN)):
+    for c, gap, words, col in ((np.array([108.0, 92.0]), 1.0, "initial guess: defects", RED), (np.array([312.0, 92.0]), 0.0, "corrected: continuous", GREEN)):
         s.ellipse(c, 74, 48, c="dim", w=1.2, dash=True)
         s.disc(c + [-24, 0], 8, GOLD)
         shape = lambda a: 1 + 0.05 * np.cos(3 * a + 0.6) + 0.035 * np.sin(2 * a)  # noqa: E731
@@ -458,7 +458,7 @@ def arcs(s):
 
 
 def stability(s):
-    """A push within the plane of the orbit and one out of it, and the two things that can follow."""
+    """A perturbation in the plane of the orbit and one out of it, and the two kinds of linear motion that follow."""
     # the orbit from above
     c = np.array([105.0, 138.0])
     s.ellipse(c, 62, 34, c=BLUE, w=2.0)
@@ -466,7 +466,7 @@ def stability(s):
     p = c + [62 * np.cos(0.75), 34 * np.sin(0.75)]
     s.disc(p, 3.6)
     s.arrow(p, p + [21, 17], RED, 2.2)
-    s.text((105, 190), "push in the plane: ν in plane", None)
+    s.text((105, 190), "in-plane perturbation: ν in plane", None)
     # the orbit from the side
     d = np.array([315.0, 136.0])
     s.ellipse(d, 66, 12, c=BLUE, w=2.0)
@@ -474,12 +474,12 @@ def stability(s):
     p = d + [66 * np.cos(-0.7), 12 * np.sin(-0.7)]
     s.disc(p, 3.6)
     s.arrow(p, p + [0, 34], RED, 2.2)
-    s.text((315, 190), "push out of it: ν vertical", None)
+    s.text((315, 190), "out-of-plane perturbation: ν vertical", None)
     s.line((14, 92), (406, 92), "dim", 0.8)
     # what follows
     t = np.linspace(0, 1, 240)
-    for x0, words, tex, y, col in ((24, "stays near", r"|\nu|\leq1", 9 * np.cos(2 * np.pi * 3.3 * t), GREEN),
-                                   (234, "leaves", r"|\nu|>1", 1.4 * np.exp(3.35 * t), RED)):
+    for x0, words, tex, y, col in ((24, "oscillation", r"|\nu|<1", 9 * np.cos(2 * np.pi * 3.3 * t), GREEN),
+                                   (234, "growth", r"|\nu|>1", 1.4 * np.exp(3.35 * t), RED)):
         s.arrow((x0, 34), (x0 + 168, 34), "dim", 1.0)
         s.curve(x0 + 150 * t, 34 + y, col, 2.0)
         s.math((x0 + 24, 74), tex, col, 12.5)

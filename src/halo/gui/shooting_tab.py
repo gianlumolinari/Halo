@@ -1,4 +1,4 @@
-"""Tab of the Differential correction page: the same correction with the orbit cut into arcs, next to the one with a single arc."""
+"""Tab of the Differential correction page: multiple shooting with the orbit divided into arcs, compared with single shooting."""
 from __future__ import annotations
 
 import numpy as np
@@ -21,11 +21,11 @@ class ShootingTab(QtWidgets.QWidget):
         super().__init__(page)
         self.page, self.view, self.runs, self._key = page, view, None, None
         self.arcs, self.error = _ispin(5, 2, 8), _spin(600.0, 0.0, 1e7, 100.0, 0, "km")
-        self.arcs.setToolTip("Into how many pieces of the same duration the period is cut")
-        self.error.setToolTip("How far each point of the guess is moved away from the orbit, in a random direction; its velocity by the same number of units")
+        self.arcs.setToolTip("Number of arcs of equal duration into which the period is divided")
+        self.error.setToolTip("Displacement of each point of the initial approximation from the orbit, in a random direction; the velocity is displaced by the same number of nondimensional units")
         bar = QtWidgets.QHBoxLayout()
         bar.setContentsMargins(8, 6, 8, 0)
-        for label, w in (("Arcs", self.arcs), ("Error of the guess", self.error)):
+        for label, w in (("Arcs", self.arcs), ("Error of the initial guess", self.error)):
             bar.addWidget(QtWidgets.QLabel(label))
             bar.addWidget(w)
             bar.addSpacing(12)
@@ -89,11 +89,11 @@ class ShootingTab(QtWidgets.QWidget):
             sc.line(np.vstack([a[-1], it["X"][(j + 1) % n, :3]]), GAP, 3.0)
         mid = 0.5 * (ref[:, :3].min(0) + ref[:, :3].max(0))
         sc.fit(mid + 1.35 * (ref[:, :3] - mid))
-        sc.set_legend([(ARCS[0], f"The {n} arcs, each from its own start"), ((255, 255, 255), "Starts"), (GAP, "Gaps"), (SLATE, "Orbit that the guess was made from")])
+        sc.set_legend([(ARCS[0], f"The {n} arcs, each from its own initial state"), ((255, 255, 255), "Initial states"), (GAP, "Defects"), (SLATE, "Orbit used for the initial guess")])
         p = self.view["plot"]
         p.clear()
         p.addLegend(offset=(10, 10))
-        for run, color, name in ((one, GAP, "1 arc, from the same first point"), (many, ARCS[0], f"{n} arcs")):
+        for run, color, name in ((one, GAP, "1 arc, same first point"), (many, ARCS[0], f"{n} arcs")):
             r = np.log10(np.maximum([q["residual"] for q in run["iterations"]], 1e-17))
             p.plot(np.arange(len(r)), r, pen=pen(color, 2.0), symbol="o", symbolSize=8, symbolBrush=color, name=name)
         p.plot([k], [np.log10(max(it["residual"], 1e-17))], pen=None, symbol="o", symbolSize=14, symbolBrush=(255, 205, 86))
@@ -109,61 +109,63 @@ def shooting_html(run, one, k, theme):
     its, it, m, n = run["iterations"], run["iterations"][k], run["model"], run["arcs"]
     T, last = Text(theme), k == len(run["iterations"]) - 1
     T.title(f"Multiple shooting, iteration {k} of {len(its) - 1}")
-    T.head("Why cut the orbit", False)
+    T.head("Purpose of the division into arcs", False)
     a, b = one["iterations"][0], its[0]
-    T.par(f"An error at the start grows along the orbit. Over a whole period it can grow ${number(a['growth'], 0)}$ times here, over one of {n} arcs only ${number(b['growth'], 1)}$ times. "
-          f"So a guess that is {run['error_km']:,.0f} km wrong misses its start by {_km(a['gap_km'][0])} km after one period, but no arc misses the next one by more than {_km(b['gap_km'].max())} km. "
-          "Newton's method follows the tangent, and the tangent is only good for small misses.")
+    T.par("Multiple shooting avoids the integration of a strongly unstable orbit over a long time (Gómez and Mondelo 2001, Sect. 2.1). To first order, a deviation in the initial state is multiplied by at most the largest singular value of the state transition matrix. "
+          f"In this example the factor is ${number(a['growth'], 0)}$ over the whole period and at most ${number(b['growth'], 1)}$ over one of {n} arcs. "
+          f"With a displacement of {run['error_km']:,.0f} km in the initial approximation, the final position after one period differs from the initial position by {_km(a['gap_km'][0])} km, whereas the largest defect in position between consecutive arcs is {_km(b['gap_km'].max())} km. "
+          "Newton's method uses a linearisation of the constraints, which is accurate only for small defects.")
     if not one["converged"]:
-        T.par(f"In the plot: with one arc the correction gets stuck, with {n} arcs " + ("it converges." if run["converged"] else "it gets further, but this guess is too bad for them too."))
+        T.par(f"The plot compares the norm of the constraints in both computations. The iteration with one arc does not converge, and the iteration with {n} arcs " + ("converges." if run["converged"] else "does not reach the tolerance either."))
     else:
-        T.par("In the plot: this orbit and this error are kind enough for one arc too. Try a halo orbit or a larger error.")
+        T.par("The plot compares the norm of the constraints in both computations. For this orbit and this error, the iteration with one arc converges as well. The difference between the methods appears for a more unstable orbit, such as a halo orbit, or for a larger error.")
     T.head("Unknowns and conditions", False)
-    T.par(f"The unknowns are the {n} starting states and the period, ${6 * n}+1={6 * n + 1}$ numbers. Each arc is flown for $T/{n}$, and it must end where the next one starts; the last one ends at the first point:")
+    T.par(rf"The unknowns are the initial states $\mathbf{{x}}_i$ of the $n={n}$ arcs and the period $T$, in total ${6 * n}+1={6 * n + 1}$ scalars. Each arc is integrated over the time $T/{n}$. Its final state must coincide with the initial state of the next arc, and the final state of the last arc must coincide with $\mathbf{{x}}_1$ (Pavlak 2013, Eq. 3.63 and Sect. 3.3.2; Gómez and Mondelo 2001, Eq. 2):")
     T.eq(r"X=(\mathbf{x}_1,\dots,\mathbf{x}_n,T)\,,\qquad \mathbf{F}_i=\varphi_{T/n}(\mathbf{x}_i)-\mathbf{x}_{i+1}=0\,,\qquad \mathbf{x}_{n+1}=\mathbf{x}_1")
-    T.par(r"$\varphi_t(\mathbf{x})$ is the state after flying from $\mathbf{x}$ for the time $t$. The gaps now, in km and m/s:")
+    T.par(r"Here $\varphi_t(\mathbf{x})$ is the flow of the equations of motion, that is, the state at the time $t$ for the initial state $\mathbf{x}$ at $t=0$. The defects $\mathbf{F}_i$ of the current iteration have the following magnitudes in position [km] and velocity [m/s]:")
     v = 1e3 * m.lstar / m.tstar
     T.out.append("<table cellpadding='3'><tr><th align='left'>Arc</th>" + "".join(f"<td align='right'>{j + 1}</td>" for j in range(n)) + "</tr><tr><th align='left'>Position</th>"
                  + "".join(f"<td align='right'>{_plain(g)}</td>" for g in it["gap_km"]) + "</tr><tr><th align='left'>Velocity</th>"
                  + "".join(f"<td align='right'>{_plain(np.linalg.norm(g[3:]) * v)}</td>" for g in it["gaps"]) + "</tr></table>")
     if last:
-        T.head("Done" if run["converged"] else "No way on", False)
+        T.head("Converged solution" if run["converged"] else "No convergence", False)
         if run["converged"]:
-            T.par(rf"$\|F\|={power(it['residual'])}$: the {n} arcs are one closed orbit. The period changed from {run['period0'] * m.tstar / K.DAY:.5f} to {it['T'] * m.tstar / K.DAY:.5f} days: the method found "
-                  "a periodic orbit near the guess, not the one that the guess was made from.")
+            T.par(rf"With $\|F\|={power(it['residual'])}$, the {n} arcs form one closed orbit within the tolerance $10^{{-9}}$. The period changed from {run['period0'] * m.tstar / K.DAY:.5f} to {it['T'] * m.tstar / K.DAY:.5f} days. The solution is a member of the family "
+                  "near the initial approximation and in general not the orbit from which this approximation was generated.")
         else:
-            T.par("No part of the step makes the gaps smaller, or the largest number of iterations is reached. Take more arcs or a better guess.")
-        T.head("Where it is used")
-        T.par("For orbits in the ephemeris model, which have no symmetry to use, and for long transfers. There the times of the points are unknowns too, and jumps in velocity can be allowed at some of them: "
-              "these are the burns. In Halo: the tab Ephemeris of the page Periodic orbits.")
+            T.par("No admissible fraction of the step reduces the norm of the defects, or the maximum number of iterations is reached. A larger number of arcs or a more accurate initial approximation is required.")
+        T.head("Application in the ephemeris model")
+        T.par("In an ephemeris model the equations of motion depend on time. The epochs of the patch points and the durations of the arcs are then additional unknowns, and continuity in time is an additional constraint (Pavlak 2013, Eqs. 3.46 to 3.49). "
+              "For transfers, discontinuities in velocity are permitted at selected points, where they represent impulsive manoeuvres (Sect. 5.4 there). In the program, the tab Ephemeris model of the page Periodic orbits applies this form of the method.")
         _sources(T)
         return T.html()
-    T.head("How the gaps depend on the unknowns")
-    T.par(r"Moving the start $\mathbf{x}_i$ moves the end of its own arc by the state transition matrix $\Phi_i$; moving $\mathbf{x}_{i+1}$ moves the place where arc $i$ should end. "
-          r"A longer period moves each end along the flight, by $\mathbf{f}/n$:")
+    T.head("Jacobian matrix of the constraints")
+    T.par(r"The derivative of $\mathbf{F}_i$ with respect to $\mathbf{x}_i$ is the state transition matrix $\Phi_i$ of arc $i$, and the derivative with respect to $\mathbf{x}_{i+1}$ is $-I$. "
+          r"The derivative with respect to the period is $\mathbf{f}_i/n$, where $\mathbf{f}_i$ is the right-hand side of the equations of motion at the end of arc $i$. For $n>1$ the Jacobian matrix is (compare Pavlak 2013, Eq. 3.49, for arcs with separate durations)")
     T.eq(r"DF=\begin{bmatrix}\Phi_1&-I&0&\cdots&\mathbf{f}_1/n\\0&\Phi_2&-I&\cdots&\mathbf{f}_2/n\\\vdots&&\ddots&\ddots&\vdots\\-I&0&\cdots&\Phi_n&\mathbf{f}_n/n\end{bmatrix}")
-    T.par("Most of it is zero: an arc knows only its own start and the next one. The first of the matrices, and the first gap:")
+    T.par("The matrix is sparse, because each defect depends only on the initial states of two consecutive arcs and on the period. The first state transition matrix and the first defect are, in nondimensional units,")
     T.eq(rf"\Phi_1={numbers(it['phi'][0], 3)}")
     T.eq(rf"\mathbf{{F}}_1={numbers(it['gaps'][0], 6)}")
-    T.head("The step", False)
-    T.par(rf"There are {6 * n + 1} unknowns and {6 * n} equations $DF\,\Delta X=-F$. Every orbit of the family and every shift along the orbit is a solution, so at a solution one equation follows from the others: "
-          r"the Jacobi constant is the same at both ends of an arc. Of all steps the shortest is taken. "
-          r"The shortest $\Delta X$ has no part that $DF$ does not see, so it is a combination of the rows of $DF$:")
+    T.head("Newton step of minimum norm", False)
+    T.par(rf"Linearisation of the constraints yields the {6 * n} equations $DF\,\Delta X=-F$ for {6 * n + 1} unknowns (Pavlak 2013, Eq. 3.6). The solution is not unique, because the other members of the family and the same orbit with shifted initial points also satisfy the constraints. "
+          r"Among all solutions of the linear system, the one of minimum Euclidean norm is selected, as in Gómez and Mondelo (2001, Sect. 2.1). "
+          r"This $\Delta X$ has no component in the null space of $DF$ and is therefore a linear combination of the rows of $DF$:")
     T.lines([r"\Delta X&=DF^{T}\lambda", r"DF\,DF^{T}\lambda&=-F", r"\Delta X&=-DF^{+}F"])
-    T.par(r"$DF^{+}$ is the pseudo-inverse. Where the rows of $DF$ are independent it is $DF^{T}(DF\,DF^{T})^{-1}$. At a solution that inverse does not exist, so the step is computed by least squares.")
+    T.par(r"Here $DF^{+}$ is the pseudo-inverse. If the rows of $DF$ are linearly independent, it is equal to $DF^{T}(DF\,DF^{T})^{-1}$ (Pavlak 2013, Eq. 3.12). At a solution the rows are linearly dependent: the Jacobi constant has the same value at both ends of an arc, so that one of the constraints is implied by the others (p. 53 there). "
+          r"The inverse does not exist in this case, and the program computes the step by a least-squares method based on the singular value decomposition.")
     s, d = it["step"], its[k + 1]
-    T.par("In numbers, for the first start and the period:")
+    T.par("The corrections of the first initial state and of the period are")
     T.eq(rf"\Delta\mathbf{{x}}_1={numbers(s[:6], 6)}\,,\qquad\Delta T={number(s[-1], 6)}")
     if it["taken"] < 1:
-        T.par(f"The whole step would make the gaps larger, so only ${it['taken']:g}$ of it is taken.")
-    T.par(rf"$\|F\|$ goes from ${power(it['residual'])}$ to ${power(d['residual'])}$" + (", about its square times a constant: the number of correct digits doubles." if it["residual"] < 1e-2 else "."))
+        T.par(f"The full step would increase the norm of the defects. The step is therefore multiplied by ${it['taken']:g}$.")
+    T.par(rf"The norm $\|F\|$ changes from ${power(it['residual'])}$ to ${power(d['residual'])}$" + (". Near a solution, quadratic convergence is expected: the new norm is approximately proportional to the square of the previous one (Pavlak 2013, p. 32), until the error of the numerical integration is reached." if it["residual"] < 1e-2 else "."))
     _sources(T)
     return T.html()
 
 
 def _sources(T):
-    T.par("<i>Sources: Stoer and Bulirsch, Introduction to Numerical Analysis, Sec. 7.3.5 (multiple shooting). Pavlak, Trajectory Design and Orbit Maintenance Strategies in Multi-Body Dynamical Regimes, "
-          "PhD thesis, Purdue University (2013).</i>")
+    T.par("<i>Sources: Pavlak, Trajectory Design and Orbit Maintenance Strategies in Multi-Body Dynamical Regimes, PhD thesis, Purdue University (2013), sections 3.1, 3.2.5, 3.3.2 and 5.4. "
+          "Gómez and Mondelo, The dynamics around the collinear equilibrium points of the RTBP, Physica D 157 (2001), section 2.1.</i>")
 
 
 def _plain(v):

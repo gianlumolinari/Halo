@@ -1,4 +1,4 @@
-"""Page: how a guess becomes a periodic orbit, and one orbit a family, with every matrix of every step."""
+"""Page: differential correction of a periodic orbit and continuation of its family, with the matrices of every step."""
 from __future__ import annotations
 
 import numpy as np
@@ -60,39 +60,39 @@ def newton_html(dc, k):
     held = f"$z_0={x[2]:.6f}$" if spatial else f"$x_0={x[0]:.6f}$"
     out = [f"<p style='margin:0 0 4px 0; font-size:16px;'><b>Iteration {k} of {len(its) - 1}</b></p>",
            _head("The unknowns"),
-           _par(f"{'The first guess' if k == 0 else 'After the last step'}, with {held} held so that one orbit of the family is picked:"),
+           _par(f"{'Initial approximation' if k == 0 else 'Result of the previous step'}. The condition {held} selects one member of the family:"),
            f"$$X_{k}={names}={column(X, fixed(10))}$$",
-           _head("Fly half a period and look"),
-           _par("The orbit starts on the $xz$ plane at a right angle. It closes if it meets that plane at a right angle again, so these must be zero:"),
+           _head("Propagation over half a period"),
+           _par("The initial velocity is perpendicular to the $xz$ plane. The orbit is periodic if the next intersection with this plane is also perpendicular, so that the following components must vanish:"),
            f"$$F(X_{k})={cond}={column(it['F'])}$$",
-           _par(rf"$\|F\|={sci(it['residual'])}$. Flown for a whole period, the orbit misses its start by ${sci(it['closure_km'])}$ km.")]
+           _par(rf"$\|F\|={sci(it['residual'])}$. After integration over a full period, the distance between the final and the initial position is ${sci(it['closure_km'])}$ km.")]
     if last and dc["converged"]:
-        out += [_head("Done"),
+        out += [_head("Converged solution"),
                 _par(rf"$\|F\|<10^{{-11}}$: the orbit is periodic. Its period is ${it['period_days']:.6f}$ days and its Jacobi constant "
-                     rf"$C={it['C_J']:.9f}$; along the orbit $C$ changes by ${sci(it['jacobi_drift'], 1)}$, which is the error of the integration.")]
+                     rf"$C={it['C_J']:.9f}$; along the orbit $C$ changes by ${sci(it['jacobi_drift'], 1)}$, which measures the error of the numerical integration.")]
         if len(its) > 3:
             r = [q["residual"] for q in its]
-            out.append(_par(r"The errors were " + ", ".join(f"${sci(q, 1)}$" for q in r) + ". Close to the solution each is about the square of the one "
-                            "before, times a constant: the number of correct digits doubles."))
+            out.append(_par(r"The constraint norms of the iterations were " + ", ".join(f"${sci(q, 1)}$" for q in r) + ". Near the solution, each value is approximately proportional to the "
+                            "square of the preceding one, which corresponds to quadratic convergence."))
         return "".join(out)
     if it["step"] is None:
-        return "".join(out + [_head("No way on"), _par("No part of Newton's step makes the error smaller, or the largest number of iterations is reached. The "
-                                                         "guess is too far from an orbit: move it closer.")])
+        return "".join(out + [_head("No convergence"), _par("No fraction of the Newton step reduces the constraint norm, or the maximum number of iterations is reached. An "
+                                                             "initial guess closer to a periodic orbit is required.")])
     n = its[k + 1]
     Xn = [n["x0"][0], n["x0"][4], n["Th"]] if spatial else [n["x0"][4], n["Th"]]
-    out += [_head("How the miss depends on the unknowns"),
+    out += [_head("Jacobian matrix of the constraints"),
             f"$$DF={symbols}={matrix_tex([[sci(q) for q in row] for row in it['DF']])}$$",
-            _par(r"$\Phi_{ij}$ says how much number $i$ of the state at $T/2$ moves when number $j$ of the start moves by one unit; the state is "
-                 r"$(x,y,z,\dot{x},\dot{y},\dot{z})$. In the last column the end time moves, and the state moves along the trajectory: these are its rates."),
-            _head("Newton's step"),
+            _par(r"$\Phi_{ij}$ is the partial derivative of component $i$ of the state at $T/2$ with respect to component $j$ of the initial state, for the state "
+                 r"$(x,y,z,\dot{x},\dot{y},\dot{z})$. The last column contains the time derivatives of the final state."),
+            _head("Newton step"),
             f"$$\\Delta X=-DF^{{-1}}F={column(it['step'])}$$"]
     a, cond = it["taken"], it["cond_J"]
     if a < 1:
-        out.append(_par(rf"The whole step would make $\|F\|$ larger, so ${a:g}$ of it is taken."))
+        out.append(_par(rf"The full step would increase $\|F\|$; the step is therefore multiplied by ${a:g}$."))
     out += [f"$$X_{{{k + 1}}}=X_{k}+{'' if a == 1 else f'{a:g}' + chr(92) + ','}\\Delta X={column(Xn, fixed(10))}$$",
-            _par((rf"The condition number of $DF$ is ${sci(cond, 1) if cond >= 1e5 else f'{cond:.1f}'}$: about ${int(np.log10(max(cond, 1.0)))}$ of the 16 digits of "
-                  "a computer number are lost in this step. " if np.isfinite(cond) else "$DF$ is singular here. ")
-                 + f"One time unit is {m.tstar / K.DAY:.4f} days, one length unit {m.lstar:,.0f} km.")]
+            _par((rf"The condition number of $DF$ is ${sci(cond, 1) if cond >= 1e5 else f'{cond:.1f}'}$: about ${int(np.log10(max(cond, 1.0)))}$ of the 16 significant digits of "
+                  "double precision are lost in the solution of this linear system. " if np.isfinite(cond) else "$DF$ is singular here. ")
+                 + f"The unit of time is {m.tstar / K.DAY:.4f} days and the unit of length {m.lstar:,.0f} km.")]
     return "".join(out)
 
 
@@ -105,94 +105,97 @@ def continuation_html(pa, k):
     c = "three" if spatial else "two"
     f8 = fixed(8)
     out = [f"<p style='margin:0 0 4px 0; font-size:16px;'><b>Member {k + 1} of {len(mem)}</b></p>",
-           _head("One unknown more than conditions"),
-           _par(f"Now nothing is held: {n} unknowns and {c} conditions leave a curve of solutions, the family. Lengths and speeds are in Hill radii "
-                "of the smaller body here, so that all unknowns have a similar size."),
+           _head("One-parameter family"),
+           _par(f"With no coordinate fixed, {n} unknowns and {c} constraints define a one-parameter family of solutions. Lengths and speeds are scaled with the Hill radius "
+                "of the smaller primary here, so that the unknowns have similar magnitudes."),
            f"$$U_{{{k + 1}}}={U}={column(q['U'], f8)}$$",
            _par(rf"$C={q['C_J']:.6f}$, period ${q['period_days']:.4f}$ days, stability index $\nu={q['nu']:.3f}$ "
-                + (r"(stable)." if q["nu"] <= 1 + 1e-6 else r"(unstable: above 1)."))]
+                + (r"(stable)." if q["nu"] <= 1 + 1e-6 else r"(unstable, $\nu>1$)."))]
     if k == len(mem) - 1:
         return "".join(out)
     nxt = mem[k + 1]
     pred = q["U"] + q["step"] * q["tangent"]
-    out += [_head("The direction of the family"),
-            _par(r"Along the family $F(U(s))=0$ for every $s$. Differentiating with respect to $s$ gives"),
+    out += [_head("Tangent of the family"),
+            _par(r"Along the family, $F(U(s))=0$ for every $s$. Differentiation with respect to $s$ yields"),
             r"$$DF(U)\,\frac{dU}{ds}=0$$",
-            _par(r"so the unit tangent $\hat{t}$ is the null vector of $DF$:"),
+            _par(r"so that the unit tangent $\hat{t}$ is the null vector of $DF$:"),
             f"$$\\hat{{t}}={column(q['tangent'], f8)}$$",
-            _head("Predict"),
+            _head("Predictor"),
             f"$$U^*=U_{{{k + 1}}}+\\Delta s\\,\\hat{{t}}={column(pred, f8)}\\,,\\qquad\\Delta s={q['step']:.4f}$$",
-            _head("Correct"),
-            _par(r"Newton's method again, with one more condition: the solution lies at the distance $\Delta s$ measured along $\hat{t}$."),
+            _head("Corrector"),
+            _par(r"Newton's method is applied to the constraints and the pseudo-arclength condition, which prescribes the projection $\Delta s$ of the step on $\hat{t}$."),
             r"$$\begin{bmatrix}DF\\\hat{t}^T\end{bmatrix}\Delta U=-\begin{bmatrix}F(U)\\(U-U_k)\cdot\hat{t}-\Delta s\end{bmatrix}$$",
             f"$$U_{{{k + 2}}}={column(nxt['U'], f8)}\\,,\\qquad\\|U_{{{k + 2}}}-U^*\\|={sci(np.linalg.norm(nxt['U'] - pred))}$$",
-            _par(r"The extra row keeps the matrix regular where the family turns back in $x_0$, in $z_0$ or in $C$. Stepping in one of these "
-                 "numbers alone would fail there.")]
+            _par(r"The additional row keeps the matrix regular at extrema of $x_0$, $z_0$ or $C$ along the family, where a continuation in this "
+                 "parameter alone would fail.")]
     return "".join(out)
 
 
 # ------------------------------------------------------------------ the derivation
 def mathematics_html():
     return "".join([
-        _par("A guess of a periodic orbit does not close. By how much must the start change so that it does? The answer needs the "
-             "derivative of the end of a trajectory with respect to its start."),
+        _par("A periodic orbit of the circular restricted three-body problem (CR3BP) is computed from an initial approximation by Newton's method. The "
+             "correction requires the derivative of the final state of a trajectory with respect to its initial state, which is the state transition matrix."),
         _head("Equations of motion", True),
-        _par(r"Circular restricted three-body problem in the rotating frame; lengths in units of the distance between the two bodies, time in units of "
-             r"their period over $2\pi$; the bodies stand at $(-\mu,0,0)$ and $(1-\mu,0,0)$:"),
+        _par(r"The rotating frame has its origin at the barycentre of the primaries. Lengths are divided by the distance between the primaries, and time by the inverse of "
+             r"their mean motion. The primaries are located at $(-\mu,0,0)$ and $(1-\mu,0,0)$, where $\mu$ is the mass ratio, and $r_1$ and $r_2$ denote the distances from them "
+             "([1], equations 2.20 to 2.28):"),
         r"$$\begin{aligned}\ddot{x}-2\dot{y}&=\Omega_x\,,\quad\ddot{y}+2\dot{x}=\Omega_y\,,\quad\ddot{z}=\Omega_z\\"
         r"\Omega&=\frac{x^2+y^2}{2}+\frac{1-\mu}{r_1}+\frac{\mu}{r_2}\end{aligned}$$",
-        _par(r"As a system of first order for the state $\mathbf{x}=(x,y,z,\dot{x},\dot{y},\dot{z})$ this reads $\dot{\mathbf{x}}=f(\mathbf{x})$."),
-        _head("The state transition matrix", True),
-        _par(r"Let $\mathbf{x}(t;\mathbf{x}_0)$ be the trajectory that starts at $\mathbf{x}_0$, and"),
+        _par(r"For the state $\mathbf{x}=(x,y,z,\dot{x},\dot{y},\dot{z})$ these equations form the first-order system $\dot{\mathbf{x}}=f(\mathbf{x})$."),
+        _head("State transition matrix", True),
+        _par(r"Let $\mathbf{x}(t;\mathbf{x}_0)$ be the solution with the initial state $\mathbf{x}_0$. The state transition matrix is"),
         r"$$\Phi(t)=\frac{\partial\mathbf{x}(t;\mathbf{x}_0)}{\partial\mathbf{x}_0}$$",
-        _par(r"Differentiate $\dot{\mathbf{x}}=f(\mathbf{x})$ with respect to $\mathbf{x}_0$, exchange the two derivatives on the left and use the chain "
-             "rule on the right:"),
+        _par(r"Differentiation of $\dot{\mathbf{x}}=f(\mathbf{x})$ with respect to $\mathbf{x}_0$ and the chain rule yield the variational equations "
+             "([1], equations 3.19 to 3.27; [2], equation 4.2.5)"),
         r"$$\dot{\Phi}=A(t)\,\Phi\,,\qquad\Phi(0)=I\,,\qquad A=\frac{\partial f}{\partial\mathbf{x}}=\begin{bmatrix}0&I\\\Omega''&J\end{bmatrix}\,,"
         r"\qquad J=\begin{bmatrix}0&2&0\\-2&0&0\\0&0&0\end{bmatrix}$$",
-        _par(r"$\Omega''$ holds the second derivatives of $\Omega$, for example"),
+        _par(r"The matrix $\Omega''$ contains the second partial derivatives of $\Omega$. Differentiation of the expression above gives, for example,"),
         r"$$\Omega_{xx}=1-\frac{1-\mu}{r_1^3}-\frac{\mu}{r_2^3}+\frac{3(1-\mu)(x+\mu)^2}{r_1^5}+\frac{3\mu(x-1+\mu)^2}{r_2^5}\,,\qquad"
         r"\Omega_{xy}=3y\left(\frac{(1-\mu)(x+\mu)}{r_1^5}+\frac{\mu(x-1+\mu)}{r_2^5}\right)$$",
-        _par("These are 36 more differential equations, integrated together with the six of the trajectory. A small change of the start then moves the end by"),
+        _par("The 36 equations for the elements of the matrix are integrated simultaneously with the six equations of motion. If the final time is also varied, the "
+             "first-order variation of the final state is ([2], section 4.4, step 3)"),
         r"$$\delta\mathbf{x}(t)=\Phi(t)\,\delta\mathbf{x}_0+\dot{\mathbf{x}}(t)\,\delta t$$",
-        _par(r"where the second term is there when the end time changes too."),
-        _head("Symmetry turns a period into half a period", True),
-        _par(r"The equations of motion stay the same under $(x,y,z,t)\rightarrow(x,-y,z,-t)$: $\dot{x}$ and $\dot{z}$ change sign, $\dot{y}$ does not. "
-             "So the mirror image of a trajectory in the $xz$ plane, flown backwards, is a trajectory. One that meets this plane at a right "
-             "angle is its own mirror image. If it meets the plane at a right angle twice, at $t=0$ and at $t=T/2$, the second half is the mirror image "
-             "of the first and the orbit closes after $T$."),
-        _head("Conditions, unknowns and Newton's step", True),
-        _par(r"The start is $\mathbf{x}_0=(x_0,0,z_0,0,\dot{y}_0,0)$. The conditions are"),
-        r"$$F(X)=\begin{bmatrix}y(T/2)\\\dot{x}(T/2)\\\dot{z}(T/2)\end{bmatrix}=0\,,\qquad X=\begin{bmatrix}x_0\\\dot{y}_0\\T/2\end{bmatrix}\,,\qquad z_0\ \mathrm{held}$$",
-        _par("To first order"),
+        _head("Symmetry with respect to the xz plane", True),
+        _par(r"The equations of motion are invariant under $(x,y,z,t)\rightarrow(x,-y,z,-t)$, which reverses the signs of $\dot{x}$ and $\dot{z}$ and preserves that of $\dot{y}$ "
+             "([2], equation 3.3.1, for the planar problem). The reflection of a trajectory in the $xz$ plane, traversed backwards in time, is therefore also a trajectory. A trajectory that "
+             r"intersects the plane perpendicularly at $t=0$ and at $t=T/2$ is periodic with the period $T$, and only half of the orbit has to be computed ([1], section 3.3.1)."),
+        _head("Constraints, unknowns and Newton's method", True),
+        _par(r"The initial state is $\mathbf{x}_0=(x_0,0,z_0,0,\dot{y}_0,0)$. The conditions for a perpendicular intersection at $T/2$ are ([1], equation 3.61)"),
+        r"$$F(X)=\begin{bmatrix}y(T/2)\\\dot{x}(T/2)\\\dot{z}(T/2)\end{bmatrix}=0\,,\qquad X=\begin{bmatrix}x_0\\\dot{y}_0\\T/2\end{bmatrix}\,,\qquad z_0\ \mathrm{fixed}$$",
+        _par("Expansion of the constraint vector to first order yields the correction ([1], equations 3.4 to 3.8)"),
         r"$$F(X+\Delta X)=F(X)+DF\,\Delta X+\ldots=0\qquad\Rightarrow\qquad\Delta X=-DF^{-1}F$$",
-        _par(r"and the state transition matrix gives the elements of $DF$: numbers 2, 4 and 6 of the state are $y$, $\dot{x}$ and $\dot{z}$, and numbers 1 and 5 of "
-             r"the start are $x_0$ and $\dot{y}_0$, so"),
+        _par(r"The Jacobian matrix $DF$ consists of elements of the state transition matrix and of time derivatives of the final state ([1], equation 3.62, here with $z_0$ fixed). The second, "
+             r"fourth and sixth components of the state are $y$, $\dot{x}$ and $\dot{z}$; the first and the fifth component of the initial state are $x_0$ and $\dot{y}_0$:"),
         r"$$DF=\begin{bmatrix}\Phi_{21}&\Phi_{25}&\dot{y}\\\Phi_{41}&\Phi_{45}&\ddot{x}\\\Phi_{61}&\Phi_{65}&\ddot{z}\end{bmatrix}_{t=T/2}$$",
-        _par("Howell (1984) stops the integration where $y=0$ and removes the time from these equations. With the first row,"),
+        _par("If the integration is terminated at $y=0$, the first row of the linear system determines the variation of the final time,"),
         r"$$\delta(T/2)=-\frac{\Phi_{21}\,\delta x_0+\Phi_{25}\,\delta\dot{y}_0}{\dot{y}}$$",
-        _par("put into the other two rows this gives her two equations for $\\delta x_0$ and $\\delta\\dot{y}_0$:"),
+        _par("and its substitution into the other two rows leaves two equations for $\\delta x_0$ and $\\delta\\dot{y}_0$:"),
         r"$$\begin{bmatrix}\Phi_{41}-\Phi_{21}\,\ddot{x}/\dot{y}&\Phi_{45}-\Phi_{25}\,\ddot{x}/\dot{y}\\\Phi_{61}-\Phi_{21}\,\ddot{z}/\dot{y}&"
         r"\Phi_{65}-\Phi_{25}\,\ddot{z}/\dot{y}\end{bmatrix}\begin{bmatrix}\delta x_0\\\delta\dot{y}_0\end{bmatrix}=-\begin{bmatrix}\dot{x}\\\dot{z}\end{bmatrix}$$",
-        _par(r"For a planar orbit $z_0=0$ and $\dot{z}=0$ always. Then $x_0$ is held, and $\dot{y}_0$ and $T/2$ remain for $y=0$ and $\dot{x}=0$."),
-        _head("Why it is fast, and when it fails", True),
-        _par(r"The terms left out are of second order, so the new error is proportional to the square of the old one: $10^{-2}$, $10^{-4}$, $10^{-8}$. This "
-             r"holds near a solution. On an unstable orbit the elements of $\Phi$ grow like $|\lambda|^{t/T}$, with $\lambda$ the largest eigenvalue below: a small guess error becomes a large miss, and the "
-             "linear step is wrong. The cures are a better guess, a shorter step, or multiple shooting, which cuts the orbit into short arcs."),
-        _head("From one orbit to the family", True),
-        _par(r"Release the number that was held. $F(U)=0$ with $U=(x_0,z_0,\dot{y}_0,T/2)$ is three equations for four unknowns: a curve $U(s)$. "
-             r"Differentiating $F(U(s))=0$ shows that its tangent is the null vector of the $3\times4$ matrix $DF$:"),
+        _par(r"For a planar orbit, $z$ and $\dot{z}$ vanish identically. In this case $x_0$ is fixed, and the unknowns $\dot{y}_0$ and $T/2$ satisfy the conditions $y=0$ and $\dot{x}=0$ "
+             "([2], section 4.4, step 3)."),
+        _head("Convergence", True),
+        _par(r"Newton's method is expected to converge quadratically in the vicinity of a solution ([1], section 3.1), so that the constraint norm decreases, for example, from $10^{-2}$ to $10^{-4}$ and "
+             r"$10^{-8}$. On an unstable orbit the error of the initial state is amplified by the state transition matrix, and the first-order approximation may be insufficient for a distant "
+             "initial guess. In this case the step is reduced, the initial guess is improved, or the orbit is divided into several arcs (multiple shooting)."),
+        _head("Pseudo-arclength continuation", True),
+        _par(r"If the fixed coordinate is released, $F(U)=0$ with $U=(x_0,z_0,\dot{y}_0,T/2)$ represents three equations for four unknowns. Its solutions form a curve $U(s)$, the family of periodic orbits. "
+             r"Differentiation of $F(U(s))=0$ shows that the unit tangent $\hat{t}$ lies in the null space of the $3\times4$ matrix $DF$. The next member is determined from the augmented system "
+             "([1], equations 3.66 to 3.68):"),
         r"$$DF\,\hat{t}=0\,,\qquad U^*=U_k+\Delta s\,\hat{t}\,,\qquad\begin{bmatrix}F(U)\\(U-U_k)\cdot\hat{t}-\Delta s\end{bmatrix}=0$$",
-        _par(r"The prediction $U^*$ follows the tangent, and Newton's method solves the four equations on the right. This is pseudo-arclength continuation (Keller 1977)."),
-        _head("Stability", True),
-        _par(r"After a whole period a deviation is multiplied by the monodromy matrix $\Phi(T)$. Two of its eigenvalues are 1: one along the orbit, one because of the "
-             r"Jacobi constant. The others come in pairs $\lambda$, $1/\lambda$, and"),
-        r"$$\nu=\frac{1}{2}\left|\lambda+\frac{1}{\lambda}\right|$$",
-        _par(r"An orbit is linearly stable when both pairs have $|\lambda|=1$ and no eigenvalue is repeated. Where an eigenvalue passes through $+1$, a new family can branch off: the halo orbits leave the "
-             "planar Lyapunov family at such a point."),
+        _par(r"The predictor $U^*$ is the initial approximation of Newton's method for the four equations on the right."),
+        _head("Linear stability", True),
+        _par(r"The monodromy matrix $\Phi(T)$ maps an initial displacement to the displacement after one period, to first order ([2], equation 4.3.1). It has the eigenvalue 1 with the vector field as "
+             r"eigenvector ([2], section 4.3), and its eigenvalues occur in reciprocal pairs $\lambda$, $1/\lambda$ ([1], section 3.4). The stability index is defined by the eigenvalue of the largest modulus "
+             "([3], equation 4):"),
+        r"$$\nu=\frac{1}{2}\left(|\lambda_{\max}|+\frac{1}{|\lambda_{\max}|}\right)$$",
+        _par(r"The implementation evaluates the maximum of $\frac{1}{2}|\lambda+1/\lambda|$ over all eigenvalues, which is equal to $\nu$ if the eigenvalues are real or lie on the unit circle. "
+             r"A value of 1 indicates that no eigenvalue lies outside the unit circle; larger values indicate linear instability."),
         _head("Sources", True),
-        _par("Howell, Three-dimensional, periodic, halo orbits, Celestial Mechanics 32, 53–71 (1984). Keller, Numerical solution of bifurcation and nonlinear "
-             "eigenvalue problems, in Applications of Bifurcation Theory, Academic Press (1977). Koon, Lo, Marsden and Ross, Dynamical Systems, the Three-Body Problem and "
-             "Space Mission Design (2011)."),
+        _par("[1] T. A. Pavlak, Trajectory design and orbit maintenance strategies in multi-body dynamical regimes, Ph.D. thesis, Purdue University (2013)."),
+        _par("[2] W. S. Koon, M. W. Lo, J. E. Marsden and S. D. Ross, Dynamical Systems, the Three-Body Problem and Space Mission Design (2022)."),
+        _par("[3] D. J. Grebow, M. T. Ozimek, K. C. Howell and D. C. Folta, Multibody orbit architectures for lunar south pole coverage, J. Spacecraft Rockets 45 (2008), 344–358."),
     ])
 
 
@@ -200,7 +203,7 @@ def mathematics_html():
 class CorrectionPage(Page):
     FLOATING = False
     title = "Differential correction"
-    summary = "From a first guess to a periodic orbit and its family: every step of Newton's method with its matrices."
+    summary = "Computation of a periodic orbit and its family from an initial guess, with the matrices of every Newton step."
     MORE_INPUTS = ("Details",)
 
     def __init__(self, win):
@@ -212,15 +215,15 @@ class CorrectionPage(Page):
         self.family = QtWidgets.QComboBox()
         for name, key in FAMILIES:
             self.family.addItem(name, key)
-        self.form.addWidget(_group("Orbit to look for", [("System", self.system), ("Family", self.family)]))
+        self.form.addWidget(_group("Target orbit", [("System", self.system), ("Family", self.family)]))
         self.x0, self.z0, self.vy0, self.half = (_spin(0, -20, 20, 0.001, 8) for _ in range(4))
         self.half.setRange(0.01, 60)
         self.half.setToolTip("Half the period, in time units")
         self.z0.setToolTip("0 looks for a planar orbit")
-        self.b_reset = _button("Suggest a guess")
+        self.b_reset = _button("Suggest an initial guess")
         self.b_reset.setToolTip("Rounded numbers near a member of the chosen family")
         self.b_reset.clicked.connect(self.suggest)
-        self._for_newton = [_group("Your first guess", [("x₀ [LU]", self.x0), ("z₀ [LU]", self.z0), ("ẏ₀ [LU/TU]", self.vy0), ("T/2 [TU]", self.half),
+        self._for_newton = [_group("Initial guess", [("x₀ [LU]", self.x0), ("z₀ [LU]", self.z0), ("ẏ₀ [LU/TU]", self.vy0), ("T/2 [TU]", self.half),
                                                         self.b_reset])]
         self.form.addWidget(self._for_newton[0])
         self.maxit, self.steps, self.ds = _ispin(12, 1, 30), _ispin(14, 4, 40, 2), _spin(0.25, 0.05, 0.6, 0.05, 2)
@@ -241,7 +244,7 @@ class CorrectionPage(Page):
         self.tabs.addTab(self.newton["widget"], "Newton's method")
         self.tabs.addTab(self.follow["widget"], "Continuation")
         from .shooting_tab import ShootingTab
-        self.pieces = self._view("Size of the gaps at each iteration", "iteration", "log₁₀ of the gaps", lambda *_: self.shooting.draw())
+        self.pieces = self._view("Norm of the constraint violation at each iteration", "iteration", "log₁₀ of the constraint norm", lambda *_: self.shooting.draw())
         self.shooting = ShootingTab(self, self.pieces)
         self.tabs.addTab(self.shooting, "Multiple shooting")
         self.tabs.currentChanged.connect(self._tab)
@@ -321,8 +324,8 @@ class CorrectionPage(Page):
                                                         max_iter=self.maxit.value())
         except (ValueError, RuntimeError, FloatingPointError, np.linalg.LinAlgError) as e:
             self._dc = None
-            self.info.setText(f"No correction from this guess: {e}.")
-            self.newton["text"].set_math(_par(f"No correction from this guess: {e}."))
+            self.info.setText(f"No correction from this initial guess: {e}.")
+            self.newton["text"].set_math(_par(f"No correction from this initial guess: {e}."))
             for b in (self.b_open, self.b_copy):
                 b.setEnabled(False)
             return
@@ -334,7 +337,7 @@ class CorrectionPage(Page):
             self.info.setText(f"Periodic after {it['k']} iterations: C = {it['C_J']:.6f}, period {it['period_days']:.4f} days."
                               + (f" It passes through {hit[0]}." if hit else ""))
         else:
-            self.info.setText("Newton's method does not converge from this guess. Move it closer to an orbit.")
+            self.info.setText("Newton's method does not converge from this initial guess. Choose one closer to a periodic orbit.")
         for b in (self.b_open, self.b_copy):
             b.setEnabled(ok)
         s = self.newton["slider"]
@@ -440,8 +443,8 @@ class CorrectionPage(Page):
         ref = dc["reference_arc"][:, :3]
         mid = 0.5 * (ref.min(0) + ref.max(0))
         sc.fit(mid + 1.35 * (ref - mid))
-        sc.set_legend(([(CORAL, "First guess")] if k else []) + [(color, f"Iteration {k}, one period"), ((255, 255, 255), "Start"),
-                                                               (CORAL if it["closure_km"] > 1.0 else EMERALD, "End after one period")])
+        sc.set_legend(([(CORAL, "Initial guess")] if k else []) + [(color, f"Iteration {k}, one period"), ((255, 255, 255), "Initial state"),
+                                                               (CORAL if it["closure_km"] > 1.0 else EMERALD, "Final state after one period")])
         p, r = self.newton["plot"], np.log10(np.maximum([q["residual"] for q in its], 1e-17))
         p.clear()
         p.plot(np.arange(len(its)), r, pen=pen(CYAN, 2.0), symbol="o", symbolSize=8, symbolBrush=CYAN)

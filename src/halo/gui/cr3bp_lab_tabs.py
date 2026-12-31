@@ -165,10 +165,10 @@ class SpecialOrbitsTab(QtWidgets.QWidget):
         moon = r["min_alt_secondary_km"]
         self.kpis.set_metrics([
             ("Jacobi constant", f"{r['C_J']:.5f}"),
-            ("Time of one turn" if quasi else "Period", f"{r['period_days']:.2f} d"),
+            ("Time of one revolution" if quasi else "Period", f"{r['period_days']:.2f} d"),
             ("Stability index", "—" if quasi else f"{r['nu']:.3g}"),
-            ("Largest height |z|", f"{r['max_z_km']:,.0f} km"),
-            ("Lowest over the Moon", f"{moon:,.0f} km"),
+            ("Maximum |z|", f"{r['max_z_km']:,.0f} km"),
+            ("Minimum altitude, Moon", f"{moon:,.0f} km"),
         ])
         self.b_open.setEnabled(not quasi)
         x = ", ".join(f"{v:.8f}".rstrip("0").rstrip(".") if v else "0" for v in r["x0"])
@@ -204,13 +204,13 @@ COMPARE = [
     ("Period [d]", "", "period_days"),
     ("Stability", "Stability index: 1 or less is stable", "stability"),
     ("Doubles in [d]", "Time in which a small deviation doubles; longer means less station-keeping", "doubling_days"),
-    ("Lowest [km]", "Lowest altitude over the smaller body", "lowest_km"),
-    ("Highest [km]", "Highest altitude over the smaller body", "highest_km"),
-    ("N pole [%]", "Share of the time above 10° elevation at the north pole of the smaller body, axis normal to the plane of the "
+    ("Lowest [km]", "Minimum altitude above the smaller primary", "lowest_km"),
+    ("Highest [km]", "Maximum altitude above the smaller primary", "highest_km"),
+    ("N pole [%]", "Fraction of the time above 10° elevation at the north pole of the smaller primary, axis normal to the plane of the "
                    "two bodies", "north_pole_percent"),
-    ("S pole [%]", "Share of the time above 10° elevation at the south pole of the smaller body, axis normal to the plane of the "
+    ("S pole [%]", "Fraction of the time above 10° elevation at the south pole of the smaller primary, axis normal to the plane of the "
                    "two bodies", "south_pole_percent"),
-    ("Larger body seen [%]", "Share of the time in which the smaller body does not hide the larger one", "primary_visible_percent"),
+    ("Larger primary visible [%]", "Fraction of the time in which the larger primary is not occulted by the smaller one", "primary_visible_percent"),
 ]
 KEPT = ((255, 205, 86), (78, 196, 255), (255, 110, 190), (74, 222, 128), (190, 150, 255), (255, 140, 80), (120, 230, 220), (230, 230, 235))
 

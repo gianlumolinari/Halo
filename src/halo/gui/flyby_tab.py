@@ -28,9 +28,9 @@ class GravityAssistTab(QtWidgets.QWidget):
         self.angle.setWrapping(True)
         self.angle.setToolTip("Direction of B in the B-plane, from T towards R")
         self.reset = _button("As flown")
-        self.play = _button("▶ Fly")
+        self.play = _button("▶ Play")
         self.play.setCheckable(True)
-        self.play.setToolTip("The spacecraft on its way past the planet, much faster than in reality")
+        self.play.setToolTip("Animation of the motion on the planetocentric hyperbola, accelerated in time")
         top = QtWidgets.QHBoxLayout()
         top.setContentsMargins(6, 4, 6, 0)
         for w in (QtWidgets.QLabel("Flyby"), self.flyby, QtWidgets.QLabel("Altitude"), self.altitude, QtWidgets.QLabel("Angle θ of B"), self.angle, self.reset, self.play):
@@ -160,7 +160,7 @@ class GravityAssistTab(QtWidgets.QWidget):
 
     # ---- the spacecraft on the move
     def _play(self, on):
-        self.play.setText("❚❚ Stop" if on else "▶ Fly")
+        self.play.setText("❚❚ Stop" if on else "▶ Play")
         if on:
             if self.step() not in range(1, 6):
                 self.go(1)
@@ -233,7 +233,7 @@ class GravityAssistTab(QtWidgets.QWidget):
         view.append(orbit(b["v_planet"], PLANET, 1.6, 0.6))
         X = orbit(b["V_in"], IN, 2.4, 1.0 if k == 0 else 0.7)
         view.append(X[np.linalg.norm(X, axis=1) < far / au])
-        legend = [(PLANET, f"Orbit of {NAME[b['planet']]}"), (IN, "Spacecraft before")]
+        legend = [(PLANET, f"Orbit of {NAME[b['planet']]}"), (IN, "Orbit before the flyby")]
         s.points(at, PLANET, 10)
         s.label(at + [0, 0, 0.05 * np.linalg.norm(at)], name)
         L = 0.45 * np.linalg.norm(at) / max(np.linalg.norm(q) for q in (b["V_in"], b["V_out"], b["v_planet"]))
@@ -241,11 +241,11 @@ class GravityAssistTab(QtWidgets.QWidget):
             self._arrow(at, b["v_planet"] * L, PLANET, "V planet")
             self._arrow(at, b["V_in"] * L, IN, "V in")
             self._arrow(at + b["v_planet"] * L, b["vinf_in"] * L, AIM, "v∞ in")
-            legend.append((AIM, "Velocity seen from the planet"))
+            legend.append((AIM, "Velocity relative to the planet"))
         else:
             Y = orbit(b["V_out"], OUT, 2.6)
             view.append(Y[np.linalg.norm(Y, axis=1) < far / au])
-            legend.append((OUT, "Spacecraft after"))
+            legend.append((OUT, "Orbit after the flyby"))
             if k == 6:
                 self._arrow(at, b["V_in"] * L, IN, "V in")
                 self._arrow(at, b["V_out"] * L, OUT, "V out")
@@ -276,7 +276,7 @@ class GravityAssistTab(QtWidgets.QWidget):
         half = len(P) // 2
         s.line(P[: half + 1], IN, 3.0)
         s.line(P[half:], OUT, 3.0)
-        legend = [(IN, "On the way in"), (OUT, "On the way out")]
+        legend = [(IN, "Approach"), (OUT, "Departure")]
         close = P[half]
         if k in (1, 2):
             s.points(close, (255, 255, 255), 9)
@@ -298,7 +298,7 @@ class GravityAssistTab(QtWidgets.QWidget):
             s.line(0.45 * L * (np.cos(f) * S - np.sin(f) * b["Bh"]), AIM, 2.4)
             m = b["turn"] / 2
             s.label(0.5 * L * (np.cos(m) * S - np.sin(m) * b["Bh"]), f"δ = {np.degrees(b['turn']):.1f}°", AIM, 13)
-            legend.append((AIM, "Turn δ"))
+            legend.append((AIM, "Turn angle δ"))
         if k in (3, 4, 5):
             size = max(1.35 * b["b"], 1.5 * b["b_impact"]) / R
             e = self._disc(S, b["T"], b["Rh"], 0.0, size, (95, 150, 235), 0.16)
@@ -309,7 +309,7 @@ class GravityAssistTab(QtWidgets.QWidget):
                     self._arrow((0, 0, 0), 1.05 * size * {"S": S, "T": b["T"], "R": b["Rh"]}[n], AXIS[n], n)
             else:
                 s.line(b["b_impact"] / R * e, BAD, 2.0, 0.9)
-                legend.append((BAD, "Inside this circle: impact"))
+                legend.append((BAD, "Impact radius"))
             if k == 4:
                 self._disc(S, b["T"], b["Rh"], 1.0, b["b_impact"] / R, BAD, 0.16)
                 s.line(b["b_min"] / R * e, OUT, 1.4, 0.7)

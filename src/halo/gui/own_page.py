@@ -27,8 +27,8 @@ STEPS = 400
 
 class OwnTrajectoryPage(Page):
     title = "Your own trajectory"
-    summary = ("A trajectory from a file, in any frame: which model it follows, where its engine fires, and how far Halo's models "
-               "take the same start. It can be refined: turned into a trajectory of another model.")
+    summary = ("A trajectory from a file, in any frame: identification of its dynamical model and of its manoeuvres, comparison with "
+               "the models of Halo, and refinement in another model.")
 
     def __init__(self, win):
         super().__init__(win, controls_width=(320, 400))
@@ -39,7 +39,7 @@ class OwnTrajectoryPage(Page):
         self.b_open.setToolTip("A CCSDS OEM (text form), a GMAT report, or a table (.csv, .txt) with a time, x, y, z and vx, vy, vz in each line")
         self.b_open.clicked.connect(lambda: self.open())
         self.b_example = _button("Example")
-        self.b_example.setToolTip("A flight from low Earth orbit past the Moon with one burn, written by NASA's GMAT")
+        self.b_example.setToolTip("A trajectory from low Earth orbit past the Moon with one manoeuvre, written by NASA's GMAT")
         self.b_example.clicked.connect(lambda: self.open(EXAMPLE))
         row = QtWidgets.QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
@@ -58,11 +58,11 @@ class OwnTrajectoryPage(Page):
         self.view, self.also = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         for key, f in OWN.VIEWS.items():
             self.view.addItem(f.name, key)
-        self.also.addItem("the file alone", "")
+        self.also.addItem("none", "")
         self.b_save = _button("Save in this frame…")
         self.b_save.setToolTip("All states as a table (.csv) or, in axes that do not turn, as a CCSDS OEM")
         self.b_save.clicked.connect(lambda: self.save())
-        self.form.addWidget(_group("Show", [("In the frame", self.view), ("Together with", self.also), self.b_save]))
+        self.form.addWidget(_group("Show", [("Frame", self.view), ("Comparison", self.also), self.b_save]))
         self.target = QtWidgets.QComboBox()
         for key, name in model_change.NAMES.items():
             self.target.addItem(name[0].upper() + name[1:], key)
@@ -78,7 +78,7 @@ class OwnTrajectoryPage(Page):
                            (self.scale, {k: k for k in ("UTC", "TDB", "TT", "TAI", "GPS", "A1")})):
             for key, name in items.items():
                 box.addItem(name, key)
-        self.frame.setToolTip("The frame in which the numbers of the file are given. To look at the trajectory in another frame, use Show.")
+        self.frame.setToolTip("The frame in which the numbers of the file are given. Another frame for the display is selected under Show.")
         self.epoch = _date_edit("2028-03-01")
         self.epoch.setToolTip("The date of the time 0 in the file")
         self.epoch_label, self.scale_label = QtWidgets.QLabel("Time zero"), QtWidgets.QLabel("Time scale")
@@ -116,8 +116,8 @@ class OwnTrajectoryPage(Page):
         flat.setSizes([500, 500])
         self.tabs.addTab(flat, "Projections")
         errors = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-        self.whole = plot2d("The same start flown with each model: distance from the file", "time [days]", "distance [km]")
-        self.piece = plot2d("From each state to the next: velocity that the model does not explain", "time [days]", "velocity [m/s]")
+        self.whole = plot2d("Initial state propagated in each model: distance from the file", "time [days]", "distance [km]")
+        self.piece = plot2d("Velocity residual of the model between successive states", "time [days]", "velocity [m/s]")
         for p in (self.whole, self.piece):
             p.setAxisItems({"left": LogAxis("left")})
             p.setLogMode(x=False, y=True)
@@ -254,7 +254,7 @@ class OwnTrajectoryPage(Page):
             self.view.blockSignals(False)
         self.also.blockSignals(True)
         self.also.clear()
-        self.also.addItem("the file alone", "")
+        self.also.addItem("none", "")
         self.also.blockSignals(False)
         self._kpis()
         self._view_changed()
@@ -278,9 +278,9 @@ class OwnTrajectoryPage(Page):
                            burns_ms=[b.dv.tolist() for b in iv["burns"]], burns_day=[(b.et - self.own.et[0]) / DAY for b in iv["burns"]],
                            distance_at_the_end_km={f.key: float(f.km[-1]) for f in r["flights"]})
         n = len(iv["burns"])
-        near = f"Closest: {SHORT[iv['best']]}, but {100 * q:.1g} % of the bending is not explained; check the axes and the time scale"
-        self.note((near if q > OWN.DOUBTFUL else f"Follows: {SHORT[iv['best']]}" + (f", {n} velocity change{'s' if n > 1 else ''}" if n else "")) if good else
-                  "No model explains this path: check the frame, the units and the times", "ok" if q <= OWN.DOUBTFUL else "warn")
+        near = f"Closest model: {SHORT[iv['best']]}, with a relative residual of {100 * q:.1g} %; check the axes and the time scale"
+        self.note((near if q > OWN.DOUBTFUL else f"Identified model: {SHORT[iv['best']]}" + (f", {n} velocity change{'s' if n > 1 else ''}" if n else "")) if good else
+                  "No model reproduces this trajectory: check the frame, the units and the times", "ok" if q <= OWN.DOUBTFUL else "warn")
         self._kpis()
         self.draw()
         self._draw_errors()
@@ -291,9 +291,9 @@ class OwnTrajectoryPage(Page):
         keep = choose or self.also.currentData()
         self.also.blockSignals(True)
         self.also.clear()
-        self.also.addItem("the file alone", "")
+        self.also.addItem("none", "")
         for f in self._r["flights"] if self._r else []:
-            self.also.addItem(f"same start: {SHORT[f.key]}", f.key)
+            self.also.addItem(f"same initial state: {SHORT[f.key]}", f.key)
         for key in self._refined:
             self.also.addItem(f"refined: {model_change.NAMES[key]}", f"refined {key}")
         self.also.setCurrentIndex(max(self.also.findData(keep), 0))
@@ -312,7 +312,7 @@ class OwnTrajectoryPage(Page):
 
     def _have_refined(self, r):
         if not r.converged:
-            self.note(f"No trajectory of the {model_change.NAMES[r.key]} was found near this one: {r.gap_km:,.0f} km are left open", "warn")
+            self.note(f"No trajectory of the {model_change.NAMES[r.key]} was found near this one: {r.gap_km:,.0f} km remain as position defect", "warn")
             return
         self._refined[r.key] = r
         self.result = {**(self.result or {}), "refined": {k: dict(at_most_km=float(np.nanmax(q.km)), mean_km=float(np.nanmean(q.km)), gap_km=q.gap_km,
@@ -332,18 +332,18 @@ class OwnTrajectoryPage(Page):
     def _kpis(self):
         o, r = self.own, self._r
         if o is None:
-            self.kpis.set_metrics([(k, "—") for k in ("Duration", "Follows", "Not explained", "Velocity changes")])
+            self.kpis.set_metrics([(k, "—") for k in ("Duration", "Identified model", "Relative residual", "Velocity changes")])
             return
-        items = [("Duration", f"{o.days[-1]:,.3f} d"), ("Follows", "—"), ("Not explained", "—"), ("Velocity changes", "—")]
+        items = [("Duration", f"{o.days[-1]:,.3f} d"), ("Identified model", "—"), ("Relative residual", "—"), ("Velocity changes", "—")]
         if r is not None:
             iv = r["intervals"]
             q = iv["models"][iv["best"]]["unexplained"]
             B = iv["burns"]
-            items[1] = ("Follows", BRIEF[iv["best"]] if q < OWN.WRONG else "no model")
-            items[2] = ("Not explained", (f"{100 * q:.2g}" if q > 1e-4 else "less than 0.01") + " % of the bending")
+            items[1] = ("Identified model", BRIEF[iv["best"]] if q < OWN.WRONG else "none")
+            items[2] = ("Relative residual", (f"{100 * q:.2g}" if q > 1e-4 else "< 0.01") + " %")
             if self.refined():
                 q, B = self.refined(), self.refined().burns
-                items[2:3] = [("Refined, average", f"{np.nanmean(q.km):,.0f} km away"), ("Refined, at most", f"{np.nanmax(q.km):,.0f} km away")]
+                items[2:3] = [("Refined, mean distance", f"{np.nanmean(q.km):,.0f} km"), ("Refined, maximum distance", f"{np.nanmax(q.km):,.0f} km")]
             items[-1] = ("Velocity changes", ", ".join(f"{b.size:.3g} m/s" for b in B[:3]) + (f" and {len(B) - 3} more" if len(B) > 3 else "") if B else "none")
         self.kpis.set_metrics(items)
 
@@ -358,7 +358,7 @@ class OwnTrajectoryPage(Page):
         self._tab()
 
     def _model(self):
-        """The states of the model chosen under Together with, in the frame shown."""
+        """The states of the model chosen under Comparison, in the frame shown."""
         key, d = self.also.currentData(), self._data
         f = self.refined() or next((f for f in self._r["flights"] if f.key == key), None) if key and self._r else self.refined()
         if f is None:
@@ -407,7 +407,7 @@ class OwnTrajectoryPage(Page):
             self._moving.append((it, label, Q, size, np.zeros(3)))
             if moves:
                 s.line(Q, color, 1.2, 0.7)
-                legend.append((color, f"path of the {name.title()}" if name in ("SUN", "MOON", "EARTH") else f"path of {name.title()}"))
+                legend.append((color, f"orbit of the {name.title()}" if name in ("SUN", "MOON", "EARTH") else f"orbit of {name.title()}"))
             seen.append(Q[[0, len(Q) // 2, -1]])
         if d["synodic"]:
             m = OWN._circular(OWN.VIEWS[self.view.currentData()])
@@ -498,7 +498,7 @@ class OwnTrajectoryPage(Page):
     def _draw_errors(self):
         r, o = self._r, self.own
         iv = r["intervals"]
-        self.whole.getPlotItem().setTitle("The same start flown with each model" + (", with the velocity changes found" if iv["burns"] else "") + ": distance from the file")
+        self.whole.getPlotItem().setTitle("Initial state propagated in each model" + (", with the velocity changes found" if iv["burns"] else "") + ": distance from the file")
         for p in (self.whole, self.piece):
             p.clear()
             p.addLegend(offset=(10, 10))

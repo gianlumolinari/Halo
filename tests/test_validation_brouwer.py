@@ -135,3 +135,20 @@ def test_mean_elements_under_j2_follow_first_order_secular_rates(name, days):
     assert np.ptp(mean[:, 0]) < 10.0 * J2 * np.ptp(a_osc)
     assert np.ptp(mean[:, 1]) < 100.0 * J2**2
     assert np.ptp(mean[:, 2]) < 100.0 * J2**2
+
+
+@pytest.mark.parametrize("coe", [[12000.0, 0.3, 1.4, 1.0, 2.0, 0.5], [8000.0, 0.1, 0.5, 1.0, 2.0, 0.5]])
+def test_mean_longitude_has_no_first_order_oscillation(coe):
+    """M + omega + Omega of the mean elements grows linearly up to terms of order J2^2. The short-period terms of l and g on
+    p. 395 of Brouwer (1959) have different factors, and their sum is missing in Schaub and Junkins, Eq. G.306: without it
+    the oscillation is 0.15 J2 for the first orbit. With it, 2 J2^2 or less."""
+    osc = elements.brouwer_mean_to_osculating(coe, j2=J2, r_eq=RE)
+    rv0 = elements.coe_to_rv([*osc[:5], float(mean_to_true(osc[5], osc[1]))], MU)
+    t = np.linspace(0.0, 3 * 2 * math.pi * math.sqrt(coe[0]**3 / MU), 181)
+    sol = solve_ivp(_j2_rhs, (0.0, t[-1]), rv0, t_eval=t, method="DOP853", rtol=1e-12, atol=1e-9)
+    lon = []
+    for y in sol.y.T:
+        c = elements.rv_to_coe(y, MU)
+        lon.append(sum(elements.osculating_to_brouwer_mean([*c[:5], float(true_to_mean(c[5], c[1]))], j2=J2, r_eq=RE)[3:]))
+    lon = np.unwrap(lon)
+    assert np.ptp(lon - np.polyval(np.polyfit(t, lon, 1), t)) < 3.0 * J2**2

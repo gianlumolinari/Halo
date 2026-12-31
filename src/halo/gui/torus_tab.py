@@ -23,7 +23,7 @@ class TorusTab(QtWidgets.QWidget):
         from .cr3bp_lab_tabs import _pair
         self.page, self._r, self._for = page, None, None
         self.size = _spin(1000.0, 1.0, 1e7, 500.0, 0, "km")
-        self.size.setToolTip("Largest distance from the middle of the torus, measured at the start of the orbit")
+        self.size.setToolTip("Maximum distance of the invariant curve from its centre, at the initial point of the orbit")
         self.kind = QtWidgets.QComboBox()
         for name, key in KINDS:
             self.kind.addItem(name, key)
@@ -45,7 +45,7 @@ class TorusTab(QtWidgets.QWidget):
             row.addWidget(_pair(name, w))
         self.method.currentIndexChanged.connect(self._method_changed)
         self._last = {}
-        self.b_go = _button("Find the torus", primary=True)
+        self.b_go = _button("Compute the torus", primary=True)
         self.b_go.clicked.connect(self.compute)
         self.expand = _button("Expand views")
         self.expand.clicked.connect(self.open_lab)
@@ -134,8 +134,8 @@ class TorusTab(QtWidgets.QWidget):
         d = 10.0 ** np.floor(np.log10(km))
         self.size.setSingleStep(d)
         self.size.setValue(round(km / d) * d)
-        self.text.set_math("<p>Around the selected orbit there are orbits that never close: they wind around it and fill a torus. "
-                           "Choose how far they may go from the orbit and press Find the torus.</p>")
+        self.text.set_math("<p>Quasi-periodic orbits exist in the neighbourhood of the selected orbit; each of them fills a two-dimensional invariant torus densely. "
+                           "Choose the size of the torus and press Compute the torus.</p>")
 
     def inputs(self):
         method = self.method.currentData()
@@ -159,7 +159,7 @@ class TorusTab(QtWidgets.QWidget):
             r.update(tori.torus_picture(c, r["circles"], len(r["path"]), per_piece=21, full=True))
         self.kpi.set_metrics([("Size", f"{r['size_km']:,.0f} km"), ("One revolution", f"{c.T * day:.4f} days"),
                               ("Once around in", f"{2 * np.pi / abs(c.rho):.2f} revolutions"),
-                              ("Gap between arcs", f"{1e3 * r['join_km']:.2g} m"), ("Jacobi kept to", f"{r['jacobi_range']:.1g}")])
+                              ("Largest position defect", f"{1e3 * r['join_km']:.2g} m"), ("Variation of the Jacobi constant", f"{r['jacobi_range']:.1g}")])
         self.lab.load(r)
         self.text.set_math(torus_html(r, current_theme()))
 

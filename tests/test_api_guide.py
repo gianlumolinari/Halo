@@ -77,6 +77,49 @@ def test_every_theorem_has_a_proof_or_a_source(name):
         assert re.search(r"\*(Proof|Derivation|Sketch)", p) or re.search(r"proof (is|of)|proved in|see ", p), name + p[:120]
 
 
+def _cited(text):
+    """The numbers n of the marks [n] in the running text, also [1, 3] and [2–4]; a link [text](target) is not a mark."""
+    text, out = re.sub(r"```.*?```", "", text, flags=re.S), set()
+    for mark in re.findall(r"\[(\d[\d, –-]*)\](?!\()", text):
+        for part in mark.split(","):
+            a, _, b = part.strip().replace("–", "-").partition("-")
+            out |= set(range(int(a), int(b or a) + 1))
+    return out
+
+
+def _sources(name):
+    """Body of a chapter, its list of sources, and those of them that could not be opened (†)."""
+    body, _, end = TEXT[name].partition("\n## Sources")
+    works = {int(n): w for n, w in re.findall(r"^(\d+)\. (.*)$", end, re.M)}
+    return body, works, {n for n, w in works.items() if "†" in w}
+
+
+@pytest.mark.parametrize("name", [f.name for f in CHAPTERS])
+def test_sources_are_listed_and_cited(name):
+    body, works, _ = _sources(name)
+    assert works, "no list of sources"
+    assert _cited(body) == set(works)
+
+
+@pytest.mark.parametrize("name", [f.name for f in CHAPTERS])
+def test_every_theorem_and_equation_has_a_source(name):
+    """A theorem is cited. An equation is cited close to it, or the text names the numbered equation from which it follows."""
+    body, _, closed = _sources(name)
+    for part in re.split(r"(?=\*\*(?:Theorem|Lemma) \d)|^(?=#{2,3} )", body, flags=re.M):
+        if re.match(r"\*\*(?:Theorem|Lemma) \d", part):
+            assert _cited(part) - closed, part[:80]
+    missing = []
+    for section in re.split(r"^(?=#{2,3} )", body, flags=re.M):
+        blocks = re.split(r"\n\s*\n", re.sub(r"```.*?```", lambda m: re.sub(r"\n\s*\n", "\n", m[0]), section, flags=re.S))
+        for k, block in enumerate(blocks):
+            near = " ".join(blocks[max(0, k - 2):k + 3])
+            for tag in re.findall(r"\\text\{\((\d+\.\d+)\)\}", block):
+                named = set(re.findall(r"\((\d+\.\d+)\)", re.sub(r"```.*?```", "", near, flags=re.S))) - {tag}
+                if not (_cited(near) - closed or named):
+                    missing.append(tag)
+    assert not missing
+
+
 @pytest.mark.parametrize("name", [f.name for f in PAGES])
 def test_math_is_shown_by_github(name):
     text = TEXT[name]
@@ -94,6 +137,7 @@ def test_math_is_shown_by_github(name):
             assert m == m.strip() and m.count("{") == m.count("}"), m
             assert not re.search(r"\\[!-/:-@\[-`{-~]", m), m                                  # Markdown takes the backslash away: \, becomes a comma
             assert "|" not in m or not line.startswith("|"), line                          # a bar ends the cell of a table
+    assert "`$*" not in RAW[name]                                                           # GitHub shows $`x`$* as text; $`x`$.* is a formula
     for line in re.sub(r"```.*?```", "", RAW[name], flags=re.S).splitlines():
         words = re.sub(r"\$[^$`]+\$", "FORMULA", re.sub(r"\$`[^`]+`\$|(?<!\$)`[^`]*`", "", line))
         for m in re.findall(r"(?<!\*)\*(?![*\s])(?:(?!\*).)+?(?<![\s*])\*(?!\*)", words):
@@ -165,7 +209,7 @@ def _orbit_mean(fun, e, n=4000):
 
 
 def test_means_of_the_oblateness():
-    """(9.12), (9.15), (11.19): the averaged potentials against the mean over a revolution, and (9.10) from them by (9.9)."""
+    """(9.12), (9.15), (11.18): the averaged potentials against the mean over a revolution, and (9.10) from them by (9.9)."""
     e, i, w = 0.3, 1.1, 0.7
     s = lambda nu, i=i: np.sin(i) * np.sin(w + nu)  # noqa: E731
     j2 = lambda e, i: _orbit_mean(lambda r, nu: -(3 * s(nu, i) ** 2 - 1) / (2 * r**3), e)  # noqa: E731
@@ -241,7 +285,7 @@ def test_ellipsoid_and_polyhedron():
 
 
 def test_longitude_drift_of_a_geostationary_orbit():
-    """(9.36) from the change of the mean motion by the force (9.35)."""
+    """(9.35) from the change of the mean motion by the force (9.34)."""
     a, lon = 42164.17, 30.0
     n = np.sqrt(MU / a**3)
     r = orbit.geo_east_west(lon, a)
@@ -326,7 +370,7 @@ def test_closest_point_and_entry():
     assert np.degrees(np.arcsin(r @ u / np.linalg.norm(r) / np.linalg.norm(u))) == pytest.approx(-9.0, abs=1e-6)
 
 
-def test_nearest_trajectory_satisfies_the_condition_of_theorem_3_8():
+def test_nearest_trajectory_satisfies_equation_3_25():
     m = CR3BP.system("earth-moon")
     t = np.linspace(0.0, 2.0, 6)
     Z = propagate(m, [1.12, 0.0, 0.02, 0.0, 0.18, 0.0], 0.0, 2.0, t_eval=t).x

@@ -22,9 +22,9 @@ DAY = 86400.0
 KINDS = ["Heteroclinic (A to B)", "Homoclinic (A to A)", "Between two systems"]
 ORBITS = [f"{L} {fam}" for L in ("L1", "L2") for fam in ML.FAMILIES]
 REGIONS = [
-    ("Around the smaller body", "secondary"),
-    ("Around the larger body", "primary"),
-    ("Outside both bodies", "outside"),
+    ("Smaller primary", "secondary"),
+    ("Larger primary", "primary"),
+    ("Exterior region", "outside"),
 ]
 USES = {
     0: ("system", "orbit", "size", "region", "orbit_b", "size_b", "scan", "n_arcs", "crossings"),
@@ -43,8 +43,8 @@ def _bundle(arcs, ix=0, iy=1, scale=1.0):
 
 class ConnectionsPage(Page):
     title = "Manifolds & connections"
-    summary = ("Invariant manifolds of two periodic orbits followed to a Poincaré section. Where they meet, a spacecraft "
-               "goes from one orbit to the other, with no manoeuvre or a small one.")
+    summary = ("Invariant manifolds of two periodic orbits, propagated to a Poincaré section. An intersection defines a connection "
+               "between the orbits, ballistic or with a manoeuvre.")
 
     def __init__(self, win):
         super().__init__(win, controls_width=(340, 420))
@@ -184,7 +184,7 @@ class ConnectionsPage(Page):
 
         # Tabs (at most 4 clean primary tabs!)
         self.scene = Scene3D()
-        self.scan_plot = plot2d("Smallest manoeuvre against Jacobi constant", "Jacobi constant", "Δv [m/s]")
+        self.scan_plot = plot2d("Minimum Δv as a function of the Jacobi constant", "Jacobi constant", "Δv [m/s]")
         self.patch_text = QtWidgets.QTextBrowser()
         self.patch_text.setStyleSheet("font-family: Menlo, Consolas, monospace; font-size: 12px;")
         self.patch_text.setHtml("<i>Run a search and select a connection to inspect its full 6-component patch state.</i>")
@@ -192,10 +192,10 @@ class ConnectionsPage(Page):
         self.tabs.addTab(linked_w, "Section")
         self.tabs.addTab(self.scene, "3D")
         self.tabs.addTab(self.scan_plot, "Energy scan")
-        self.tabs.addTab(self.patch_text, "Where they meet")
+        self.tabs.addTab(self.patch_text, "Intersections")
 
         self.table = Table([
-            "No.", "Type", "Crossings (unstable, stable)", "Time of flight [d]", "Δv [m/s]", "Position gap [km]", "Result",
+            "No.", "Type", "Crossings (unstable, stable)", "Time of flight [d]", "Δv [m/s]", "Position discontinuity [km]", "Result",
         ])
         self.table.itemSelectionChanged.connect(self._row_selected)
         self.add_bottom("Connections found (click one to see it)", self.table, 155)
@@ -243,7 +243,7 @@ class ConnectionsPage(Page):
             if "L1" in points and realm == "outside":
                 return ["The manifolds of an L1 orbit do not start towards the outside: choose an L2 orbit or another region."]
             if "L2" in points and realm == "primary":
-                return ["The manifolds of an L2 orbit do not start towards the larger body: choose an L1 orbit or another region."]
+                return ["The manifolds of an L2 orbit do not leave towards the larger primary: choose an L1 orbit or another region."]
             if k == 0 and self.orbit.currentText() == self.orbit_b.currentText():
                 return ["Orbit A and the arrival orbit are the same: choose the homoclinic type."]
         if k == 2:
@@ -542,7 +542,7 @@ class ConnectionsPage(Page):
             f"<b>Section:</b> {res['section']['name']} | <b>Crossings:</b> (k_u={c.k_u}, k_s={c.k_s}) | "
             f"<b>Phases:</b> τ_A = {c.tau_a:.6f}, τ_B = {c.tau_b:.6f}<br>"
             f"<b>TOF:</b> {c.tof * m.tstar / DAY:.6f} d (t_u = {c.t_a * m.tstar / DAY:.4f} d, t_s = {abs(c.t_b) * m.tstar / DAY:.4f} d)<br>"
-            f"<b>Gaps:</b> |Δr| = {dr_lu:.3e} LU ({dr_km:.3e} km), |Δv| = {dv_nd:.3e} LU/TU ({dv_ms:.4f} m/s)<br>"
+            f"<b>Discontinuities:</b> |Δr| = {dr_lu:.3e} LU ({dr_km:.3e} km), |Δv| = {dv_nd:.3e} LU/TU ({dv_ms:.4f} m/s)<br>"
             f"<b>Jacobi constants:</b> {c_a:.10f} (unstable), {c_b:.10f} (stable)"
             f"{klmr_cmp}"
             f"<table border='1' cellspacing='0' cellpadding='4' style='margin-top:8px;border-collapse:collapse;'>"

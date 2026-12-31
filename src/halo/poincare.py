@@ -21,7 +21,7 @@ from .cr3bp import PeriodicOrbit
 from .models import CR3BP
 from .propagate import apsis, propagate, propagate_batch, range_event, section
 
-SECTIONS = {"periapsis": "Closest approach", "up": "y = 0, going up", "down": "y = 0, going down"}
+SECTIONS = {"periapsis": "Periapsis", "up": "y = 0, ẏ > 0", "down": "y = 0, ẏ < 0"}
 FAR = 4.0                           # LU: an orbit that goes farther from the centre is not followed any longer
 ORDERED = 2.0                       # exponent of the growth of the state transition matrix up to which an orbit counts as ordered
 STRETCHES = 12

@@ -1,6 +1,6 @@
 # The pages
 
-All pages share the bar at the top right: **Run** computes, **Vary** changes one input over a range and draws the result, **Code** gives the last result as Python and MATLAB scripts, and as a script for NASA's GMAT when it is a flight; its last tab has every result of the page in one Python script, **Theory** has the equations and sources, **Checks** compares with published numbers, **Inputs** hides the left panel. The left panel starts with a short background: what the object of the page is and how it is computed. `⌘K` (Ctrl+K) finds a page, a body or an input. `⌘J` (Ctrl+J) opens a Python console on the running application. Less common inputs are under **More options**.
+All pages share the bar at the top right: **Run** computes, **Vary** changes one input over a range and draws the result, **Code** gives the last result as Python and MATLAB scripts, and as a script for NASA's GMAT when it is a flight; its last tab has every result of the page in one Python script, **Theory** has the equations and sources, **Checks** compares with published numbers, **Inputs** hides the left panel. The left panel starts with a short background on the object of the page and the method of computation. `⌘K` (Ctrl+K) finds a page, a body or an input. `⌘J` (Ctrl+J) opens a Python console on the running application. Less common inputs are under **More options**.
 
 ## Start
 
@@ -9,12 +9,12 @@ Choose a body and Halo opens the page that fits it: Interplanetary for planets, 
 1. An orbit that follows the Sun (Sun-synchronous orbits)
 2. When can we leave for Mars? (launch windows)
 3. The Gateway orbit (near-rectilinear halo orbits)
-4. From L1 to L2 for free (heteroclinic connections)
+4. From L1 to L2 without a manoeuvre (heteroclinic connections)
 5. Down to Ganymede by flybys (resonance hopping)
 
 ## Solar System atlas
 
-94 bodies in 3D with their size, orbit, structure and discoveries. Planets and moons have maps from spacecraft images, 19 asteroids and comets have measured shape models; the others are drawn as illustrations and say so. **Design a mission to this body** starts the path to a transfer and a rocket; the button below it lists the missions that went there. **Where it is now** shows the planets, the Moon and the chosen asteroid or comet at any date between 1852 and 2147, still or moving, with the distances from the Sun and from the Earth.
+94 bodies in 3D with their size, orbit, structure and discoveries. Planets and moons have maps from spacecraft images, 19 asteroids and comets have measured shape models; the others are drawn as illustrations and say so. **Design a mission to this body** starts the path to a transfer and a rocket; the button below it lists the missions that went there. **Current position** shows the planets, the Moon and the chosen asteroid or comet at any date between 1852 and 2147, still or moving, with the distances from the Sun and from the Earth.
 
 ## Missions
 
@@ -26,10 +26,10 @@ A trajectory that another program computed, or your own code. Open the file with
 
 - **Files.** CCSDS OEM (version 1, 2 or 3, as text), reports of GMAT, and tables with commas, semicolons, tabs or spaces.
 - **In any frame.** J2000 and ECLIPJ2000 at the Earth, the Moon or the Sun, and the synodic frames of the page Frames and rotations. **Change of frame** under Theory writes out the conversion of the state chosen with the slider, and **Save in this frame…** writes all states as CSV, or as OEM in axes that do not turn.
-- **Which model it follows.** Each state is flown to a later one with two bodies, the circular three-body problem, and the DE440 ephemeris. What the model leaves unexplained is given as a part of the bending of the path. It is near 0 for the right model, and near 1 when the frame, the units or the times are not what was chosen.
-- **Where it burns.** The moments at which the velocity changes, with the size and the direction of the change. In the example, GMAT fired 12, −10 and −5 m/s; Halo finds these numbers in the file.
-- **How far the models drift from it** when each flies the first state alone.
-- **Refine in another model.** The nearest trajectory of Hill's problem, the circular, elliptic or bicircular problem, a four-body problem with elliptic and inclined orbits, or the DE440 ephemeris. Velocity changes keep their dates, and their sizes are computed again. The refined trajectory is drawn next to the file and can be saved. The equations and the numbers of the correction are under Theory. Hill's problem is offered only near the smaller of the two bodies, where it holds.
+- **Which model it follows.** Each state is propagated to a later one in the two-body problem, the circular restricted three-body problem and the DE440 ephemeris model. The residual is given relative to the deflection of the trajectory by gravity. It is close to 0 for the correct model, and close to 1 if the frame, the units or the time scale differ from the selected ones.
+- **Manoeuvres.** The epochs at which the velocity is discontinuous, with the magnitude and the direction of the change. The example file contains manoeuvres of 12, −10 and −5 m/s computed by GMAT; Halo recovers these values from the file.
+- **Divergence of the models**, with the first state propagated in each of them.
+- **Refine in another model.** A neighbouring trajectory in Hill's problem, the circular or elliptic restricted three-body problem, the bicircular problem, a restricted four-body problem with elliptic and inclined orbits, or the DE440 ephemeris model. The epochs of the manoeuvres are retained, and their Δv is computed again. The refined trajectory is drawn next to the file and can be saved. The equations and the numbers of the correction are under Theory. Hill's problem is offered only in the vicinity of the smaller primary, where the approximation is valid.
 
 A table needs a column for the time and one for each of x, y, z, and can have the velocities. Without them they are the slopes of a curve through the points.
 
@@ -47,7 +47,7 @@ An orbit about a planet, the Moon or the Sun from its elements, or from a TLE. G
 
 ## Interplanetary
 
-Transfers from the Earth to planets, asteroids, comets and the Moon. A global search over launch dates, flight times and deep-space manoeuvres with patched conics, with planetary flybys in the order given. **Find the flybys** finds that order: a search over every encounter on a grid of dates (Landau, Campagnola and Pellegrini, 2022), with resonant returns to the same planet, whose best routes are searched again with free dates. It finds the route of Galileo, with its flybys within twelve days of those flown. The planets that may be used, their number and the longest flight are under More options. The search is repeated from different starts, and the title of the table says how many of them ended at the best solution: a good sign when they agree, and no proof. **Search longer**, next to it, looks for a cheaper one. Launch windows, porkchop plot, Δv budget, return trips, low thrust, and refinement with the DE440 ephemeris. **Choose a rocket for it** hands the launch energy to Rockets. In **Flybys**, the lesson on gravity assists derives the turn, the change of speed and the B-plane in 3D, for flybys that were flown (Voyager 2, Galileo, Solar Orbiter and others) or for an aim point of your own.
+Transfers from the Earth to planets, asteroids, comets and the Moon. A global search over launch dates, flight times and deep-space manoeuvres with patched conics, with planetary flybys in the order given. **Find the flybys** finds that order: a search over every encounter on a grid of dates (Landau, Campagnola and Pellegrini, 2022), with resonant returns to the same planet, whose best routes are searched again with free dates. It finds the route of Galileo, with its flybys within twelve days of those flown. The planets that may be used, their number and the longest flight are under More options. The search is repeated from different starts, and the title of the table gives the number of searches that ended at the best solution. Agreement does not prove global optimality. **Search longer**, next to it, continues the search. Launch windows, porkchop plot, Δv budget, return trips, low thrust, and refinement with the DE440 ephemeris. **Choose a rocket for it** hands the launch energy to Rockets. In **Flybys**, the lesson on gravity assists derives the turn angle, the change of the heliocentric speed and the B-plane in 3D, for flybys of past missions (Voyager 2, Galileo, Solar Orbiter and others) or for a selected aim point.
 
 ## Moon tours
 
@@ -55,21 +55,21 @@ Tours about Jupiter, Saturn, Uranus and Neptune: Tisserand and Tisserand–Poinc
 
 ## Periodic orbits
 
-Families in 14 three-body systems by differential correction and pseudo-arclength continuation: Lyapunov, halo, vertical, axial, distant retrograde and others. The tabs show one orbit in 3D, from above and moving, its family, its stability with the bifurcations, and orbits side by side (**Compare**). **More families** has 20 less common ones in the Earth–Moon system, among them butterfly, dragonfly, crown, cage, knot and quasi-periodic orbits. **Tori** finds the quasi-periodic orbits around the selected orbit by one of three methods and derives it: GMOS, a curve that one revolution turns into itself (Gómez and Mondelo; Olikara and Scheeres); GMOS for a given frequency and from a chosen point of the torus (Henry and Scheeres); or the partial differential equation of the whole surface (Schilder, Osinga and Vogt; Baresi, Olikara and Scheeres). When more than one has run on the same torus, Theory compares them. Four linked views follow one trajectory on the torus: configuration, phase space with axes to choose, the two angles on an ideal torus, and a Poincaré section. **Ephemeris** corrects the selected orbit for a real date and shows it in 3D among the real bodies. **Forbidden region in 3D** adds the surface that a spacecraft with the energy of the orbit cannot cross, cut open at the plane of the two bodies.
+Families in 14 three-body systems by differential correction and pseudo-arclength continuation: Lyapunov, halo, vertical, axial, distant retrograde and others. The tabs show one orbit in 3D, from above and moving, its family, its stability with the bifurcations, and orbits side by side (**Compare**). **More families** has 20 less common ones in the Earth–Moon system, among them butterfly, dragonfly, crown, cage, knot and quasi-periodic orbits. **Tori** finds the quasi-periodic orbits around the selected orbit by one of three methods and derives it: GMOS, an invariant curve of the stroboscopic map (Gómez and Mondelo; Olikara and Scheeres); GMOS for a given frequency and from a chosen point of the torus (Henry and Scheeres); or the partial differential equation of the whole surface (Schilder, Osinga and Vogt; Baresi, Olikara and Scheeres). When more than one has run on the same torus, Theory compares them. Four linked views follow one trajectory on the torus: configuration, phase space with axes to choose, the two angles on an ideal torus, and a Poincaré section. **Ephemeris** corrects the selected orbit in the ephemeris model for an initial epoch and shows the result in 3D. **Forbidden region in 3D** adds the zero-velocity surface at the Jacobi constant of the orbit, cut open at the orbital plane of the primaries.
 
-**Station-keeping** estimates what it costs to stay on the selected orbit. 100 flights with random errors in the navigation and in the burns are simulated for a year, or for ten revolutions if they take longer. Each burn is the smallest one that brings the spacecraft back through the xz plane at a right angle some revolutions later. The tab gives the mean and the 95 % value in m/s per year, the cost for other distances ahead, and, under Theory, the first burn with its numbers. The model is the circular three-body problem: sunlight pressure and the eccentric orbits of the bodies are not in it.
+**Station-keeping** estimates the annual Δv required to remain close to the selected orbit. A Monte Carlo simulation propagates 100 trajectories with random navigation and execution errors for a year, or for ten revolutions if they take longer. Each manoeuvre is the one of minimum Δv that restores a perpendicular crossing of the xz plane some revolutions later. The tab gives the mean and the 95 % value in m/s per year, the Δv for other target crossings, and, under Theory, the first manoeuvre with its numerical values. The model is the circular restricted three-body problem; solar radiation pressure and the eccentricity of the primaries' orbits are not included.
 
 ## Poincaré map
 
-Orbits with the same Jacobi constant, in the plane of the two bodies, each drawn as the points where it passes a section: the closest points to the larger body, or the line through the two bodies. Ordered orbits draw closed curves and chaotic ones fill areas. Halo tells them apart from the growth of the state transition matrix. A click on the map flies the orbit that starts there. Its crossings are coloured from yellow to violet in the order in which they happen, on the map and on the path, so each point of the map can be found on the trajectory.
+Planar orbits with the same Jacobi constant, each represented by its intersections with a surface of section: the periapses with respect to the larger primary, or the line through the primaries. Quasi-periodic orbits appear as closed curves, and chaotic orbits fill areas. They are distinguished by the growth of the state transition matrix. A click on the map propagates the orbit with this initial condition. Its intersections are coloured from yellow to violet in chronological order, on the map and on the trajectory.
 
-For a resonance, such as 3:1, the page finds the symmetric resonant orbits at this Jacobi constant, stable and unstable, and draws the manifolds of the unstable one on the map. **Fill the part on the screen** starts new orbits inside the visible part, for smaller islands.
+For a resonance, such as 3:1, the page finds the symmetric resonant orbits at this Jacobi constant, stable and unstable, and draws the manifolds of the unstable one on the map. **Refine the visible region** starts new orbits inside the visible part, for smaller islands.
 
 ```python
 from halo import poincare as P
 from halo.models import CR3BP
 m = CR3BP.system("earth-moon")
-pm = P.compute(m, 3.15, "periapsis")                 # points pm.u, pm.v of each orbit; pm.regular: ordered or not
+pm = P.compute(m, 3.15, "periapsis")                 # points pm.u, pm.v of each orbit; pm.regular: regular or chaotic
 for o in P.resonant_orbits(m, 3.15, 3, 1):
     print(o.stable, o.orbit.period, o.nu)
 ```
@@ -81,29 +81,29 @@ Manifolds of two orbits, their Poincaré section, and the connections between th
 
 ## Reaching an orbit
 
-From a circular parking orbit to a halo, Lyapunov or distant retrograde orbit of the Earth–Moon system, to the near-rectilinear orbit planned for the Gateway, or to a halo or Lyapunov orbit about L1 or L2 of the Sun and the Earth. The orbit selected in Periodic orbits can be the target too. The routes are straight, along the stable manifold, or with a burn near the Moon.
+From a circular parking orbit to a halo, Lyapunov or distant retrograde orbit of the Earth–Moon system, to the near-rectilinear orbit planned for the Gateway, or to a halo or Lyapunov orbit about L1 or L2 of the Sun and the Earth. The orbit selected in Periodic orbits can be the target too. The transfers are direct, along the stable manifold, or include a manoeuvre near the Moon.
 
-The transfers are found backwards from the orbit. **Cost and time** shows the best ones for each flight time: every transfer in the table is cheaper than all the faster ones. **Path** and **3D** draw the selected one in the rotating frame and in axes that do not turn, and **Theory** derives its burns with its numbers. They are local minima in the circular three-body problem, without a date.
+The transfers are propagated backwards in time from the target orbit. **Δv and time of flight** shows the total Δv as a function of the time of flight: every transfer in the table requires less Δv than all faster ones. **Trajectory** and **3D** show the selected transfer in the rotating and in the inertial frame, and **Theory** derives its manoeuvres with their numerical values. The transfers are local minima in the circular restricted three-body problem, which does not depend on the epoch.
 
 ## Cyclers
 
-Resonant (p:q) and (k₁, k₂) cyclers, their lowest passes, their stability in the plane and out of it, and their families. Five examples from the classes studied by Ross and Roberts-Tsoukkas are linearly stable in the plane. Check vertical stability separately. The animation can show stable and unstable manifolds of an unstable cycler. **Real ephemeris** corrects the selected orbit among the real bodies by multiple shooting, for ten start dates in one turn of the two bodies, and says for which of them a continuous path without manoeuvres exists. It works in the 14 systems of the page and shows the result in 3D, in axes that turn with the bodies or in fixed ones. The positions of the moons outside the Earth and Jupiter systems come from JPL Horizons the first time and are kept. It covers a few periods, between the years 1850 and 2149, and does not show that the motion is stable for longer.
+Resonant (p:q) and (k₁, k₂) cyclers, their minimum altitudes, their in-plane and out-of-plane stability, and their families. Five examples from the classes studied by Ross and Roberts-Tsoukkas are linearly stable in the plane. Check vertical stability separately. The animation can show stable and unstable manifolds of an unstable cycler. **Ephemeris model** corrects the selected orbit in the ephemeris model by multiple shooting, for ten initial epochs within one revolution of the primaries, and lists the epochs for which a continuous ballistic trajectory is found. It is available for the 14 systems of the page and shows the result in 3D, in the rotating or in the inertial frame. The ephemerides of the moons outside the Earth and Jupiter systems are obtained from JPL Horizons at the first use and are stored. The solution covers a few periods, between the years 1850 and 2149, and does not imply stability over longer times.
 
 ## Model fidelity
 
-One initial state propagated with two bodies, the circular and elliptic three-body problems, the bicircular four-body problem, and the DE440 ephemeris with and without J₂ and sunlight pressure. **Sweep** changes the date or a parameter.
+One initial state propagated in the two-body problem, the circular and elliptic restricted three-body problems, the bicircular four-body problem, and the DE440 ephemeris model with and without J₂ and solar radiation pressure. **Sweep** varies the initial epoch or a parameter.
 
 ## Rockets
 
-Payload of 15 rockets and variants in use against launch energy, from published figures with their sources, and their fairings. The spacecraft mass follows from the dry mass, the onboard Δv and the specific impulse. **Mission card** puts the trajectory, the budget and the rocket on one page.
+Payload of 15 rockets and variants in use as a function of the launch energy, from published figures with their sources, and their fairings. The spacecraft mass follows from the dry mass, the onboard Δv and the specific impulse. **Mission card** puts the trajectory, the budget and the rocket on one page.
 
 The tab **Launch to orbit** has the next launch times into a chosen plane from ten sites, computed from the direction of the site in inertial axes, with the azimuth. Its drawing of the climb is an illustration with assumed stage times, not a simulation of the rocket.
 
 ## Frames and rotations
 
-A direction cosine matrix built from its turns, one at a time. Every step is written out in symbols and then with the numbers of the page: the turned axes, the dot products, the product element by element, the derivative of the matrix for axes that turn, and the way back. The cases are inertial to orbit axes, equator to ecliptic, inertial to Earth-fixed, Earth-fixed to local axes, the synodic frames below, and any sequence of Euler angles. The angles and the vector are inputs. **Angles from a matrix** goes the other way, and gives the angles, the axis and the quaternion.
+A direction cosine matrix composed of elementary rotations. Every step is written out in symbols and with the numerical values of the page: the rotated axes, the dot products, the matrix product element by element, the time derivative of the matrix for rotating frames, and the inverse transformation. The cases are inertial to orbit axes, equator to ecliptic, inertial to Earth-fixed, Earth-fixed to local axes, the synodic frames below, and any sequence of Euler angles. The angles and the vector are inputs. **Angles from a matrix** solves the inverse problem and gives the angles, the axis and the quaternion.
 
-Synodic frames turn with two bodies. For circular orbits there are **Inertial → Earth–Moon** and **Earth–Moon → Sun–Earth**. **Synodic frames, on a date** takes the positions, velocities and accelerations of the bodies from the ephemeris (JPL DE440) and converts a state between ECLIPJ2000 and J2000 at the Earth or the Sun and the Earth–Moon, Sun–Earth, Sun–Mars and Sun–Jupiter synodic frames, in any combination and in both directions. The unit of length is the distance of the two bodies at that moment, so both stand still. In Python this is `halo.synodic`:
+Synodic frames rotate with two bodies. For circular orbits there are **Inertial → Earth–Moon** and **Earth–Moon → Sun–Earth**. **Synodic frames, on a date** takes the positions, velocities and accelerations of the bodies from the ephemeris (JPL DE440) and converts a state between ECLIPJ2000 and J2000 at the Earth or the Sun and the Earth–Moon, Sun–Earth, Sun–Mars and Sun–Jupiter synodic frames, in any combination and in both directions. The unit of length is the instantaneous distance between the two bodies, so that both have fixed positions. In Python this is `halo.synodic`:
 
 ```python
 from halo import spice, synodic
@@ -113,23 +113,23 @@ print(synodic.convert(state, et, "EM", "SE"))                 # Sun–Earth syno
 print(synodic.convert(state, et, "EM", "ECLIPJ2000/EARTH"))   # km, km/s
 ```
 
-A matrix here turns the axes, not the vector: $\mathbf r_{\text{new}} = C\thinspace\mathbf r_{\text{old}}$, as in SPICE.
+The matrices rotate the axes, not the vector: $\mathbf r_{\text{new}} = C\thinspace\mathbf r_{\text{old}}$, as in SPICE.
 
 ## Differential correction
 
-A periodic orbit closed by Newton's method from the guess on the left. Every iteration shows the state, the residual, the Jacobian from the state transition matrix and the step, and the picture shows the arc closing. **Continuation** walks from that orbit to its family; **Multiple shooting** cuts a worse guess into arcs, closes the gaps between them and compares the result with a single arc; **The mathematics** has the derivation with the numbers of the last iteration. **Open in Periodic orbits** takes the orbit along, and **Code** repeats the iterations in Python or MATLAB.
+A periodic orbit computed by Newton's method from the initial guess on the left. Every iteration shows the state, the constraint violation, the Jacobian matrix from the state transition matrix, the correction and the trajectory. **Continuation** computes the family of the orbit by pseudo-arclength continuation; **Multiple shooting** divides a less accurate initial guess into arcs, corrects the defects between them and compares the result with single shooting; **Theory** has the derivation and the values of each iteration. **Open in Periodic orbits** takes the orbit along, and **Code** repeats the iterations in Python or MATLAB.
 
 ## Building a manifold
 
-The stable or unstable manifold of a periodic orbit in seven steps: the orbit, the monodromy matrix, its eigenvalues and eigenvectors, the direction carried along the orbit, the small step off it, the paths, and the section they cross. Each step has its picture, its plot and its equations, first in symbols and then with the numbers of the orbit chosen on the left. **Play** goes through them. **Look for connections** takes the orbit to Manifolds & connections.
+The stable or unstable manifold of a periodic orbit in seven steps: the orbit, the monodromy matrix, its eigenvalues and eigenvectors, the eigenvector transported along the orbit, the displacement from it, the trajectories of the manifold, and their intersection with a surface of section. Each step has a figure, a plot and its equations, in symbols and with the values of the selected orbit. **Play** goes through them. **Look for connections** takes the orbit to Manifolds & connections.
 
 ## Numerical integrators
 
-The same orbit computed by nine integrators with the same amount of work: Euler's method, Runge–Kutta 4 and DOP853, and the symplectic ones, from symplectic Euler and leapfrog to Yoshida, Kahan and Li, and Wisdom and Holman. The plots compare the error of the energy, the error of the position and the cost of an accuracy, for two bodies, an asteroid in resonance with Jupiter, a distant retrograde orbit and a halo orbit. The text derives the steps and shows one in numbers.
+The same orbit computed by nine integrators with an equal number of evaluations of the vector field: Euler's method, Runge–Kutta 4 and DOP853, and the symplectic ones, from symplectic Euler and leapfrog to Yoshida, Kahan and Li, and Wisdom and Holman. The plots compare the energy error, the position error and the number of evaluations required for a given accuracy, for the two-body problem, an asteroid in resonance with Jupiter, a distant retrograde orbit and a halo orbit. The theory derives the methods and evaluates one step numerically.
 
 ## Optimising a manoeuvre
 
-One burn raises an orbit to a given semi-major axis, and the question is when to make it, and in which direction, so that it costs least. The first orbit, the target and the fixed direction are those of ESA's GODOT tutorial on burn epoch and Δv. Drag the spacecraft along its orbit, or click in the picture of the cost, to choose a first guess; then follow steepest descent, Newton's method or a population search, one step at a time. With the fixed direction the cost has two valleys, and a search that follows the slope ends in the nearer one. With a free direction the best burn is along the velocity at the closest point, which the text derives.
+One impulsive manoeuvre raises an orbit to a given semi-major axis, and its epoch and direction are chosen for the minimum Δv. The initial orbit, the target and the fixed direction are those of ESA's GODOT tutorial on burn epoch and Δv. The initial guess is selected by dragging the spacecraft along its orbit or by a click on the cost function; steepest descent, Newton's method or a population search are then shown step by step. For the fixed direction the cost function has two local minima, and a gradient-based search converges to one of them, depending on the initial guess. For a free direction the optimal manoeuvre is tangential at periapsis, which is derived under Theory.
 
 ## Reproduce a paper
 

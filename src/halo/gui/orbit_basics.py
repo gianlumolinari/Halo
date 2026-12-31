@@ -255,7 +255,7 @@ class OrbitBasicsPage(Page):
         ml2.addLayout(bar)
         self.man_text = QtWidgets.QTextBrowser()
         ml2.addWidget(self.man_text, 1)
-        self.p_split = plot2d("Total Δv against the share of the plane change done at the first burn", "share at burn 1",
+        self.p_split = plot2d("Total Δv as a function of the fraction of the plane change at the first manoeuvre", "fraction at manoeuvre 1",
                               "total Δv [km/s]")
         ml2.addWidget(self.p_split, 1)
         self.tabs.addTab(mw2, "Manoeuvres")
@@ -478,7 +478,7 @@ class OrbitBasicsPage(Page):
         self.argp.setValue(np.degrees(w))
         self._changed()
         if b.name == "MOON":
-            self.win.log("Frozen orbit from J2–J3 only: real lunar frozen orbits depend on higher harmonics")
+            self.win.log("Frozen orbit from J2 and J3 only; lunar frozen orbits depend on higher harmonics")
 
     def _rgt(self):
         b = O.Body.get(self.body_name(), self.epoch())
@@ -898,7 +898,7 @@ class OrbitBasicsPage(Page):
         return ("<p><b>Arrival with v∞ " f"{self.vinf_arr.value():.3f} km/s</b> at periapsis "
                 f"({el.rp - body.R:,.0f} km altitude): insertion into this orbit "
                 f"<b>{1000 * a['dv_capture']:,.1f} m/s</b> (hyperbolic periapsis speed {a['v_peri_hyp']:.4f} km/s); "
-                f"without a burn, a flyby turning the velocity by {a['turn_deg']:.2f}° (B = {a['b_km']:,.0f} km).</p>")
+                f"without a manoeuvre, a flyby with the turn angle {a['turn_deg']:.2f}° (B = {a['b_km']:,.0f} km).</p>")
 
     def _draw_manoeuvres(self):
         if not hasattr(self, "man_from"):
@@ -956,14 +956,14 @@ class OrbitBasicsPage(Page):
             ("Plane angle between the orbits", f"{t['di_deg']:.4f}° (Δi {t['d_inc_deg']:+.4f}°, ΔΩ {t['d_raan_deg']:+.4f}°)"),
             ("Hohmann, coplanar", f"{km(h[0])} + {km(h[1])} = <b>{km(h[2])}</b>, {hrs(h[3])}"),
             ("Hohmann with the plane change", f"{km(hp['dv1'])} + {km(hp['dv2'])} = <b>{km(hp['total'])}</b>; "
-                                              f"{100 * hp['split']:.1f} % of the turn at burn 1 "
-                                              f"(all at burn 2: {km(hp['dv_plane_only_at_end'])})"),
+                                              f"{100 * hp['split']:.1f} % of the plane change at manoeuvre 1 "
+                                              f"(all at manoeuvre 2: {km(hp['dv_plane_only_at_end'])})"),
             (f"Bi-elliptic via {bi[5]:,.0f} km", f"{km(bi[0])} + {km(bi[1])} + {km(bi[2])} = <b>{km(bi[3])}</b>, "
                                                  f"{hrs(bi[4])}"),
             ("Pure plane change at r1 / r2", f"{km(t['plane_only'][0])} / {km(t['plane_only'][1])}"),
             ("Low thrust (Edelbaum)", f"<b>{km(t['edelbaum'])}</b>, {hrs(1000 * t['edelbaum'] / (self.lt_acc.value() * 1e-3))}"
                                       f" at {self.lt_acc.value():g} mm/s² (constant acceleration, optimal yaw)"),
-            ("J2 node drift instead of a RAAN burn", (f"{drift:,.1f} days in the departure orbit"
+            ("J2 nodal precession instead of a RAAN manoeuvre", (f"{drift:,.1f} days in the departure orbit"
                                                       if np.isfinite(drift) else "no differential drift")),
         ]
         self.man_text.setHtml(self._arrival_html(body) + "<table cellpadding=4>" + "".join(

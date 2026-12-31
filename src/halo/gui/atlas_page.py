@@ -53,7 +53,7 @@ class SolarSystemAtlasPage(Page):
 
         self.btn_mission = _button("Design a mission to this body", primary=True)
         self.btn_mission.clicked.connect(self.open_in_designer)
-        self.btn_flown = _button("Missions that went there")
+        self.btn_flown = _button("Missions to this body")
         self.btn_flown.clicked.connect(self.open_missions)
         self.btn_copy = _button("Copy orbital elements")
         self.btn_copy.clicked.connect(self.copy_elements)
@@ -147,7 +147,7 @@ class SolarSystemAtlasPage(Page):
         vi = QtWidgets.QHBoxLayout(tab_info)
         vi.setContentsMargins(0, 4, 0, 0)
         vi.setSpacing(8)
-        self.comp_plot = plot2d("Composition Breakdown", "Share [%]", "")
+        self.comp_plot = plot2d("Composition", "Share [%]", "")
         self.comp_plot.setMinimumWidth(340)
         self.dossier = QtWidgets.QTextBrowser()
         self.dossier.setOpenExternalLinks(True)
@@ -160,11 +160,11 @@ class SolarSystemAtlasPage(Page):
         self.tabs.addTab(tab_3d, "Body")
         self.sky = LiveSystem()
         self.sky.moved.connect(self._live_moved)
-        self.tabs.addTab(self.sky, "Where it is now")
+        self.tabs.addTab(self.sky, "Current position")
         self.tabs.addTab(tab_orb, "Orbit")
         self.tabs.addTab(tab_info, "Facts")
         self.past_jupiter = OtermaTab(self)                    # only for this comet
-        self.tabs.addTab(self.past_jupiter, "Past Jupiter")
+        self.tabs.addTab(self.past_jupiter, "Jupiter encounter")
 
         self.tabs.currentChanged.connect(lambda *_: self._live_body() if self.tabs.shown() is self.sky and self._small() else None)
         self._rebuild_list()

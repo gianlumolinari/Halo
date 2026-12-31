@@ -1208,7 +1208,7 @@ def _check_library(say):
     quiet = lambda *_: None  # noqa: E731
     h = S.ross_benchmarks_job(classes=[(2, 1)], progress=quiet)["hits"][0]
     eph = S.cycler_ephemeris_job(h.model, h.state, h.period, "earth-moon", revs=1, dates=1, progress=quiet)["ok"]
-    say(f"cycler among the real bodies: {'found' if eph else 'NOT FOUND'}")
+    say(f"cycler in the ephemeris model: {'found' if eph else 'NOT FOUND'}")
     po = S.family("earth-moon", "L2", "halo-S", 30)[20]
     torus = tori.surface_about(po, 1000.0 / po.model.lstar)[0].residual < 1e-9
     say(f"torus about a halo orbit: {'found' if torus else 'NOT FOUND'}")

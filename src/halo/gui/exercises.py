@@ -138,7 +138,7 @@ EXERCISES = [
         "cheap to keep. Further: the family also holds orbits with index 1; how high above the Moon do they pass?",
         lambda p: _nrho(p, 3.04665)),
     Exercise(
-        "heteroclinic", "From L1 to L2 for free", "ConnectionsPage",
+        "heteroclinic", "From L1 to L2 without a manoeuvre", "ConnectionsPage",
         "A spacecraft is on a small Lyapunov orbit around L1 of the Earth–Moon system. Can it reach a Lyapunov orbit of the same energy "
         "around L2 without using propellant, and how long does it take?",
         lambda p: _heteroclinic(p, False),

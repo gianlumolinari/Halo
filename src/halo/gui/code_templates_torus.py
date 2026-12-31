@@ -3,7 +3,7 @@ frequency from a chosen point (method "Frequency and phase"). The script of GMOS
 from .code_templates import TORUS_M, TORUS_PY
 
 SURFACE_PY = '''# <<title>>
-# The whole torus at once: a surface u(theta0, theta1) with w0 du/dtheta0 + w1 du/dtheta1 = f(u). No trajectory is flown.
+# The whole torus as a surface u(theta0, theta1) with w0 du/dtheta0 + w1 du/dtheta1 = f(u), without the propagation of a trajectory.
 # Method: Schilder, Osinga and Vogt (2005); Baresi, Olikara and Scheeres (2018), with Fourier derivatives.
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -11,8 +11,8 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
+T_s = <<tstar>>      # unit of time [s]: the period of the primaries is 2 pi
 
 
 # 2. Equations of motion
@@ -33,12 +33,12 @@ def rates(X):
 
 
 def slope(N):
-    """Matrix that takes the derivative of a Fourier series given at N points of a turn (N odd)."""
+    """Differentiation matrix of a Fourier series given at N points of one period (N odd)."""
     k, th = np.arange(1, N // 2 + 1), 2 * np.pi * np.arange(N) / N
     return -2 / N * (k * np.sin(k * (th[:, None, None] - th[None, :, None]))).sum(-1)
 
 
-# 3. The periodic orbit and the motion around it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
+# 3. The periodic orbit and the linearised motion about it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
 x0 = np.array(<<x0>>)
 T0 = <<T0>>
 C0 = jacobi(x0)
@@ -46,7 +46,7 @@ lam, W = np.linalg.eig(flow(x0, T0)[1])
 which = np.argmin(abs(lam - np.exp(1j * <<alpha>>)))
 alpha, w = np.angle(lam[which]), W[:, which]
 
-# 4. The surface of the linear motion: <<N0>> points along the orbit, <<N1>> around it
+# 4. The surface of the linearised motion: <<N0>> points along the orbit, <<N1>> around it
 N0, N1 = <<N0>>, <<N1>>
 n = 6 * N0 * N1
 D0, D1 = slope(N0), slope(N1)
@@ -59,13 +59,13 @@ w0, w1 = 2 * np.pi / T0, alpha / T0
 
 
 def spread(u):
-    """Root of the mean squared distance from the middle of a curve."""
+    """Root mean square distance from the mean point of a curve."""
     return np.sqrt(np.mean(np.sum((u[:, :3] - u[:, :3].mean(0))**2, axis=1)))
 
 
-# 5. Newton's method, for a torus that grows in <<steps>> steps
+# 5. Newton's method, for a torus whose size is increased in <<steps>> steps
 size = <<size_km>> / L_km
-S = np.zeros((6, 6))                       # symplectic form: S du/dtheta are the two combinations that the equations repeat
+S = np.zeros((6, 6))                       # symplectic form: S du/dtheta are the two directions of the dependent equations
 S[:3, 3:], S[3:, :3], S[0, 1], S[1, 0] = -np.eye(3), np.eye(3), 2, -2
 for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
     middle = U.mean(1, keepdims=True)
@@ -78,7 +78,7 @@ for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
         print(f"size {s * L_km:9.1f} km, iteration {iteration}: largest residual {abs(R).max():.3e}")
         if abs(R).max() < 1e-10:
             break
-        J = np.zeros((n + 4, n + 4))       # columns: all states, w0, w1, and two factors that end at zero
+        J = np.zeros((n + 4, n + 4))       # columns: all states, w0, w1, and the two unfolding parameters
         J[:n, :n] = np.kron(w0 * np.kron(D0, np.eye(N1)) + w1 * np.kron(np.eye(N0), D1), np.eye(6))
         for q in range(N0 * N1):
             J[6*q:6*q+6, 6*q:6*q+6] -= A[q]
@@ -100,7 +100,7 @@ print(f"alpha_deg = {np.degrees(alpha):.6f}")
 print(f"rho_deg = {np.degrees(rho):.6f}")
 print(f"size_km = {np.linalg.norm(U[0][:, :3] - U[0][:, :3].mean(0), axis=1).max() * L_km:.4f}")
 
-# 7. The torus, and an orbit on it: both angles grow evenly
+# 7. The torus, and an orbit on it: both angles increase uniformly
 k0, k1 = np.arange(-(N0 // 2), N0 // 2 + 1), np.arange(-(N1 // 2), N1 // 2 + 1)
 E0 = np.exp(-2j * np.pi * np.outer(k0, np.arange(N0)) / N0) / N0
 E1 = np.exp(-2j * np.pi * np.outer(k1, np.arange(N1)) / N1) / N1
@@ -116,14 +116,14 @@ plt.show()
 '''
 
 SURFACE_M = '''%% <<title>>
-% The whole torus at once: a surface u(theta0, theta1) with w0 du/dtheta0 + w1 du/dtheta1 = f(u). No trajectory is flown.
+% The whole torus as a surface u(theta0, theta1) with w0 du/dtheta0 + w1 du/dtheta1 = f(u), without the propagation of a trajectory.
 % Method: Schilder, Osinga and Vogt (2005); Baresi, Olikara and Scheeres (2018), with Fourier derivatives.
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
+T_s = <<tstar>>;     % unit of time [s]: the period of the primaries is 2 pi
 
 %% 2. The periodic orbit and the motion around it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
 x0 = <<x0>>';
@@ -164,7 +164,7 @@ for s = <<size_km>>/L_km*(1:<<steps>>)/<<steps>>
             k = 6*q-5:6*q;
             B(k, k) = B(k, k) - A(:, :, q);
         end
-        % columns: all states, w0, w1, and two factors that end at zero
+        % columns: all states, w0, w1, and the two unfolding parameters
         J = [B, u0, u1, S*u0, S*u1; zeros(4, n + 4)];
         % four conditions: size and Jacobi constant of the curve at theta0 = 0, no shift in the two angles
         V = U(:, :, 1);  r = V(1:3, :) - mean(V(1:3, :), 2);  g = f(:, 1:N1);
@@ -196,7 +196,7 @@ xlabel('x'); ylabel('y'); zlabel('z'); title('The torus of quasi-periodic orbits
 
 %% Functions
 function D = slope(N)
-% Matrix that takes the derivative of a Fourier series given at N points of a turn (N odd)
+% Differentiation matrix of a Fourier series given at N points of one period (N odd)
 th = 2*pi*(0:N-1)'/N;  D = zeros(N);
 for k = 1:floor(N/2), D = D - 2/N*k*sin(k*(th - th')); end
 end
@@ -217,21 +217,21 @@ end
 <<model>>'''
 
 # ============================================================================ the torus of a given frequency, from a chosen point
-_ABOUT = """# The torus of quasi-periodic orbits with a given frequency and Jacobi constant, from a chosen point on it: a curve u(theta) that one revolution turns into itself.
+_ABOUT = """# The torus of quasi-periodic orbits with a given frequency and Jacobi constant, from a chosen point on it: an invariant curve u(theta) of the map over one revolution.
 # Method: Henry and Scheeres (2024), Commun. Nonlinear Sci. Numer. Simul. 130, 107780, Sect. 3.1; the equation numbers below are theirs."""
-_LINE = "# The torus of quasi-periodic orbits around a periodic orbit: a curve u(theta) that one revolution turns into itself."
+_LINE = "# The torus of quasi-periodic orbits around a periodic orbit: an invariant curve u(theta) of the map over one revolution."
 _PHASE_PY = """alpha, w = np.angle(lam[which]), W[:, which]
-w = w * np.exp(-1j * np.angle(np.vdot(np.array(<<wr>>) + 1j * np.array(<<wi>>), w)))      # its phase says where the angle theta is zero: as on the page
+w = w * np.exp(-1j * np.angle(np.vdot(np.array(<<wr>>) + 1j * np.array(<<wi>>), w)))      # its phase determines the origin of the angle theta, as on the page
 """
 assert _LINE in TORUS_PY and TORUS_PY.count("alpha, w = np.angle(lam[which]), W[:, which]\n") == 1
 
 PHASED_PY = (TORUS_PY.split("# 6. Newton's method")[0].replace(_LINE, _ABOUT)
-             .replace("alpha, w = np.angle(lam[which]), W[:, which]\n", _PHASE_PY)) + '''# 6. One step of Newton's method. The rows of J: 6 N for the curve that comes back (Eq. 15), then the four conditions
+             .replace("alpha, w = np.angle(lam[which]), W[:, which]\n", _PHASE_PY)) + '''# 6. One step of Newton's method. The rows of J: 6 N for the invariance of the curve (Eq. 15), then the four conditions
 def system(U, T, rho):
     end, Phi = fly(U.reshape(-1, 6), T / M)
     speed, Phi = rates(end)[0].reshape(M, N, 6) / M, Phi.reshape(M, N, 6, 6)
-    gap = end.reshape(M, N, 6) - np.concatenate([U[1:], [turn(rho) @ U[0]]])     # each piece ends on the next curve
-    # the changes of the other curves follow from the first one: dU[j+1] = Phi[j] dU[j] + speed[j] dT + gap[j]
+    gap = end.reshape(M, N, 6) - np.concatenate([U[1:], [turn(rho) @ U[0]]])     # the final states of each arc lie on the next curve
+    # the corrections of the other curves follow from that of the first one: dU[j+1] = Phi[j] dU[j] + speed[j] dT + gap[j]
     A, b, c = np.tile(np.eye(6), (N, 1, 1)), np.zeros((N, 6)), np.zeros((N, 6))
     for j in range(M):
         A = Phi[j] @ A
@@ -255,8 +255,8 @@ def changed(U, T, rho, step, gap, Phi, speed):
     return U, T + step[-2], rho + step[-1]
 
 
-# 7. A torus of the family as the reference, found by its size: GMOS, for a torus that grows in <<steps>> steps
-T, rho, size = T0, alpha, <<size_km>> / L_km                              # size: root of the mean squared distance from the middle
+# 7. A torus of the family as the reference, of prescribed size: GMOS, with the size increased in <<steps>> steps
+T, rho, size = T0, alpha, <<size_km>> / L_km                              # size: root mean square distance from the mean point
 for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
     middle = U.mean(1, keepdims=True)
     U = middle + (U - middle) * s / spread(U[0])
@@ -274,11 +274,11 @@ for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
         U, T, rho = changed(U, T, rho, step, gap, Phi, speed)
 w0_reference, w1_reference = 2 * np.pi / T, rho / T
 
-# 8. Its curves, moved along the torus to the angles asked for (Eq. 22): fly for theta0 / w0, turn by the rest of theta1
+# 8. Its curves, shifted on the torus to the prescribed angles (Eq. 22): propagation for theta0 / w0, and a shift by the remaining part of theta1
 theta0, theta1 = np.radians([<<theta0>>, <<theta1>>])
 moved = np.zeros_like(U)
 for j in range(M):
-    place = theta0 / (2 * np.pi) * M + j                              # in pieces of the revolution
+    place = theta0 / (2 * np.pi) * M + j                              # in arcs of the revolution
     q = int(place + 1e-12)                                            # the last curve before it
     rest = place - q
     from_here = turn(theta1 + rho * (j - rest - q % M) / M) @ U[q % M]
@@ -317,7 +317,7 @@ print(f"z_km = {U[0, 0, 2] * L_km:.4f}")
 print(f"dT_dw1 = {rate[-2]:.6f}")
 print(f"drho_dw1 = {rate[-1]:.6f}")
 
-# 12. The torus, and one orbit on it from the point asked for: after every revolution it starts at an angle larger by rho
+# 12. The torus, and one orbit on it from the prescribed point: the angle increases by rho in every revolution
 ax = plt.figure(figsize=(9, 8)).add_subplot(projection="3d")
 for j in range(M):
     ring = np.vstack([U[j], U[j][:1]])
@@ -330,15 +330,15 @@ ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z"); ax.set_title("A quas
 plt.show()
 '''
 
-_LINE_M = "% The torus of quasi-periodic orbits around a periodic orbit: a curve u(theta) that one revolution turns into itself."
+_LINE_M = "% The torus of quasi-periodic orbits around a periodic orbit: an invariant curve u(theta) of the map over one revolution."
 _PHASE_M = """alpha = angle(lam(which));  w = W(:, which);
-w = w*exp(-1i*angle((<<wr>> - 1i*<<wi>>)*w));   % its phase says where the angle theta is zero: as on the page
+w = w*exp(-1i*angle((<<wr>> - 1i*<<wi>>)*w));   % its phase determines the origin of the angle theta, as on the page
 """
 assert _LINE_M in TORUS_M and TORUS_M.count("alpha = angle(lam(which));  w = W(:, which);\n") == 1
 _HEAD_M, _REST_M = TORUS_M.split("%% 6. Newton's method")
 
 PHASED_M = (_HEAD_M.replace(_LINE_M, _ABOUT.replace("# ", "% ")).replace("alpha = angle(lam(which));  w = W(:, which);\n", _PHASE_M)) + '''%% 6. A torus of the family as the reference, found by its size: GMOS, for a torus that grows in <<steps>> steps
-T = T0;  rho = alpha;  target = <<size_km>>/L_km;         % root of the mean squared distance from the middle
+T = T0;  rho = alpha;  target = <<size_km>>/L_km;         % root mean square distance from the mean point
 for s = target*(1:<<steps>>)/<<steps>>
     middle = mean(U, 2);
     U = middle + (U - middle)*s/spread(U(:, :, 1));
@@ -361,8 +361,8 @@ w0_reference = 2*pi/T;  w1_reference = rho/T;
 theta0 = deg2rad(<<theta0>>);  theta1 = deg2rad(<<theta1>>);
 moved = zeros(size(U));
 for j = 0:M-1
-    place = theta0/(2*pi)*M + j;                          % in pieces of the revolution
-    q = floor(place + 1e-12);  rest = place - q;          % the last curve before it, and what is left to fly
+    place = theta0/(2*pi)*M + j;                          % in arcs of the revolution
+    q = floor(place + 1e-12);  rest = place - q;          % the last curve before it, and the remaining time
     from_here = U(:, :, mod(q, M) + 1)*turn(theta1 + rho*(j - rest - mod(q, M))/M)';
     if rest > 1e-9, from_here = fly(from_here, rest*T/M, mu); end
     moved(:, :, j+1) = from_here;
@@ -398,7 +398,7 @@ fprintf('x_km = %.4f\\ny_km = %.4f\\nz_km = %.4f\\n', U(1:3, 1, 1)*L_km);
 fprintf('dT_dw1 = %.6f\\n', rate(end-1));
 fprintf('drho_dw1 = %.6f\\n', rate(end));
 
-%% 11. The torus, and one orbit on it from the point asked for: after every revolution it starts at an angle larger by rho
+%% 11. The torus, and one orbit on it from the prescribed point: the angle increases by rho in every revolution
 figure; hold on; grid on; axis equal
 for j = 1:M
     ring = U(1:3, [1:N 1], j);
@@ -416,12 +416,12 @@ view(35, 25); xlabel('x'); ylabel('y'); zlabel('z'); title('A quasi-periodic orb
 
 %% Functions
 function [gap, Phi, speed, J, c] = newton_system(U, T, rho, turn, turn_rate, mu)
-% One step of Newton's method. The rows of J: 6 N for the curve that comes back (Eq. 15), then the four conditions
+% One step of Newton's method. The rows of J: 6 N for the invariance of the curve (Eq. 15), then the four conditions
 [~, N, M] = size(U);
 [last, Phi] = fly(reshape(U, 6, N*M), T/M, mu);
 speed = reshape(rates(last, mu), 6, N, M)/M;  Phi = reshape(Phi, 6, 6, N, M);
-gap = reshape(last, 6, N, M) - cat(3, U(:, :, 2:M), U(:, :, 1)*turn(rho)');       % each piece ends on the next curve
-% the changes of the other curves follow from the first one: dU(j+1) = Phi(j) dU(j) + speed(j) dT + gap(j)
+gap = reshape(last, 6, N, M) - cat(3, U(:, :, 2:M), U(:, :, 1)*turn(rho)');       % the final states of each arc lie on the next curve
+% the corrections of the other curves follow from that of the first one: dU(j+1) = Phi(j) dU(j) + speed(j) dT + gap(j)
 J = zeros(6*N + 4, 6*N + 2);  c = zeros(6, N);
 for i = 1:N
     A = eye(6);  b = zeros(6, 1);

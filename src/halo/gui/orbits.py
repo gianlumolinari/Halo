@@ -41,8 +41,8 @@ class OrbitPage(Page):
     model, T, X, C, T_days, nu (text), and either sym (discovery.SymOrbit)
     or po (PeriodicOrbit)."""
 
-    EPH_TEXT = ("Corrects the orbit until it is a continuous path without manoeuvres among the real bodies, for ten start dates "
-                "in one turn of the smaller body, and shows the one closest to the CR3BP orbit.")
+    EPH_TEXT = ("Corrects the orbit by multiple shooting to a continuous ballistic trajectory of the ephemeris model, for ten initial epochs "
+                "within one revolution of the smaller primary, and shows the solution closest to the CR3BP orbit.")
 
     def __init__(self, win):
         super().__init__(win)
@@ -66,7 +66,7 @@ class OrbitPage(Page):
         self.table = Table(headers)
         self.table.itemSelectionChanged.connect(self._selected)
         from .ephemeris_view import EphemerisView
-        self.eph = EphemerisView("Fly it with the real bodies", self.EPH_TEXT, revs=2)
+        self.eph = EphemerisView("Correct in the ephemeris model", self.EPH_TEXT, revs=2)
         self.eph.go.clicked.connect(self.to_ephemeris)
         self.form.addWidget(self.eph.group)
         self.inspect = QtWidgets.QTextBrowser()
@@ -112,18 +112,18 @@ class OrbitPage(Page):
                   self.fam_pick, QtWidgets.QLabel("Vertical axis"), self.fam_y):
             bar.addWidget(w)
         fv.addWidget(bar_w)
-        self.fplot = plot2d("Family: click a member to fly it (green: stable; yellow to red: unstable)", "Jacobi constant", "")
+        self.fplot = plot2d("Family: click a member to propagate it (green: stable; yellow to red: unstable)", "Jacobi constant", "")
         fv.addWidget(self.fplot, 1)
         self.fam_info = QtWidgets.QLabel("Select an orbit and continue its family.")
         self.fam_info.setWordWrap(True)
         fv.addWidget(self.fam_info)
         self._fam_tab = fw
         self.tabs.addTab(fw, "Family")
-        self.tabs.addTab(self.eph, "Real ephemeris")
+        self.tabs.addTab(self.eph, "Ephemeris model")
         self.eph.explain(self.live_text(self.eph, diagram="arcs"))
         self.tabs.currentChanged.connect(self._tab_shown)
         self._tab_shown()
-        self.add_bottom("Orbits found (click one to fly it)", self.table, 210)
+        self.add_bottom("Orbits found (click one to propagate it)", self.table, 210)
         self._buttons()
 
     def system_key(self):
@@ -135,7 +135,7 @@ class OrbitPage(Page):
                            f"with the length unit of the model, {s['lu_km']:,.0f} km; Hill radius "
                            f"{s['hill_km']:,.0f} km; Jacobi constant of L1 {s['C_L'][0]:.6g}, L2 {s['C_L'][1]:.6g}")
         for k, name in ((-3, s["names"][1]), (-2, s["names"][0])):
-            self.table.horizontalHeaderItem(self.table.columnCount() + k).setText(f"Lowest over the {name} [km]")
+            self.table.horizontalHeaderItem(self.table.columnCount() + k).setText(f"Min. altitude, {name} [km]")
         self.clear("Search to list orbits of this system.")
         self.set_limits(s)
 
@@ -165,19 +165,19 @@ class OrbitPage(Page):
     def _ephemeris_done(self, r):
         names = [q.title() for q in r["model"].primaries]
         good = [t for t in r["trials"] if t["ok"]]
-        rows = [("Start dates that work", f"{len(good)} of {len(r['trials'])}")]
-        text = (f"{len(good)} of {len(r['trials'])} start dates give a continuous path for {r['revs']} periods without manoeuvres"
+        rows = [("Initial epochs with a solution", f"{len(good)} of {len(r['trials'])}")]
+        text = (f"{len(good)} of {len(r['trials'])} initial epochs yield a continuous ballistic trajectory over {r['revs']} periods"
                 + (": " + ", ".join(t["date"] for t in good) if good else "") + ". ")
         if r["ok"]:
             a = r["altitude_km"]
-            rows += [("Shown: start", S.mjd2000_to_date(r["epoch"])[:10]), ("Flight time", f"{r['days']:,.1f} d"),
-                     ("Farthest from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
-                     (f"Lowest over {names[0]}", f"{a[0]:,.0f} km"), (f"Lowest over {names[1]}", f"{a[1]:,.0f} km"),
-                     ("Gap between arcs", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
-            text += "This covers these periods only. It does not show that the motion is stable for longer."
+            rows += [("Initial epoch", S.mjd2000_to_date(r["epoch"])[:10]), ("Duration", f"{r['days']:,.1f} d"),
+                     ("Maximum distance from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
+                     (f"Minimum altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Minimum altitude, {names[1]}", f"{a[1]:,.0f} km"),
+                     ("Largest position defect", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
+            text += "The result holds for these periods only and does not imply stability over longer times."
         else:
-            text += ("Close passes make an orbit sensitive to the eccentric orbit of the smaller body and to the pull of the "
-                     "others. Try fewer periods, or an orbit that stays higher.")
+            text += ("Close approaches increase the sensitivity of the trajectory to the eccentricity of the orbit of the smaller primary and to third-body "
+                     "perturbations. Fewer periods, or an orbit with a larger minimum altitude, may lead to convergence.")
         self.tabs.setCurrentWidget(self.eph)
         self.eph.show_result(r, text, rows)
         self.show_results()
@@ -244,7 +244,7 @@ class OrbitPage(Page):
             self.fam_pick.clear()
             self.fam_pick.blockSignals(False)
             self.fplot.clear()
-            self.fam_info.setText("Continue the family of this orbit to see how it changes.")
+            self.fam_info.setText("Continue the family to which this orbit belongs.")
             self.player.set_family(None, show=False)
             self.show_hit(self.hits[i])
 
@@ -394,7 +394,7 @@ class OrbitPage(Page):
         M = f["members"]
         C = np.array([q["C"] for q in M])
         k = self.fam_y.currentIndex()
-        p.setTitle("Family • select a member to fly it")
+        p.setTitle("Family • select a member to propagate it")
         if k == 4:
             if not f["planar"]:
                 p.setTitle("Separate planar and vertical indices require a planar family.")
@@ -471,12 +471,12 @@ class CyclersPage(OrbitPage):
     """(k1, k2) cyclers and p:q resonant periodic orbits of a CR3BP system."""
     title = "Cyclers"
     MORE_INPUTS = ("Search details", "Limits (reset to suit the system when it changes)")
-    summary = ("Periodic orbits that go back and forth between two bodies without manoeuvres: (k1, k2) cyclers through "
+    summary = ("Periodic orbits that alternate between the two primaries without manoeuvres: (k1, k2) cyclers through "
                "the L1 gateway and p:q resonant orbits.")
     TYPES = [("Resonant p:q", "resonant"), ("(k1, k2) cycler through L1", "k1k2"),
              ("JPL catalogue, resonant (Earth–Moon)", "jpl")]
-    HINTS = {"resonant": "p turns about {0} while {1} makes q. The orbit returns near {1} every q revolutions.",
-             "k1k2": "Periodic orbits through the L1 gateway: in each period, k1 turns about {0} and k2 about {1}.",
+    HINTS = {"resonant": "p revolutions about {0} during q revolutions of {1}. The orbit returns to the vicinity of {1} every q revolutions.",
+             "k1k2": "Periodic orbits through the L1 gateway: k1 revolutions about {0} and k2 about {1} in each period.",
              "jpl": "Resonant families of the JPL three-body periodic orbit catalogue."}
     SORTS = [("most stable first", "stability"), ("closest to the secondary first", "closest"), ("shortest first", "period")]
 
@@ -542,7 +542,7 @@ class CyclersPage(OrbitPage):
         cf.addRow("k2, up to", self.k2)
         self.go = _button("Search cyclers", primary=True)
         self.go.clicked.connect(self.compute)
-        self.form.addWidget(_group("Cyclers to look for", [("Type", self.kind), self.kind_hint, self.res_box, self.class_box,
+        self.form.addWidget(_group("Cycler search", [("Type", self.kind), self.kind_hint, self.res_box, self.class_box,
                                                            self.go]))
         self.form.addWidget(_group("Search details", [self.exact_klass, ("Energies scanned", self.nC), self.pro]))
         self.a2max = _spin(1.0, 0.0, 1e9, 1000.0, 0, "km")

@@ -27,7 +27,7 @@ PLANET = {"MARS_BARYCENTER": "MARS", "JUPITER_BARYCENTER": "JUPITER"}
 class FramesPage(Page):
     FLOATING = False
     title = "Frames and rotations"
-    summary = "Direction cosine matrices one rotation at a time, in terms of the angles and in numbers."
+    summary = "Direction cosine matrices as products of elementary rotations, in symbolic form and with numerical values."
 
     def __init__(self, win):
         super().__init__(win, controls_width=(280, 340))
@@ -47,7 +47,7 @@ class FramesPage(Page):
             box.setCurrentIndex(box.findData(start))
         self.date = _date_edit("2028-03-01")
         self.swap = _button("⇄ Swap")
-        self.swap.setToolTip("Go the other way: the result becomes the state to start from")
+        self.swap.setToolTip("Inverse transformation: the result becomes the initial state")
         group = _group("Change of axes", [self.which, ("Order", self.order), ("From", self.old), ("To", self.new), ("Date", self.date), self.swap])
         self.rows = group.layout()
         self.form.addWidget(group)
@@ -79,7 +79,7 @@ class FramesPage(Page):
 
         self.scene = Scene3D()
         self.text = self.live_text(self.scene, lesson=True)
-        self.play = _button("▶ Turn the axes", primary=True)
+        self.play = _button("▶ Rotate the axes", primary=True)
         self.play.setCheckable(True)
         self.play.toggled.connect(self._play)
         self.time = QtWidgets.QSlider(QtCore.Qt.Horizontal)
@@ -280,7 +280,7 @@ class FramesPage(Page):
         self.refresh()
 
     def _play(self, on):
-        self.play.setText("❚❚ Pause" if on else "▶ Turn the axes")
+        self.play.setText("❚❚ Pause" if on else "▶ Rotate the axes")
         if on:
             if self.time.value() >= self.time.maximum():
                 self.time.setValue(0)

@@ -1,4 +1,4 @@
-"""An orbit of the CR3BP flown with the real motion of the bodies, in 3D: the tab, and its inputs for the card on the left."""
+"""An orbit of the CR3BP corrected in the ephemeris model, in 3D: the tab, and its inputs for the card on the left."""
 from __future__ import annotations
 
 import numpy as np
@@ -10,58 +10,72 @@ from .common import _button, _date_edit, _group, _ispin
 from .theme import BODY_COLORS
 from .views import Animation
 
-IDEAL, REAL = (90, 200, 255), (255, 150, 80)
+IDEAL, REAL = (40, 215, 255), (255, 140, 30)
 
 
 def ephemeris_theory(r, theme):
-    """From the CR3BP to the ephemeris, for the Theory panel; with the numbers of the result when there is one."""
+    """The transition from the CR3BP to the ephemeris model, for the Theory panel; with the numbers of the result when there is one."""
     from .frames_text import Text
     T = Text(theme)
-    T.head("From the CR3BP to the real bodies", False)
-    T.par("The CR3BP keeps the two bodies on circles and has no other mass. In the ephemeris model the bodies are where the ephemerides say, and those that matter in this system pull. "
-          "In axes that do not turn, with the larger body (or the planet of the moons) at the origin:")
+    T.head("Transition from the CR3BP to the ephemeris model", False)
+    T.par(r"In the CR3BP the primaries move on circular orbits and no other body acts on the spacecraft. In the ephemeris model the positions $\mathbf{r}_k(t)$ of the primaries and of the "
+          "perturbing bodies are taken from an ephemeris, DE440 for the Sun, the planets and the Moon, and every body is a point mass. Relative to the central body, with the gravitational "
+          r"parameter $\mu_0$ and in a non-rotating frame, the equation of motion is ([1], equation 2.43)")
     T.eq(r"\ddot{\mathbf{r}}=-\frac{\mu_0}{r^3}\,\mathbf{r}-\sum_k\mu_k\left(\frac{\mathbf{r}-\mathbf{r}_k(t)}{|\mathbf{r}-\mathbf{r}_k(t)|^3}+\frac{\mathbf{r}_k(t)}{r_k(t)^3}\right)")
-    T.par("The last term is there because the origin falls towards the other bodies too. For Jupiter, Saturn and Neptune the flattening of the planet is added. "
-          "The motion depends on the date now, so an orbit cannot close exactly: the aim is a path without gaps that stays near the periodic orbit.")
-    T.head("1. Each point of the orbit gets a date and a place")
-    T.par("The orbit is cut into $n$ points $\\boldsymbol{\\rho}_i$ at the times $\\tau_i$. At the date $t_i=t_0+\\tau_i\\,TU$ the two bodies are a distance $d$ apart, and the matrix "
-          "$\\mathbf{C}$ holds the axes along their line, in their plane and normal to it:")
-    T.eq(r"\mathbf{r}_i=\mathbf{r}_{\mathrm{bary}}+d\,\mathbf{C}\,\boldsymbol{\rho}_i")
-    T.eq(r"\mathbf{v}_i=\dot{\mathbf{r}}_{\mathrm{bary}}+\dot{d}\,\mathbf{C}\,\boldsymbol{\rho}_i+d\,\dot{\mathbf{C}}\,\boldsymbol{\rho}_i+d\,\dot{\theta}\,\mathbf{C}\,\boldsymbol{\rho}'_i")
-    T.par("$\\dot{d}$ is there because the real orbit of the smaller body is an ellipse, and $\\dot{\\theta}$ is how fast it turns.")
-    T.head("2. The gaps")
-    T.par("Each point is flown for a time $T_i$ in the ephemeris model, which gives $\\boldsymbol{\\varphi}(\\mathbf{x}_i,t_i,T_i)$. It should be the next point, at the right time:")
+    T.par("The second term in the parentheses is the acceleration of the central body, which is the origin of the frame. For Jupiter, Saturn and Neptune the acceleration due to the zonal harmonic "
+          "$J_2$ of the planet is added. The vector field depends explicitly on time, so that periodic orbits of the CR3BP do not persist in general. The objective is a trajectory that is "
+          "continuous in position and velocity and remains close to the periodic orbit over a finite number of revolutions.")
+    T.head("1. Initial approximation in the rotating–pulsating frame")
+    T.par(r"The periodic orbit is sampled at the states $(\boldsymbol{\rho}_i,\boldsymbol{\rho}'_i)$ at the nondimensional times $\tau_i$, which correspond to the epochs $t_i=t_0+\tau_i\,TU$. "
+          r"Let $d$ be the instantaneous distance of the primaries, $\mathbf{b}$ the position of their barycentre, and $\mathbf{C}$ the matrix whose columns are the unit vectors along the line of the "
+          "primaries, normal to it in their instantaneous orbital plane, and along their orbital angular momentum. The position in the non-rotating frame is ([2], equations 1 to 3)")
+    T.eq(r"\mathbf{r}_i=\mathbf{b}+d\,\mathbf{C}\,\boldsymbol{\rho}_i")
+    T.par(r"Differentiation with respect to time yields the velocity. The nondimensional velocity is scaled by the instantaneous angular rate $\dot{\theta}=|\mathbf{R}\times\mathbf{V}|/d^2$ of the "
+          r"primaries ([1], equation 2.58), where $\mathbf{R}$ and $\mathbf{V}$ are the position and the velocity of the smaller primary relative to the larger one:")
+    T.eq(r"\mathbf{v}_i=\dot{\mathbf{b}}+\dot{d}\,\mathbf{C}\,\boldsymbol{\rho}_i+d\,\dot{\mathbf{C}}\,\boldsymbol{\rho}_i+d\,\dot{\theta}\,\mathbf{C}\,\boldsymbol{\rho}'_i")
+    T.par(r"The term with $\dot{d}$ accounts for the eccentricity of the relative orbit of the primaries. It is absent from the transformation in [1], equations 2.59 to 2.62.")
+    T.head("2. Multiple shooting with variable epochs")
+    T.par(r"The unknowns are the states $\mathbf{x}_i$, the durations $T_i$ and the epochs $t_i$ of all arcs. Let $\boldsymbol{\varphi}(\mathbf{x}_i,t_i,T_i)$ be the state after numerical integration over "
+          "the duration $T_i$. Continuity in position, velocity and time requires ([1], equation 3.47)")
     T.eq(r"\mathbf{F}_i=\begin{pmatrix}\boldsymbol{\varphi}(\mathbf{x}_i,t_i,T_i)-\mathbf{x}_{i+1}\\t_i+T_i-t_{i+1}\end{pmatrix}=\mathbf{0}")
-    T.head("3. Newton's method for all arcs together")
-    T.par("The unknowns are all states, durations and dates; only the first date is fixed. The state transition matrix $\\Phi_i$ says how the end of an arc follows its start:")
+    T.par(r"The Jacobian matrix $J$ of these constraints consists of the state transition matrices $\Phi_i$ and of the partial derivatives with respect to the duration and the epoch ([1], equations 3.48 "
+          r"and 3.49). With the vector field $\mathbf{f}$, evaluated on the arc, the variation of the final state of an arc is")
     T.eq(r"\delta\boldsymbol{\varphi}=\Phi_i\,\delta\mathbf{x}_i+\mathbf{f}(t_i+T_i)\,\delta T_i+\left(\mathbf{f}(t_i+T_i)-\Phi_i\,\mathbf{f}(t_i)\right)\delta t_i")
-    T.par("There are eight unknowns and seven conditions for each arc, so many paths are possible. The smallest change keeps the path near the CR3BP orbit:")
+    T.par("The last coefficient follows from the differentiation of the solution with respect to its initial time at constant duration. In [1], equations 3.35 to 3.42, the same derivative is obtained by "
+          "the integration of an additional differential equation. Equations 3.48 and 3.49 of [1] print this block with a minus sign, whereas the differentiation of equation 3.47 yields the positive sign used here.")
+    T.head("3. Minimum-norm correction")
+    T.par("The number of unknowns exceeds the number of constraints, and the solution is therefore not unique. Each iteration of Newton's method applies the correction of minimum norm, which leads to a "
+          "solution in the neighbourhood of the initial approximation ([1], equation 3.12):")
     T.eq(r"\delta\mathbf{X}=-J^{T}\left(JJ^{T}\right)^{-1}\mathbf{F}")
-    T.par("If this does not converge, the masses of the bodies that the CR3BP does not have grow from 0 to their real values in four steps.")
+    T.par("If the iteration does not converge, a continuation in the masses of the perturbing bodies is applied: these masses are multiplied by a factor that increases from 0 to 1 in four steps, and "
+          "the solution of each step is the initial approximation of the next one.")
     if r is not None:
         n = len(r["patches"]["days"])
-        T.head("With your numbers")
-        T.par(f"{n} arcs of {float(np.mean(r['patches']['days'])):.2f} days on average: {8 * n - 1} unknowns and {7 * (n - 1)} conditions. After {r['iterations']} steps the "
-              f"largest gap is {r['gap_km'] * 1e6:.3g} mm. The path stays within {r['max_dev_km']:,.0f} km of the CR3BP orbit, measured in the turning frame with distances "
-              "divided by the distance of the two bodies.")
+        T.head("Numerical values of this solution")
+        T.par(f"The solution consists of {n} arcs with a mean duration of {float(np.mean(r['patches']['days'])):.2f} days, which corresponds to {8 * n - 1} unknowns, with the first epoch fixed, and "
+              f"{7 * (n - 1)} constraints. After {r['iterations']} iterations the largest position defect between consecutive arcs is {r['gap_km'] * 1e6:.3g} mm. The maximum distance from the CR3BP orbit "
+              f"is {r['max_dev_km']:,.0f} km, measured in the rotating–pulsating frame, in which lengths are scaled by the instantaneous distance of the primaries. The result holds for this time "
+              "interval only and does not imply stability over longer times.")
     T.head("Sources")
-    T.par("Pavlak, Ph.D. thesis, Purdue (2013), on multiple shooting in ephemeris models. Park et al., The JPL Planetary and Lunar Ephemerides DE440 and DE441, Astron. J. 161 (2021). "
-          "Lainey and co-workers, NOE-5 (moons of Jupiter); JPL Horizons for the other moons.")
+    T.par("[1] T. A. Pavlak, Trajectory design and orbit maintenance strategies in multi-body dynamical regimes, Ph.D. thesis, Purdue University (2013).")
+    T.par("[2] D. A. Dei Tos and F. Topputo, Trajectory refinement of three-body orbits in the real solar system model, Adv. Space Res. 59 (2017), 2117–2132.")
+    T.par("Ephemerides: R. S. Park et al., The JPL planetary and lunar ephemerides DE440 and DE441, Astron. J. 161 (2021), 105; V. Lainey et al., NOE-5, for the moons of Jupiter; "
+          "JPL Horizons for the other moons.")
     return T.html()
 
 
 class EphemerisView(Animation):
-    """Turning frame (distances divided by that of the two bodies, so that both stand still) or fixed directions about the
-    larger body, with the smaller one on its real orbit."""
+    """Rotating frame (lengths scaled by the instantaneous distance of the primaries, which are at rest) or inertial frame about the
+    larger primary, with the smaller one on its orbit from the ephemeris."""
 
     def __init__(self, button, text, date="2030-01-01", revs=3, revs_max=10, more=()):
         super().__init__()
         self.empty = text
         self.r = None
         self.frame = QtWidgets.QComboBox()
-        self.frame.addItems(["Turning frame", "Fixed directions"])
-        self.frame.setToolTip("Turning frame: both bodies stand still, and distances are divided by theirs. "
-                              "Fixed directions: the smaller body moves on its real orbit about the larger one.")
+        self.frame.addItems(["Rotating frame", "Inertial frame"])
+        self.frame.setToolTip("Rotating frame: both primaries are at rest, and lengths are scaled by their instantaneous distance. "
+                              "Inertial frame: non-rotating axes centred on the larger primary, with the initial orbital plane of the smaller one as x–y plane.")
         self.frame.currentIndexChanged.connect(lambda *_: self.draw())
         self.time_bar.layout().insertWidget(0, self.frame)
         self.date = _date_edit(date)
@@ -74,7 +88,7 @@ class EphemerisView(Animation):
         about = QtWidgets.QLabel(EPHEMERIS)
         about.setObjectName("background")
         about.setWordWrap(True)
-        self.group = _group("Real ephemeris", [about, ("From", self.date), ("Periods", self.revs), *more, self.go, self.info_text])
+        self.group = _group("Ephemeris model", [about, ("Epoch", self.date), ("Periods", self.revs), *more, self.go, self.info_text])
         self.clear()
 
     def clear(self, text=None):
@@ -141,14 +155,14 @@ class EphemerisView(Animation):
 
         def static(s):
             if turning:
-                s.line(ideal, IDEAL, 2.0, 0.9)
+                s.line(ideal, IDEAL, 3.0)
                 for n, q in m.lagrange_points().items():
                     if np.linalg.norm(q - box.mean(0)) < 1.6 * ext:
                         s.points(q, (255, 90, 200), 5)
                         s.label(q + [0, 0, 0.03 * ext], n, (255, 150, 220))
             else:
                 s.line(at[1], colors[1], 1.2, 0.5)
-            s.line(P, REAL, 1.0, 0.35)
+            s.line(P, REAL, 2.6, 0.9)
 
         def info(i):
             rows = [S.mjd2000_to_date(r["t"][i])[:16].replace("T", " "), f"day {t[i]:,.1f} of {t[-1]:,.1f}"]
@@ -159,7 +173,7 @@ class EphemerisView(Animation):
         day = t[-1] / 40.0
         self.time_bar.show()
         self.load(t, P, bodies, static=static, extent=ext, info=info, grid=False, fmt_time=lambda q: f"day {q:,.1f}",
-                  speeds=(("Slow", day / 2), ("Normal", day), ("Fast", 3 * day)), speed_index=1, trail_color=REAL,
+                  speeds=(("Slow", day / 2), ("Normal", day), ("Fast", 3 * day)), speed_index=1, trail_color=REAL, trail_width=4.0,
                   trail=t[-1] / r["revs"] * 0.5, fit=box)
-        self.scene.set_legend(([(IDEAL, "orbit of the CR3BP")] if turning else [(colors[1], f"path of {names[1]}")])
-                              + [(REAL, "with the real bodies")])
+        self.scene.set_legend(([(IDEAL, "CR3BP")] if turning else [(colors[1], f"orbit of the {names[1]}")])
+                              + [(REAL, "ephemeris model")])

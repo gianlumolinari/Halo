@@ -94,10 +94,10 @@ class CR3BPPage(FamilyTools, Page):
         self.kind.insertSeparator(self.kind.count())
         self.kind.addItems(list(self.stored))
         self.n = _ispin(60, 10, 400, 10)
-        self.chk_clearance = QtWidgets.QCheckBox("Leave out orbits that hit a body")
+        self.chk_clearance = QtWidgets.QCheckBox("Omit orbits that intersect a primary")
         self.chk_clearance.setChecked(True)
         self.chk_clearance.setToolTip(
-            "The equations treat the two bodies as points, so a family can continue below their surfaces. "
+            "The primaries are point masses in the equations of motion, so a family can continue below their surfaces. "
             "Clear the box to see those members too."
         )
         self.chk_clearance.toggled.connect(self._reapply_clearance)
@@ -142,8 +142,8 @@ class CR3BPPage(FamilyTools, Page):
         mg.clicked.connect(self.compute_manifolds)
         from .ephemeris_view import EphemerisView
         self.eph_pts = _ispin(8, 4, 30)
-        self.eph = EphemerisView("Move to the ephemeris model", "Corrects the selected orbit by multiple shooting until it is a natural "
-                                 "trajectory among the real bodies, and shows how far it moves from the periodic orbit.",
+        self.eph = EphemerisView("Correct in the ephemeris model", "Corrects the selected orbit by multiple shooting until it is a "
+                                 "ballistic trajectory of the ephemeris model, and shows its maximum distance from the periodic orbit.",
                                  revs=4, revs_max=40, more=[("Patch points per period", self.eph_pts)])
         self.eph_epoch, self.eph_revs, self.eph_btn, self.eph_info = self.eph.date, self.eph.revs, self.eph.go, self.eph.info_text
         self.eph_btn.clicked.connect(self.to_ephemeris)
@@ -439,12 +439,12 @@ class CR3BPPage(FamilyTools, Page):
         a1, a2 = m.min_altitudes_km(po.states(6000).x)
         p1_nm, p2_nm = m.primaries[0].title(), m.primaries[1].title()
         impact_flag = (a1 < 0.0) or (a2 < 0.0)
-        self.minfo.setText("<span style='color:#ff5b62;font-weight:700;'>It hits a body.</span>" if impact_flag else "")
+        self.minfo.setText("<span style='color:#ff5b62;font-weight:700;'>The orbit intersects a primary.</span>" if impact_flag else "")
         self.minfo.setVisible(impact_flag)
         self._rows = [("Jacobi constant", f"{D['C']:.6f}"), ("Period", f"{D['period_days']:.3f} d ({D['period_tu']:.5f} TU)"),
                       *((f"Amplitude {q}", f"{a_:,.0f} km") for q, a_ in zip("xyz", Ak)),
                       ("Stability index ν", f"{D['stability']:.2f}"),
-                      (f"Lowest over {p1_nm}", f"{a1:,.0f} km"), (f"Lowest over {p2_nm}", f"{a2:,.0f} km")]
+                      (f"Minimum altitude, {p1_nm}", f"{a1:,.0f} km"), (f"Minimum altitude, {p2_nm}", f"{a2:,.0f} km")]
         self.show_results()
         self.mg_btn.setEnabled(D["unstable"])
         self.mg_btn.setToolTip("" if D["unstable"] else "this orbit is not unstable: no hyperbolic manifolds")
@@ -546,13 +546,13 @@ class CR3BPPage(FamilyTools, Page):
     def _ephemeris_done(self, r):
         self._eph = (self.orbit_key(), r)
         names, a = [q.title() for q in r["model"].primaries], r["altitude_km"]
-        rows = [("Start", S.mjd2000_to_date(r["epoch"])[:10]), ("Flight time", f"{r['days']:,.1f} d"),
-                ("Farthest from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
-                (f"Lowest over {names[0]}", f"{a[0]:,.0f} km"), (f"Lowest over {names[1]}", f"{a[1]:,.0f} km"),
-                ("Gap between arcs", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
+        rows = [("Initial epoch", S.mjd2000_to_date(r["epoch"])[:10]), ("Duration", f"{r['days']:,.1f} d"),
+                ("Maximum distance from the CR3BP orbit", f"{r['max_dev_km']:,.0f} km"),
+                (f"Minimum altitude, {names[0]}", f"{a[0]:,.0f} km"), (f"Minimum altitude, {names[1]}", f"{a[1]:,.0f} km"),
+                ("Largest position defect", f"{max(r['gap_km'] * 1e3, 0.001):.3f} m")]
         self.tabs.setCurrentWidget(self.eph)
-        self.eph.show_result(r, (f"Converged in {r['iterations']} iterations ({r['method']}), without manoeuvres. " if r["ok"] else
-                                 f"Not converged after {r['iterations']} iterations: the arcs do not meet. ")
+        self.eph.show_result(r, (f"Converged in {r['iterations']} iterations ({r['method']}); ballistic trajectory. " if r["ok"] else
+                                 f"Not converged after {r['iterations']} iterations: the arcs are not continuous. ")
                              + "Bodies: " + ", ".join(q.title() for q in [r["center"], *r["bodies"]]) + ".", rows)
         self.show_results()
 

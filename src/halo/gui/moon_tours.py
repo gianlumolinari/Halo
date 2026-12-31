@@ -33,22 +33,22 @@ MOON_COLORS = [(90, 170, 255), (120, 220, 130), (255, 120, 110), (255, 200, 90),
 class MoonToursPage(Page):
     title = "Moon tours"
     summary = (
-        "Design a tour of a planet's moons with the classical patched-conic tools: the moons move on "
-        "circular coplanar orbits and each flyby turns the excess velocity (v∞) relative to the moon "
-        "without changing its size. Resonance hopping finds the quickest chain of same-moon resonant "
-        "orbits between two orbital periods under a minimum flyby altitude. Cranking rotates the orbit "
-        "plane at constant period to change inclination. Non-resonant returns list the inclined orbits "
-        "that meet the moon again at the opposite node. A multi-moon tour pumps at each moon until one flyby "
+        "Design a tour of a planet's moons in the patched-conic approximation: the moons move on "
+        "circular coplanar orbits, and each flyby rotates the hyperbolic excess velocity (v∞) relative to the moon "
+        "and preserves its magnitude. Resonance hopping determines the sequence of same-moon resonant "
+        "orbits with the shortest total time between two orbital periods, subject to a minimum flyby altitude. Cranking rotates the orbit "
+        "plane at constant period to change the inclination. Non-resonant returns are the inclined orbits "
+        "that encounter the moon again at the opposite node. A multi-moon tour changes the period at each moon until one flyby "
         "reaches the next moon's orbit, from the chosen moon to the 'To moon' through the moons between "
-        "them. Planet capture reads v∞ as the arrival speed at the planet and finds the insertion burn "
-        "into the target period with a flyby of the moon on the way in. The endgame lowers v∞ with small far-apsis burns "
+        "them. Planet capture interprets v∞ as the arrival speed at the planet and computes the insertion manoeuvre "
+        "into the target period with a flyby of the moon before the insertion. The endgame reduces v∞ by small manoeuvres at the far apsis "
         "(leveraging) and compares a hyperbolic arrival with a ballistic capture. Three methods use the "
         "planet–moon three-body model instead: the energy kick of a flyby that stays outside the moon's "
         "Hill sphere, the set of low periapses reached by ballistic capture at a given Jacobi constant, "
         "and a moon-to-moon transfer along the L1 and L2 manifold tubes. The Tisserand graph shows every moon's "
         "constant-v∞ curves in periapsis and apoapsis radius; the Tisserand–Poincaré tab adds the "
-        "curves above T = 3, where the moon can only be reached through its L1 and L2 necks. Results "
-        "are a first design to be refined in an ephemeris model."
+        "curves above T = 3, where the moon is accessible only through the L1 and L2 necks. The results "
+        "are initial solutions for a refinement in an ephemeris model."
     )
 
     def __init__(self, win):
@@ -69,13 +69,13 @@ class MoonToursPage(Page):
         self.b_run = _button("Compute tour", primary=True)
         self.b_run.clicked.connect(self.run)
         self.start_date = _date_edit("2032-03-01")
-        self.b_refine = _button("Refine on ephemeris")
+        self.b_refine = _button("Refine in the ephemeris model")
         self.b_refine.clicked.connect(self.refine)
         self.b_refine.setToolTip("Re-solve the resonance chain with the moon where the satellite ephemeris "
                                  "puts it (Kepler arcs about the planet, flybys at the moon's centre).")
         g = _group("Tour", [
             ("Planet", self.planet), ("Moon", self.moon), ("Method", self.method),
-            ("Excess speed v∞", self.vinf), ("Start period", self.p_start),
+            ("Excess speed v∞", self.vinf), ("Initial period", self.p_start),
             ("Target period", self.p_target), ("Min. flyby altitude", self.alt_min),
             ("To moon", self.moon2), ("Jacobi constant", self.jacobi), self.tb_aligned, self.b_run,
             ("First flyby date", self.start_date), self.b_refine,
@@ -234,7 +234,7 @@ class MoonToursPage(Page):
             total, n = res["total_time"], res["flybys"]
             if not res["found"]:
                 note = ("No chain of resonances reaches the target period: one flyby turns v∞ by at most "
-                        f"{np.degrees(dmax):.2f}°, less than the gap between neighbouring resonances. "
+                        f"{np.degrees(dmax):.2f}°, less than the difference between neighbouring resonances. "
                         "Lower the altitude limit or v∞, or try the endgame with leveraging.")
         elif method == "Cranking":
             nm = tours.nearest_resonance(self.p_start.value() * DAY, moon.period, tol=0.5) or (1, 1)
@@ -301,17 +301,17 @@ class MoonToursPage(Page):
             flyby = (f"after a {moon.name.title()} flyby at {c['flyby_altitude']:.0f} km "
                      f"(v∞ at the moon {c['vinf_moon']:.2f} km/s), against {c['dv_no_flyby'] * 1e3:.0f} m/s without "
                      f"the flyby: <b>{c['saving'] * 1e3:.0f} m/s saved</b>" if helps else
-                     f"without a flyby. At the other periapses in the table a {moon.name.title()} flyby can lower the "
-                     "burn, but not below this one")
+                     f"without a flyby. At the other periapses in the table a {moon.name.title()} flyby can reduce "
+                     "the insertion Δv, but not below this value")
             note = (f"v∞ is the arrival speed at {sysm.planet.title()}. "
-                    f"Best arrival periapsis {rp / R:.2f} R: insertion burn <b>{c['dv'] * 1e3:.0f} m/s</b> at "
+                    f"Best arrival periapsis {rp / R:.2f} R: insertion manoeuvre <b>{c['dv'] * 1e3:.0f} m/s</b> at "
                     f"{c['rp'] / R:.2f} R {flyby}. Each row is one arrival periapsis; the "
                     "periapsis is kept above 1.05 planet radii and radiation is not considered.")
         elif method == "Endgame (leveraging)":
             steps = tours.endgame_steps(moon, V, alt_min=alt)
             if not steps:
                 self.table.fill([])
-                self.out_txt.setHtml("No exterior resonance lowers v∞ from this value with a 40 m/s burn. "
+                self.out_txt.setHtml("No exterior resonance reduces v∞ from this value with a manoeuvre of 40 m/s. "
                                      "Start from a higher v∞ or a larger moon.")
                 return
             res = tours3b.low_energy_endgame(moon, V, steps, altitude=alt)
@@ -327,7 +327,7 @@ class MoonToursPage(Page):
             total, n = res["total_time"], len(steps)
             note = (f"Insertion at {alt:.0f} km altitude, circular. Direct from v∞ = {V:.2f} km/s: "
                     f"<b>{res['dv_direct'] * 1e3:.0f} m/s</b>. Leveraging then hyperbolic arrival: "
-                    f"<b>{res['dv_classical'] * 1e3:.0f} m/s</b>. Leveraging, one more burn to the capture "
+                    f"<b>{res['dv_classical'] * 1e3:.0f} m/s</b>. Leveraging, one additional manoeuvre to the capture "
                     f"energy ({res['dv_to_capture'] * 1e3:.0f} m/s) and insertion from a ballistic capture: "
                     f"<b>{res['dv_total'] * 1e3:.0f} m/s</b>. The chain is greedy, not optimal, and the "
                     "capture is an energy budget, not a targeted trajectory.")
@@ -621,11 +621,11 @@ class MoonToursPage(Page):
                              "arrives " + self.moon2.currentText(), f"{o['period'] / DAY:.3f}", f"{o['rp'] / R:.2f}",
                              f"{o['ra'] / R:.2f}", "0.0", "—", "—", "—"])
             note = (f"Leave on the unstable manifold of a Lyapunov orbit of {moon.name.title()} and arrive on the "
-                    f"stable manifold of one of {self.moon2.currentText()}. Cheapest link between the two tubes: "
+                    f"stable manifold of one of {self.moon2.currentText()}. Minimum-Δv connection between the two tubes: "
                     f"<b>{t['dv'] * 1e3:.0f} m/s</b> ({t['link']}; {t['dv_first'] * 1e3:.0f} + {t['dv_second'] * 1e3:.0f} m/s, "
-                    f"{t['tof_bridge'] / DAY:.1f} d between burns). For reference, the Hohmann transfer between the two "
+                    f"{t['tof_bridge'] / DAY:.1f} d between the manoeuvres). For reference, the Hohmann transfer between the two "
                     f"orbits meets the moons with excess speeds that sum to {t['hohmann_vinf_sum'] * 1e3:.0f} m/s. "
-                    "The plot shows each tube in the frame that turns with its own moon (moons fixed on the +x axis, "
+                    "The plot shows each tube in the rotating frame of its own moon (moons fixed on the +x axis, "
                     "Lyapunov orbits in white): the red tube leaves the first moon, the blue one ends at the second. "
                     "Where the two bands overlap in radius, a manoeuvre moves the spacecraft from one to the other. "
                     "The rows give the two ellipses of the cheapest link. The 3D tab shows the same trajectories in "

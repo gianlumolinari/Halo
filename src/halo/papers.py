@@ -41,10 +41,10 @@ class Paper:
 
 
 _CR3BP_SYMBOLS = (
-    (r"$x,\ y,\ z$", "position in the frame that turns with the two bodies; unit: the distance between them"),
-    (r"$\mu$", "mass of the smaller body divided by the mass of both"),
-    (r"$r_1,\ r_2$", r"distances to the larger and to the smaller body, at $(-\mu,0)$ and $(1-\mu,0)$"),
-    ("dots", r"derivatives with respect to time; unit: the period of the two bodies divided by $2\pi$"),
+    (r"$x,\ y,\ z$", "position in the rotating frame of the primaries; unit: the distance between them"),
+    (r"$\mu$", "mass ratio: mass of the smaller primary divided by the total mass"),
+    (r"$r_1,\ r_2$", r"distances to the larger and to the smaller primary, at $(-\mu,0)$ and $(1-\mu,0)$"),
+    ("dots", r"derivatives with respect to time; unit: the orbital period of the primaries divided by $2\pi$"),
 )
 
 PAPERS: dict[str, Paper] = {p.key: p for p in (
@@ -55,17 +55,17 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Heteroclinic connections between periodic orbits and resonance transitions in celestial mechanics",
         where="Chaos 10(2), 427–469 (2000)",
         url="https://doi.org/10.1063/1.166509",
-        question="The comet Oterma moved from an orbit outside Jupiter's to one inside it, and later back. Which paths of the three-body problem "
-                 "make such a change possible without any thrust?",
+        question="The comet Oterma moved from an orbit outside that of Jupiter to one inside it, and later returned. Which ballistic trajectories of the three-body "
+                 "problem permit such a transition?",
         background=(
-            "The model is the Sun, Jupiter and a comet without mass, all in one plane. Jupiter moves on a circle. The motion then has one conserved "
-            "quantity, the Jacobi integral $C$, and $C$ decides where the comet can go. If $C$ lies between its values at L3 and L2, two necks are open, one "
-            "at L1 and one at L2, and the comet can pass from the inside of Jupiter's orbit to the region around Jupiter and on to the outside.",
-            "In each neck there is one unstable periodic orbit for each $C$, a Lyapunov orbit. The trajectories that leave it form a surface, the unstable "
-            "manifold; those that approach it form the stable manifold. In the plane and at one value of $C$ the motion has three dimensions, so these two-dimensional "
-            "tubes have an inside and an outside. A comet inside the tube goes through the neck; a comet outside turns back.",
-            "The unstable tube of the L1 orbit and the stable tube of the L2 orbit can meet near Jupiter. A point that lies on both belongs to a "
-            "trajectory that leaves the L1 orbit and approaches the L2 orbit: a heteroclinic connection. The paper computes such connections and "
+            "The model is the planar circular restricted three-body problem of the Sun, Jupiter and a comet of negligible mass. The motion has one integral, the Jacobi "
+            "integral $C$, whose value determines the region accessible to the comet. If $C$ lies between its values at L3 and L2, the necks of this region at L1 and at L2 are both open, "
+            "and transit between the interior region, the Jupiter region and the exterior region is possible.",
+            "Each neck contains one unstable periodic orbit for each value of $C$, a Lyapunov orbit. The trajectories that approach the orbit backwards in time form its unstable "
+            "manifold, and those that approach it forwards in time form its stable manifold. For the planar problem at a fixed value of $C$, the energy surface is three-dimensional, and the two-dimensional "
+            "manifold tubes separate it locally: trajectories inside a tube transit the neck, and those outside do not.",
+            "The unstable tube of the L1 orbit and the stable tube of the L2 orbit can intersect in the Jupiter region. A point of the intersection belongs to a "
+            "trajectory that departs from the L1 orbit and approaches the L2 orbit asymptotically, which is a heteroclinic connection. The paper computes such connections and "
             "shows how trajectories near the connections can follow admissible sequences of visits to the three regions.",
         ),
         equations=(
@@ -73,31 +73,31 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
                r"$\Omega(x,y)=\frac{x^2+y^2}{2}+\frac{1-\mu}{r_1}+\frac{\mu}{r_2}+\frac{\mu(1-\mu)}{2}$"),
             Eq("2.4", "Equations of motion", r"$\ddot{x}-2\dot{y}=\Omega_x\,,\qquad \ddot{y}+2\dot{x}=\Omega_y$"),
             Eq("2.5", "Jacobi integral", r"$C(x,y,\dot{x},\dot{y})=-(\dot{x}^2+\dot{y}^2)+2\,\Omega(x,y)=-2E$"),
-            Eq("3.3", "Symmetry: the mirror image of a trajectory, flown backwards, is a trajectory",
+            Eq("3.3", "Symmetry: the reflection of a trajectory, traversed backwards in time, is a trajectory",
                r"$s:(x,y,\dot{x},\dot{y},t)\rightarrow(x,{-}y,{-}\dot{x},\dot{y},{-}t)$"),
-            Eq("", "The section on which the tubes are compared (Sec. III E); the last velocity follows from Eq. 2.5, with plus at the first crossing and minus at the second",
+            Eq("", "Surface of section for the tubes (Sec. III E); the remaining velocity component follows from Eq. 2.5, with the plus sign at the first crossing and the minus sign at the second",
                r"$x=1-\mu\,,\qquad \dot{x}=\pm\sqrt{2\,\Omega(1-\mu,y)-C-\dot{y}^2}$"),
         ),
         symbols=_CR3BP_SYMBOLS + (
             (r"$\Omega_x,\ \Omega_y$", r"partial derivatives of $\Omega$"),
-            ("$C$", r"in this paper $\Omega$ contains the constant $\mu(1-\mu)/2$. Halo leaves it out, so $C_{\mathrm{Halo}}=C_{\mathrm{paper}}-\mu(1-\mu)$"),
+            ("$C$", r"in this paper $\Omega$ contains the constant $\mu(1-\mu)/2$. Halo omits it, so that $C_{\mathrm{Halo}}=C_{\mathrm{paper}}-\mu(1-\mu)$"),
             ("$(q,p)$", "the $q$-th crossing of the unstable tube and the $p$-th crossing of the stable tube"),
         ),
         steps=(
-            r"Take $\mu=0.0009537$ and $C=3.037$. Compute the Lyapunov orbits about L1 and L2 at this $C$: guess a start on the $x$-axis with $\dot{x}=0$, integrate to the "
-            r"next crossing, and correct the start until $\dot{x}$ is zero there too. By Eq. 3.3 the orbit then closes.",
-            "Find the unstable direction of the L1 orbit and the stable direction of the L2 orbit from the eigenvectors of the state transition matrix over "
-            "one period. Step a small distance along them at many points of the orbits.",
-            r"Integrate the L1 points forwards and the L2 points backwards and note $y$ and $\dot{y}$ whenever they cross $x=1-\mu$ next to Jupiter. Each tube gives one closed "
+            r"For $\mu=0.0009537$ and $C=3.037$, compute the Lyapunov orbits about L1 and L2 by differential correction: an initial state on the $x$-axis with $\dot{x}=0$ is integrated to the "
+            r"next crossing and corrected until $\dot{x}$ also vanishes there. By the symmetry of Eq. 3.3, the orbit is then periodic.",
+            "Determine the unstable direction of the L1 orbit and the stable direction of the L2 orbit from the eigenvectors of the monodromy matrix, "
+            "and displace the states along the orbits by a small distance in these directions.",
+            r"Integrate the displaced states of the L1 orbit forwards and those of the L2 orbit backwards in time, and record $y$ and $\dot{y}$ at the crossings of $x=1-\mu$. Each tube yields one closed "
             "curve for each crossing.",
-            "Look for points where the curves meet. The first crossings do not meet; the second ones do, at two points near $y=0.042$. At such a "
-            r"point $y$, $\dot{y}$ and, because $C$ is the same, $\dot{x}$ agree: this is a (2, 2) connection.",
-            "Integrate from the point backwards to the L1 orbit and forwards to the L2 orbit to draw the connection.",
+            "Determine the intersections of the curves. The curves of the first crossings do not intersect; those of the second crossings intersect at two points near $y=0.042$. At such a "
+            r"point $y$ and $\dot{y}$ agree, and $\dot{x}$ agrees because $C$ is equal: the point belongs to a (2, 2) connection.",
+            "Integrate from this point backwards to the L1 orbit and forwards to the L2 orbit to obtain the connection.",
         ),
         figure=r"Top: the section $x=1-\mu$, as in Fig. 22(b) of the paper (Fig. 3.13(b) of the authors' preprint); the rings are the two points read from that figure. Bottom: one of the two "
                "connections around Jupiter, as in Fig. 23 (Fig. 3.14 of the preprint).",
-        further=("The paper uses $C=3.03$ for Oterma. A lower $C$ means larger orbits: how do the curves on the section change when you raise the size?",
-                 "Use the symmetry of Eq. 3.3 to get the way back from L2 to L1 without a new computation."),
+        further=("The paper uses $C=3.03$ for Oterma. A smaller $C$ corresponds to larger Lyapunov orbits. How do the curves on the section change with the amplitude?",
+                 "Use the symmetry of Eq. 3.3 to obtain the return connection from L2 to L1 without a further computation."),
         checks=("klmr_2000",),
         page="ConnectionsPage",
         page_note="The connections of the paper, with its mass ratio and Jacobi integral.",
@@ -109,10 +109,9 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Stable, low-energy prograde Earth–Moon cycler orbits",
         where="Paper AAS 25-621 (2025)",
         url="",
-        question="Can a spacecraft go round the Earth, then round the Moon, and come back again and again without thrust, in the direction in which the Moon "
-                 "moves, and on an orbit that is stable?",
+        question="Do ballistic prograde trajectories exist that encircle the Earth and the Moon repeatedly and are linearly stable?",
         background=(
-            "In the rotating frame, a ballistic cycler returns to its initial position and velocity without thrust. "
+            "A ballistic cycler is a periodic orbit in the rotating frame, without manoeuvres. "
             "The authors classify these planar periodic orbits using two directed sections.",
             r"During one period, count $k_1$ downward crossings of $y=0$ beyond Earth ($x< -\mu$) and $k_2$ upward crossings beyond the Moon "
             r"($x>1-\mu$). These are the sections $U_1^-$ and $U_2^+$ of Definition 1.",
@@ -128,7 +127,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             Eq("3", "Jacobi integral", r"$C(x,y,\dot{x},\dot{y})=-2\,\bar{U}(x,y)-(\dot{x}^2+\dot{y}^2)$"),
             Eq("8", "Upper bound of $C$ for a symmetric cycler: the smaller of the values at which the tubes first overlap on the two sides",
                r"$C_{(k_1,k_2)}=\min\left(C^{u_1}_{k_1},\,C^{u_2}_{k_2}\right)$"),
-            Eq("11", "Start at a right angle to the $x$-axis; half a period later the orbit must cross it at a right angle again",
+            Eq("11", "Conditions for a perpendicular crossing of the $x$-axis half a period after a perpendicular initial crossing",
                r"$y(t_1)=0\,,\qquad \dot{x}(t_1)=0$"),
             Eq("14", "The second half of the state transition matrix follows from the first",
                r"$\Phi(T,T/2)=G\,\Phi(T/2,0)^{-1}\,G\,,\qquad G=\mathrm{diag}(1,{-}1,{-}1,1)$"),
@@ -137,7 +136,7 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         symbols=_CR3BP_SYMBOLS + (
             ("$C$", r"without the constant $\mu(1-\mu)$, as in Halo"),
             (r"$T,\ t_1$", "period, and half of it"),
-            (r"$\Phi$", "state transition matrix: how a small change of the start changes the state later"),
+            (r"$\Phi$", "state transition matrix: derivative of the final state with respect to the initial state"),
             (r"$\lambda,\ 1/\lambda$", r"the two eigenvalues of $\Phi(T,0)$ that are not 1"),
         ),
         steps=(
@@ -148,8 +147,8 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             "Plot one period of each orbit. Open Cyclers to explore continuation from the (3,1) example.",
         ),
         figure="The three classes in Fig. 1 overlaid in rotating coordinates. The Code button exports the (3,1) orbit. Halo plots representative orbits without the daily ticks or lunar inset. This example does not reconstruct all the stability intervals in Table 3.",
-        further=(r"Open the page and use “Continue family” for the (3,1) orbit: between which closest distances to the Moon is $|\nu|<1$?",
-                 "The period of the (1,1) orbit is 44.75 days. Compare it with 3/2 of the synodic month (29.53 days). What does this mean for the lighting?"),
+        further=(r"Open the page and use “Continue family” for the (3,1) orbit: for which range of perilune distances is $|\nu|<1$?",
+                 "The period of the (1,1) orbit is 44.75 days. Compare it with 3/2 of the synodic month (29.53 days). What follows for the direction of the Sun at successive perilunes?"),
         checks=(),
         page="CyclersPage",
         page_note="The stable (3,1) cycler.",
@@ -161,52 +160,51 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Endgame problem part 1: V-infinity-leveraging technique and the leveraging graph",
         where="J. Guidance, Control, and Dynamics 33(2), 463–475 (2010)",
         url="https://doi.org/10.2514/1.44258",
-        question="A spacecraft has to go from an orbit about one moon to an orbit about another. What is the minimum total velocity change if small burns "
-                 "far from the moon are combined with flybys?",
+        question="What is the minimum total $\\Delta V$ of a transfer between orbits about two moons if manoeuvres far from the moons are combined with flybys?",
         background=(
-            r"A flyby turns the velocity relative to a moon, $V_\infty$, but does not change its size. To arrive at a moon slowly, $V_\infty$ must become smaller. A small burn at "
-            r"the apse opposite to the encounter, on an orbit that returns to the moon, does this: it changes $V_\infty$ by several times the size of the burn. This is "
-            r"$V_\infty$ leveraging, and the last part of a moon tour, where it is used, is called the endgame.",
-            "The paper uses the simplest model: the moon moves on a circle, and its gravity acts only during the flyby, which takes no time. All speeds are divided by the speed of the moon. One "
-            r"function, $\Gamma$, then describes the gain of the burn for every moon and planet.",
-            r"The smaller the steps, the less they cost. In the limit of many small steps the cost is an integral over $\Gamma$: the theoretical minimum. The direct Hohmann transfer "
-            r"provides the upper cost reference for this comparison. Below a certain $V_\infty$, leveraging costs more than burning close to the moon, so the "
-            "last part is done by the orbit insertion.",
+            r"A flyby rotates the velocity relative to a moon, $V_\infty$, and preserves its magnitude. A low insertion $\Delta V$ requires a reduction of $V_\infty$ before the arrival. A small manoeuvre at "
+            r"the apse opposite to the encounter, on an orbit that returns to the moon, changes $V_\infty$ by several times its own magnitude. This technique is called "
+            r"$V_\infty$ leveraging, and the final phase of a moon tour in which it is applied is called the endgame.",
+            "The paper uses the linked-conics model (patched conics with a zero sphere of influence): the moon moves on a circular orbit, and its gravity acts only during an instantaneous flyby. All speeds are divided by the orbital speed of the moon. A single "
+            r"function, $\Gamma$, then relates the manoeuvre to the change of $V_\infty$ for every moon and planet.",
+            r"The total $\Delta V$ decreases with the size of the steps. In the limit of infinitely many small steps it is an integral over $\Gamma$, which is the theoretical minimum. The direct Hohmann transfer "
+            r"provides the upper reference for this comparison. Below a certain $V_\infty$, leveraging requires more $\Delta V$ than a manoeuvre close to the moon, so that the "
+            "remaining change is part of the orbit insertion.",
         ),
         equations=(
-            Eq("1", "Speed at the closest point of a hyperbola", r"$V_\pi=\sqrt{V_\infty^2+2V_c^2}$"),
-            Eq("", "Gain function; upper signs when the burn is outside the moon's orbit, lower signs when it is inside",
+            Eq("1", "Periapsis speed of a hyperbola", r"$V_\pi=\sqrt{V_\infty^2+2V_c^2}$"),
+            Eq("", "Function $\\Gamma$; upper signs for exterior leveraging (manoeuvre outside the orbit of the moon), lower signs for interior leveraging",
                r"$\Gamma(V_{\infty L})=\pm(r_A-V_A)=V_{\infty L}\,\frac{V_{\infty L}^3\pm3V_{\infty L}^2-V_{\infty L}\mp7}{V_{\infty L}^3\pm3V_{\infty L}^2+V_{\infty L}\mp1}$"),
-            Eq("4", r"Large $V_\infty$ after one burn that starts from the small one",
+            Eq("4", r"Larger $V_\infty$ as a function of the smaller one for a single manoeuvre",
                r"$V_{\infty H}=\sqrt{V_{\infty L}^2+\Delta V_{AB}^2+2\,\Delta V_{AB}\,\Gamma}$"),
-            Eq("9", r"Leveraging pays as long as $V_\infty$ is above the root of this function",
+            Eq("9", r"Leveraging is efficient for $V_\infty$ above the root of this function",
                r"$f(V_\pi)=\Gamma\left(V_\infty(V_\pi;V_c)\right)-V_\pi=0$"),
-            Eq("12", r"Least cost of a change of $V_\infty$: many small burns",
+            Eq("12", r"Minimum $\Delta V$ for a change of $V_\infty$: limit of infinitely many small manoeuvres",
                r"$\Delta V_{\min}(V_{\infty L},V_{\infty H})=\int_{V_{\infty L}}^{V_{\infty H}}\frac{V_\infty}{\Gamma(V_\infty)}\,dV_\infty$"),
-            Eq("14", "Largest cost: one burn", r"$\Delta V_{\max}=-\Gamma+\sqrt{\Gamma^2+(V_{\infty H}^2-V_{\infty L}^2)}$"),
+            Eq("14", r"Maximum $\Delta V$: a single manoeuvre", r"$\Delta V_{\max}=-\Gamma+\sqrt{\Gamma^2+(V_{\infty H}^2-V_{\infty L}^2)}$"),
             Eq("15", r"$V_\infty$ of the Hohmann transfer at the inner moon M1 and at the outer moon M2",
                r"$V^{(h)}_{\infty M1}=\sqrt{\frac{2a_{M2}}{1+a_{M2}}}-1\,,\qquad V^{(h)}_{\infty M2}=1-\sqrt{\frac{2a_{M1}}{a_{M1}+1}}$"),
-            Eq("16", "Cost at each of the two moons: escape or capture, plus leveraging",
+            Eq("16", "$\\Delta V$ at each of the two moons: escape or capture, and leveraging",
                r"$\Delta V_{Mi}=\bar{V}_\pi-V_c+\int_{\bar{V}_\infty}^{V^{(h)}_{\infty Mi}}\frac{V_\infty}{\Gamma}\,dV_\infty$"),
         ),
         symbols=(
             (r"$V_{\infty L},\ V_{\infty H}$", "the smaller and the larger speed relative to the moon, divided by the speed of the moon"),
-            (r"$r_A,\ V_A$", "distance from the planet and speed at the apse opposite to the encounter, where the burn is made"),
+            (r"$r_A,\ V_A$", "distance from the planet and speed at the apse opposite to the encounter, where the manoeuvre is performed"),
             ("$V_c$", "speed of the circular orbit about the moon"),
-            (r"$V_\pi$", "speed at the closest point to the moon; a bar marks the root of Eq. 9"),
-            (r"$a_{M1},\ a_{M2}$", "size of the orbit of the other moon, divided by that of the moon in question"),
+            (r"$V_\pi$", "periapsis speed relative to the moon; a bar denotes the root of Eq. 9"),
+            (r"$a_{M1},\ a_{M2}$", "semi-major axis of the orbit of the other moon, divided by that of the moon in question"),
         ),
         steps=(
-            "Take the size of the moons' orbits, their speeds and their $GM$ from Table A2 of the paper, and circular orbits 100 km high (Titan: 1,500 km).",
-            r"For each moon solve Eq. 9 for the $V_\infty$ below which leveraging does not pay.",
+            "Use the semi-major axes, the orbital speeds and the $GM$ of the moons from Table A2 of the paper, and circular orbits at an altitude of 100 km (Titan: 1,500 km).",
+            r"For each moon solve Eq. 9 for the $V_\infty$ below which leveraging is not efficient.",
             r"Compute the $V_\infty$ of the Hohmann transfer between the two moons, Eq. 15.",
-            "Integrate Eq. 12 between the two and add the escape or capture burn: Eq. 16. The sum over both moons is the minimum.",
-            r"Compute the escape and capture burns for the Hohmann $V_\infty$ directly: the maximum.",
+            "Integrate Eq. 12 between the two values and add the $\\Delta V$ of escape or capture (Eq. 16). The sum over both moons is the minimum.",
+            r"Compute the $\Delta V$ of escape and capture for the Hohmann $V_\infty$ directly, which yields the maximum.",
         ),
-        figure=r"Top: least cost from Ganymede to Europa for given $V_\infty$ at the two moons, in km/s, as in Fig. 14 of the paper. Bottom: least and largest "
-               "cost of the transfers of Table 1; the rings are the printed values.",
-        further=("Open Moon tours with a tour that ends at Europa and compare its total cost with the minimum of the paper.",
-                 "Eq. 12 has no flight time in it. What grows without limit when the steps become smaller and smaller?"),
+        figure=r"Top: minimum $\Delta V$ from Ganymede to Europa for given $V_\infty$ at the two moons, in km/s, as in Fig. 14 of the paper. Bottom: minimum and maximum "
+               "$\\Delta V$ of the transfers of Table 1; the rings are the printed values.",
+        further=("Open Moon tours with a tour that ends at Europa and compare its total $\\Delta V$ with the minimum of the paper.",
+                 "The time of flight does not appear in Eq. 12. Which quantity diverges in the limit of small steps?"),
         checks=("campagnola_costs", "campagnola_europa"),
         page="MoonToursPage",
         page_note="V-infinity leveraging at Europa.",
@@ -218,17 +216,17 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Near rectilinear halo orbits and nearby higher-period dynamical structures: orbital stability and resonance properties",
         where="Celestial Mechanics and Dynamical Astronomy 132, 28 (2020)",
         url="https://doi.org/10.1007/s10569-020-09968-2",
-        question="NASA chose a halo orbit about L2 that passes close to the Moon for its Gateway station. Which orbits of the family are stable enough, and "
+        question="The orbit selected for the Gateway station belongs to the L2 halo family and has a low perilune. Which members of the family have favourable stability properties, and "
                  "which of them avoid long eclipses?",
         background=(
-            "Halo orbits about the Earth–Moon point L2 form a family. It starts at a planar Lyapunov orbit, leaves the plane, and comes closer and closer to "
-            "the Moon. The large members are very unstable. Near the Moon there is a part of the family where a small error hardly grows: these members are the "
+            "The halo orbits about the Earth–Moon libration point L2 form a family that bifurcates from the planar Lyapunov orbits and approaches "
+            "the Moon. The large members are strongly unstable. Close to the Moon, the family contains a range of members that are stable or nearly stable, with stability indices from 1 to 1.69: the "
             "near-rectilinear halo orbits.",
-            r"The stability follows from the state transition matrix over one period. Two of its six eigenvalues are 1. The others come in two pairs $\lambda,\ 1/\lambda$, "
-            r"and each pair gives one index $\nu$. The near-rectilinear part lies between the first and the third change of stability along the family.",
-            "A suitable starting epoch and a synodic resonance can help avoid Earth and Moon eclipses. In a synodic resonance, a whole number of orbits takes a "
-            "whole number of synodic months (29.5 days). The orbit with nine turns in two months, 9:2, is the one chosen for the Gateway; the paper also studies the one with four turns in one "
-            "month, 4:1.",
+            r"The linear stability follows from the monodromy matrix. Two of its six eigenvalues are equal to 1. The others form two reciprocal pairs $\lambda,\ 1/\lambda$, "
+            r"and each pair defines one index $\nu$. The near-rectilinear range lies between the first and the third change of stability along the family.",
+            "A suitable initial epoch and a synodic resonance can help avoid eclipses by the Earth and the Moon. In a synodic resonance, an integer number of revolutions corresponds to an "
+            "integer number of synodic months (29.5 days). The orbit with nine revolutions in two months, 9:2, is the one selected for the Gateway; the paper also studies the 4:1 orbit, with four revolutions in one "
+            "month.",
         ),
         equations=(
             Eq("1", "Equations of motion",
@@ -237,27 +235,27 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             Eq("", "Jacobi constant (in the text under Eq. 1)", r"$JC=2U-\dot{x}^2-\dot{y}^2-\dot{z}^2$"),
             Eq("3", "Stability index; an orbit is stable when both indices are 1",
                r"$\nu_i=\frac{1}{2}\left(\|\lambda_i\|+\frac{1}{\|\lambda_i\|}\right)$"),
-            Eq("4", r"Time constant, a measure of how fast an error grows. The number of turns in which it grows by the factor $e$ is $1/|\mathrm{Re}(\ln\lambda_{\max})|$; "
+            Eq("4", r"Time constant of the growth of a perturbation. The number of revolutions in which it grows by the factor $e$ is $1/|\mathrm{Re}(\ln\lambda_{\max})|$; "
                r"the paper also divides by the period, in the unit of time of the three-body problem",
                r"$\tau=\frac{1}{\left|\mathrm{Re}\left(\ln\lambda_{\max}\right)\right|}\,\frac{1}{P}$"),
-            Eq("", "Period of an orbit with $p$ turns in $q$ synodic months", r"$P=\frac{q}{p}\,P_{syn}\,,\qquad P_{syn}\approx29.5\ \mathrm{days}$"),
+            Eq("", "Period of an orbit with $p$ revolutions in $q$ synodic months", r"$P=\frac{q}{p}\,P_{syn}\,,\qquad P_{syn}\approx29.5\ \mathrm{days}$"),
         ),
         symbols=((r"$d,\ r$", "distances to the Earth and to the Moon"),) + _CR3BP_SYMBOLS[:2] + (
             (r"$\lambda_i$", r"eigenvalues of $\Phi(t+P,t)$, the state transition matrix over one period"),
             ("$P$", "period of the orbit"),
         ),
         steps=(
-            "Start from a halo orbit close to the bifurcation from the Lyapunov orbits about L2. Correct it: it starts on the $xz$-plane at a right angle and must cross "
-            "this plane at a right angle again after half a period.",
-            "Follow the family towards the Moon in small steps.",
-            "For each member compute the closest distance to the Moon, the period and the two indices of Eq. 3.",
-            "Read off the largest index of the near-rectilinear part, and the index of the first member of the family.",
-            "Find the members with the periods 2/9 and 1/4 of 29.5 days.",
+            "Select an initial approximation of a halo orbit close to the bifurcation from the Lyapunov orbits about L2, and correct it so that both intersections with the "
+            "$xz$-plane, at the initial time and half a period later, are perpendicular.",
+            "Continue the family towards the Moon.",
+            "For each member compute the perilune distance, the period and the two indices of Eq. 3.",
+            "Determine the largest index of the near-rectilinear range and the index of the first member of the family.",
+            "Determine the members with the periods 2/9 and 1/4 of 29.5 days.",
         ),
-        figure="Top: the two stability indices along the family, as in Fig. 2(b) of the paper; negative values belong to negative eigenvalues, and the paper draws their size. Bottom: "
-               "the 9:2 and the 4:1 orbit in the $yz$-plane, which is at a right angle to the line from the Earth to the Moon.",
-        further=("The orbits between closest distances of about 1,800 and 17,400 km are the near-rectilinear ones. How large is the index just outside?",
-                 "Open the page, take the 9:2 orbit and press the button for the real ephemeris: how far does it stay from the ideal orbit?"),
+        figure="Top: the two stability indices along the family, as in Fig. 2(b) of the paper; negative values correspond to negative eigenvalues, for which the paper shows the modulus. Bottom: "
+               "the 9:2 and the 4:1 orbit in the $yz$-plane, which is perpendicular to the Earth–Moon line.",
+        further=("The near-rectilinear orbits have perilune distances between about 1,800 and 17,400 km. What is the index immediately outside this range?",
+                 "Open the page, select the 9:2 orbit and correct it in the ephemeris model. What is the maximum distance from the orbit of the CR3BP?"),
         checks=("zimovan_2020",),
         page="CR3BPPage",
         page_note="The southern L2 halo family, with the 9:2 orbit selected.",
@@ -269,20 +267,20 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
         title="Periodic orbits in the restricted three-body problem with Earth–Moon masses",
         where="JPL Technical Report 32-1168 (1968)",
         url="",
-        question="Which periodic orbits exist in the plane of the Earth and the Moon, how do they form families, and which of them are stable?",
+        question="Which planar periodic orbits exist in the Earth–Moon system, how are they organised in families, and which of them are linearly stable?",
         background=(
-            "In the years before people first flew to the Moon, Broucke computed several thousand periodic orbits, sorted them into families and printed the initial values of many of them. "
-            "The tables are still a good test: anyone can start from a printed line and see whether the orbit closes.",
-            r"Close to L1 the motion can be solved with pencil and paper, because the equations become linear. There are solutions that grow or shrink as $e^{\pm\alpha t}$, and small "
-            r"ellipses with the period $2\pi/\beta$. The family G starts from these ellipses; its orbits are the Lyapunov orbits about L1.",
-            "The family C starts with small retrograde circles about the Moon. Larger members are known today as distant retrograde orbits; Artemis I flew one. Orbit 116, "
-            "compared here, is far along the family: it is large enough to go round the Earth too, and it is unstable.",
+            "Broucke computed several thousand periodic orbits, classified them into families and published the initial values of many of them. "
+            "The tables serve as a reference: an orbit integrated from the printed initial values has to be periodic.",
+            r"The linearised equations of motion at L1 have an analytical solution, with components proportional to $e^{\pm\alpha t}$ and with "
+            r"elliptic oscillations of the period $2\pi/\beta$. The family G originates from these ellipses and consists of the Lyapunov orbits about L1.",
+            "The family C originates from small retrograde circular orbits about the Moon. Its larger members are known today as distant retrograde orbits, the type flown by Artemis I. Orbit 116, "
+            "which is compared here, encircles the Earth as well and is unstable.",
         ),
         equations=(
-            Eq("8", "Distances to the two bodies", r"$r_1^2=(x-x_1)^2+y^2\,,\qquad r_2^2=(x-x_2)^2+y^2$"),
+            Eq("8", "Distances to the primaries", r"$r_1^2=(x-x_1)^2+y^2\,,\qquad r_2^2=(x-x_2)^2+y^2$"),
             Eq("9", "Equations of motion",
                r"$\frac{d^2x}{dt^2}-2\frac{dy}{dt}-x=-\frac{\partial V}{\partial x}\,,\qquad \frac{d^2y}{dt^2}+2\frac{dx}{dt}-y=-\frac{\partial V}{\partial y}$"),
-            Eq("5", "Potential of the two bodies", r"$V=-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
+            Eq("5", "Gravitational potential of the primaries", r"$V=-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
             Eq("47", "Energy, conserved; the Jacobi constant of Halo is $C=-2E$",
                r"$E=\frac{1}{2}(\dot{x}^2+\dot{y}^2)-\frac{1}{2}(x^2+y^2)-\frac{1-\mu}{r_1}-\frac{\mu}{r_2}$"),
             Eq("", "Characteristic equation of the linear motion at L1 (printed with these numbers in Sec. V.A)",
@@ -297,15 +295,15 @@ PAPERS: dict[str, Paper] = {p.key: p for p in (
             (r"$\lambda,\ 1/\lambda$", "its two eigenvalues that are not 1"),
         ),
         steps=(
-            r"Compute L1 and the second derivatives of the potential there, and solve the characteristic equation: this gives $\alpha$, $\beta$, the period $2\pi/\beta$ and the shape of the small ellipses.",
-            r"Take a line of a table: start $x_0$, speed $\dot{y}_0$, half period, and the number $N$ of crossings of the $x$-axis in half a turn. Integrate from $(x_0,0,0,\dot{y}_0)$ to the "
+            r"Compute L1 and the second derivatives of the potential there, and solve the characteristic equation, which yields $\alpha$, $\beta$, the period $2\pi/\beta$ and the axis ratio of the infinitesimal ellipses.",
+            r"Select an entry of a table: $x_0$, $\dot{y}_0$, half period, and the number $N$ of crossings of the $x$-axis in half a period. Integrate from $(x_0,0,0,\dot{y}_0)$ to the "
             "$N$-th crossing: the first for the two orbits of family G, the second for orbit 116.",
-            r"Correct $\dot{y}_0$ until $\dot{x}$ is zero at this crossing. By symmetry the orbit then closes. The corrected speed should be the printed one.",
+            r"Correct $\dot{y}_0$ until $\dot{x}$ vanishes at this crossing. By symmetry the orbit is then periodic. The corrected speed is compared with the printed one.",
             "Integrate the state transition matrix over one period and compute $k$.",
         ),
         figure="The two orbits of family G about L1 and the orbit of family C that are compared in the table.",
         further=(r"Halo writes the stability index as $\nu=k/2$. Which values of $\nu$ are stable?",
-                 "Open the page and look at the family about L1. Does the stability index rise or fall as the orbits grow?"),
+                 "Open the page and look at the family about L1. Does the stability index increase or decrease with the amplitude?"),
         checks=("broucke_1968",),
         page="CR3BPPage",
         page_note="The Lyapunov family about L1, Broucke's family G.",

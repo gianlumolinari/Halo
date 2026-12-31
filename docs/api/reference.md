@@ -138,7 +138,7 @@ The same trajectory in models of increasing detail: two bodies, CR3BP, ER3BP, BC
 
 ### `halo.ephemeris_system`
 
-The real motion of the two bodies of a three-body system, for orbits carried from the CR3BP into an ephemeris model. [Source](../../src/halo/ephemeris_system.py)
+The motion of the primaries of a three-body system from ephemerides, for the transition of orbits from the CR3BP to an ephemeris model. [Source](../../src/halo/ephemeris_system.py)
 
 - `from_horizons(system, et0=NOE5_SPAN[0], et1=NOE5_SPAN[1])`: True when the positions of the moon have to come from JPL Horizons.
 - `prepare(system, et0, et1, progress=print)`: Load the ephemerides of a system for a span of time; fetches the moons from Horizons where no file has them.
@@ -480,7 +480,7 @@ A trajectory from a file: a CCSDS OEM or a table of states, in any frame, agains
 - `read_oem(path)`: All segments of a CCSDS OEM (text form), relative to the centre of the first one.
 - class `Table`: The numbers of a text file and what its header says about them. Fields: `name`, `columns`, `times`, `x`, `time`, `length`, `frame`, `scale`.
   - `velocities`
-- `look(path)`: The columns of a table of states (.csv, .txt), and a first guess of its units from the header.
+- `look(path)`: The columns of a table of states (.csv, .txt), and an initial guess of its units from the header.
 - `read_table(path, *, frame=None, time=None, length=None, epoch='2028-03-01', scale=None)`: A trajectory from a table of states. What is not given is taken from the header (`look`).
 - `read(path, **options)`: An OEM or a table, whichever the file is.
 - `is_oem(path)`
@@ -834,9 +834,9 @@ Moon tours refined on an ephemeris (planet-centred, linked arcs). [Source](../..
   - `state(moon: str, et: float)`
   - `acceleration(t, r, skip=())`: Planet point mass and J2, the Sun, and the moons not in ``skip``.
   - `propagate(x, t0, t1, model='kepler', skip=(), rtol=1e-10)`: State at t1 from state ``x`` at t0.
-- `guess_from_legs(eph: Ephemeris, et0: float, legs: list[dict])`: First guess from patched-conic legs. Each leg is a dict with ``moon`` (the moon it leaves), ``moon_to`` (the moon it reaches; default the same), ``a``, ``e`` \[km, -\], ``time`` \[s\] and ``outbound`` (leaving the moon with positive radial speed; default True). Returns dict(moons, times, mid).
-- `guess_from_pump_sequence(eph: Ephemeris, moon: tours.Moon, et0: float, seq: dict, outbound: bool=True)`: First guess for a single-moon resonance chain from ``tours.pump_sequence``.
-- `refine(eph: Ephemeris, guess: dict, *, model: str='kepler', pull: float=0.001, tol: float=1e-09, max_iter: int=60, alt_min: float=0.0)`: Solve the linked-arc tour on the ephemeris from a first guess (``guess_from_legs``).
+- `guess_from_legs(eph: Ephemeris, et0: float, legs: list[dict])`: Initial guess from patched-conic legs. Each leg is a dict with ``moon`` (the moon it leaves), ``moon_to`` (the moon it reaches; default the same), ``a``, ``e`` \[km, -\], ``time`` \[s\] and ``outbound`` (leaving the moon with positive radial speed; default True). Returns dict(moons, times, mid).
+- `guess_from_pump_sequence(eph: Ephemeris, moon: tours.Moon, et0: float, seq: dict, outbound: bool=True)`: Initial guess for a single-moon resonance chain from ``tours.pump_sequence``.
+- `refine(eph: Ephemeris, guess: dict, *, model: str='kepler', pull: float=0.001, tol: float=1e-09, max_iter: int=60, alt_min: float=0.0)`: Solve the linked-arc tour in the ephemeris model from an initial guess (``guess_from_legs``).
 - `refine_pump_sequence(kernels, planet: str, moon: str, vinf: float, period_start: float, period_target: float, utc0: str, *, alt_min: float=100.0, model: str='perturbed', outbound: bool=True)`: Design a single-moon resonance chain (``tours.pump_sequence``) and refine it on the ephemeris, starting with a flyby at ``utc0``. The Kepler solution is found first and used to start the perturbed one. Returns dict(patched, kepler, refined, ephemeris); ``refined`` is the Kepler result when ``model="kepler"``.
 - `default_kernels(planet: str)`: Kernel files for ``planet`` from the app's kernel folder (leapseconds, satellite ephemeris and, when present, planetary ephemeris and PCK), or None when the satellite ephemeris is not there.
 
@@ -1087,9 +1087,9 @@ Synodic frames of two bodies: from and to inertial axes on a date, and from one 
   - `synodic`
 - `frame(f)`
 - class `Axes`: The synodic axes of one moment, from R, V \[km, km/s\] and A \[km/s^2\] of P2 relative to P1. Fields: `R`, `V`, `A`, `mu`.
-  - `turn(r, v)`: Inertial position and velocity relative to the barycentre -\> components along the turning axes \[km, km/s\].
+  - `turn(r, v)`: Inertial position and velocity relative to the barycentre -\> components in the rotating frame \[km, km/s\].
   - `turn_back(q, qdot)`
-  - `scale(q, qdot)`: km and km/s along the turning axes -\> units of the frame.
+  - `scale(q, qdot)`: km and km/s in the rotating frame -\> units of the frame.
   - `scale_back(x, xp)`
 - `pair_state(f, et, axes='ECLIPJ2000', step=60.0)`: (R, V, A) of P2 relative to P1. SPICE gives R and V; A is the central difference of V over +- step seconds.
 - `pair_mu(f)`
@@ -1253,10 +1253,10 @@ The cheapest burn that raises an orbit: a small trajectory optimisation with two
   - `direction(r, v, alpha=0.0)`: Unit vector of the burn. In the free case alpha \[rad\] is measured from the velocity, positive away from the Earth.
   - `delta_v(tau, alpha=0.0)`: Size of the burn \[km/s\], negative when it points against `direction`: the smaller root of \|v + Δv u\| = v₂.
   - `cost(x)`: \|Δv\| at x = (time in periods, angle in quarter turns); the last axis of x holds the variables.
-  - `after(tau, alpha=0.0)`: State after the burn and the burn vector.
+  - `after(tau, alpha=0.0)`: State after the manoeuvre and the manoeuvre vector.
   - `best()`: The smallest burn of all: a fine grid over the time, then Newton's method; the angle is zero if it is free.
   - `slope(x, h=1e-05)`: Gradient and matrix of second derivatives of the cost, from differences.
-  - `search(method='descent', start=(0.35,), *, steps=40, tol=1e-06, seed=1, members=24)`: The steps of a method from a first guess: a list of dicts with x, cost and slope, for the population also all its members.
+  - `search(method='descent', start=(0.35,), *, steps=40, tol=1e-06, seed=1, members=24)`: The steps of a method from an initial guess: a list of dicts with x, cost and slope, for the population also all its members.
   - `inside(x)`: The same burn with the time in \[0, 1) and the angle between -90° and 90°.
 
 ### `halo.refine`

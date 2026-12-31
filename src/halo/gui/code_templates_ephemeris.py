@@ -1,9 +1,9 @@
 """Scripts that carry a periodic orbit of the CR3BP into the ephemeris: Python with SpiceyPy, MATLAB with Mice."""
 
 EPHEMERIS_PY = '''# <<title>>
-# From the circular restricted three-body problem (CR3BP) to the real motion of the bodies.
-# The orbit is cut into short arcs, each arc is placed at its date with the true positions of the two bodies, and
-# Newton's method moves the arcs until each one ends where, and when, the next one starts.
+# Transition of an orbit from the circular restricted three-body problem (CR3BP) to an ephemeris model.
+# The orbit is divided into arcs, each arc is transformed to its epoch with the instantaneous positions of the primaries, and
+# multiple shooting corrects the arcs until they are continuous in position, velocity and time.
 # Needs: pip install numpy scipy matplotlib spiceypy, and the ephemeris files below.
 import numpy as np
 import spiceypy as spice
@@ -19,13 +19,13 @@ L = <<lstar>>        # unit of length [km]
 T_s = <<tstar>>      # unit of time of the CR3BP [s]
 state = np.array(<<x0>>)
 period = <<period>>
-revs = <<revs>>                  # periods to fly
-per_rev = <<per_rev>>              # arcs in each period
+revs = <<revs>>                  # number of periods
+per_rev = <<per_rev>>              # arcs per period
 
-# 2. The real bodies<<kernel_note>>
+# 2. The ephemeris model<<kernel_note>>
 for file in <<kernels>>:
     spice.furnsh(file)
-et0 = <<et0>>        # start, <<date>> [seconds after J2000, TDB]
+et0 = <<et0>>        # initial epoch, <<date>> [seconds after J2000, TDB]
 centre, first, second = "<<centre>>", "<<first>>", "<<second>>"        # NAIF codes of the origin, <<p1>> and <<p2>>
 GM = <<gm>>          # [km^3/s^2] of the origin, <<centre_name>><<centre_alone>>
 others = <<others>>  # code: GM of <<others_names>>
@@ -38,7 +38,7 @@ def body(code, et, of=None):
     return spice.spkpos(code, et, "J2000", "NONE", of or centre)[0]
 
 
-# 3. From the turning frame of the two bodies to fixed directions
+# 3. From the rotating-pulsating frame of the primaries to the inertial frame
 def turning_axes(et):
     s = spice.spkezr(second, et, "J2000", "NONE", first)[0]
     x, h = s[:3] / np.linalg.norm(s[:3]), np.cross(s[:3], s[3:])
@@ -47,10 +47,10 @@ def turning_axes(et):
 
 
 def place(q, et):
-    """The state q of the CR3BP at the date et: the same place relative to the two bodies, with their true distance."""
+    """The state q of the CR3BP at the epoch et, transformed with the instantaneous distance and orientation of the primaries."""
     C, s, h = turning_axes(et)
     distance = np.linalg.norm(s[:3])
-    rate, turn = s[:3] @ s[3:] / distance, h / distance**2          # how fast they move apart, and turn
+    rate, turn = s[:3] @ s[3:] / distance, h / distance**2          # rate of the distance, angular rate
     dt = np.clip(1e-4 / turn, 1, 3600)
     dC = (turning_axes(et + dt)[0] - turning_axes(et - dt)[0]) / (2 * dt)
     r = mu_real * s[:3] + distance * C @ q[:3]
@@ -59,25 +59,25 @@ def place(q, et):
     return (np.concatenate([r, v]) + origin) / np.r_[[L] * 3, [L / TU] * 3]
 
 
-# 4. Gravity of all the bodies, for many arcs at the same time
+# 4. Gravitational acceleration of all bodies, vectorised over the arcs
 def gravity(t, r):
     """Accelerations at the positions r (3, N) and times t (N), and how they change with the position (3, 3, N)."""
     I = np.eye(3)[:, :, None]
     d = np.sqrt((r * r).sum(0))
     a, G = -r / d**3, 3 * r[:, None] * r[None] / d**5 - I / d**3
     et = et0 + t * TU
-    rest = t * TU - (et - et0)                                      # a date is rounded to 1e-7 s; the bodies move on over the rest,
-    for code, gm in others.items():                                 # or their places jump and the integrator takes tiny steps
+    rest = t * TU - (et - et0)                                      # epochs are rounded to 1e-7 s; the positions are extrapolated over the remainder,
+    for code, gm in others.items():                                 # otherwise they are discontinuous and the step size becomes very small
         y = np.array(spice.spkezr(code, et, "J2000", "NONE", centre)[0]).T
         s = (y[:3] + y[3:] * rest) / L
         q, m = r - s, strength.get(code, 1.0) * gm / GM
         d = np.sqrt((q * q).sum(0))
-        a = a - m * (q / d**3 + s / np.sqrt((s * s).sum(0))**3)     # the second part: the origin falls towards the body too
+        a = a - m * (q / d**3 + s / np.sqrt((s * s).sum(0))**3)     # second term: acceleration of the origin
         G = G + m * (3 * q[:, None] * q[None] / d**5 - I / d**3)<<j2_body>>
 <<j2_centre>>    return a, G
 
 
-count, limit = 0, np.inf       # evaluations of the forces in one flight, and how many are allowed
+count, limit = 0, np.inf       # evaluations of the vector field in one integration, and their limit
 
 
 def fly(X, t, T, points=2):
@@ -102,7 +102,7 @@ def fly(X, t, T, points=2):
     return sol.y.reshape(6, 7, n, -1)
 
 
-# 5. The first guess: the arcs of the periodic orbit, one after the other
+# 5. Initial approximation: the consecutive arcs of the periodic orbit
 def cr3bp(_, y):
     r, v = y[:3], y[3:]
     d1, d2 = r + [mu, 0, 0], r - [1 - mu, 0, 0]
@@ -114,25 +114,25 @@ orbit = solve_ivp(cr3bp, (0, period), state, method="DOP853", rtol=1e-12, atol=1
 N = revs * per_rev
 tau = np.arange(N) * period / per_rev
 X = np.array([place(orbit(q % period), et0 + q * T_s) for q in tau])
-t = tau * T_s / TU                                                  # start of each arc
+t = tau * T_s / TU                                                  # initial time of each arc
 T = np.full(N, period / per_rev * T_s / TU)                         # its duration
 
 
-# 6. Newton's method. Unknown: all states, durations and dates (the first date stays).
-#    Conditions: the end of an arc is the start of the next one, in position, velocity and time.
+# 6. Newton's method. Unknowns: all states, durations and epochs (the first epoch is fixed).
+#    Constraints: continuity in position, velocity and time between consecutive arcs.
 def gaps(X, t, T):
     try:
         end = fly(X, t, T)[..., -1]
     except OverflowError:
-        return None, None, np.inf                                   # such a step is not taken
+        return None, None, np.inf                                   # such a step is rejected
     F = np.column_stack([end[:, 0, :-1].T - X[1:], t[:-1] + T[:-1] - t[1:]])
     return end, F, np.sqrt((F * F).sum())
 
 
 def matrix(X, t, T, end):
-    """How each gap changes with each unknown (sparse: an arc touches only its neighbour)."""
+    """Jacobian matrix of the constraints (sparse: each arc is coupled only with the next one)."""
     n = N - 1
-    f1 = np.vstack([end[3:, 0], gravity(t + T, end[:3, 0])[0]])     # rate of the state at the end and at the start
+    f1 = np.vstack([end[3:, 0], gravity(t + T, end[:3, 0])[0]])     # vector field at the final and at the initial state
     f0 = np.vstack([X.T[3:], gravity(t, X.T[:3])[0]])
     k = np.arange(n)
     B = np.zeros((n, 7, 16))                                        # columns: X_i, X_i+1, T_i, t_i, t_i+1 (one spare)
@@ -145,22 +145,22 @@ def matrix(X, t, T, end):
     row = 7 * k[:, None] + np.arange(7)
     J = coo_matrix((B.ravel(), (np.repeat(row, 16), np.repeat(column[:, None], 7, 1).ravel())), (7 * n, 8 * N)).tocsr()
     keep = np.ones(8 * N)
-    keep[7 * N] = 0                                                 # the first date stays
+    keep[7 * N] = 0                                                 # the first epoch is fixed
     return J.multiply(keep).tocsr()
 
 
-for step in <<steps>>:                                              # strength of the bodies that the CR3BP does not have
+for step in <<steps>>:                                              # factor of the masses of the perturbing bodies (continuation)
     strength = dict.fromkeys(<<extra>>, step)
     end, F, size = gaps(X, t, T)
-    limit = min(limit, 10 * count)                                  # ten times the work of the first guess
+    limit = min(limit, 10 * count)                                  # ten times the evaluations of the initial approximation
     for iteration in range(40):
         print(f"  iteration {iteration}: gap {size:.1e}")
         if size < 1e-9:
             break
         J = matrix(X, t, T, end)
-        change = J.T @ spsolve((J @ J.T).tocsc(), -F.ravel())       # more unknowns than conditions: the smallest change
+        change = J.T @ spsolve((J @ J.T).tocsc(), -F.ravel())       # underdetermined system: minimum-norm correction
         part = 1.0
-        while True:                                                 # a shorter step when the full one makes it worse
+        while True:                                                 # step size control: the step is reduced if the residual grows
             Xn = X + part * change[:6 * N].reshape(N, 6)
             Tn, tn = T + part * change[6 * N:7 * N], t + part * change[7 * N:]
             end, F, new = gaps(Xn, tn, Tn)
@@ -179,7 +179,7 @@ def distance(points, curve):
     return d
 
 
-# 7. The path, seen in fixed directions and in the turning frame (distances over that of the two bodies)
+# 7. The trajectory in the inertial and in the rotating-pulsating frame (lengths over the distance of the primaries)
 samples, limit = <<samples>>, np.inf
 path = fly(X, t, T, samples)[:, 0]                                  # (6, arcs, points)
 et = (et0 + TU * (t[:, None] + T[:, None] * np.linspace(0, 1, samples))).ravel()
@@ -199,23 +199,23 @@ print(f"lowest_over_second_km = {np.linalg.norm(to_2, axis=1).min() - <<radius2>
 print(f"largest_gap_m = {joints.max() * L * 1e3:.6f}")
 
 fig = plt.figure(figsize=(12, 6))
-ax = fig.add_subplot(121, projection="3d", title="Turning frame")
+ax = fig.add_subplot(121, projection="3d", title="Rotating frame")
 ax.plot(*ideal.T, label="CR3BP")
-ax.plot(*turning.T, lw=0.8, label="real bodies")
+ax.plot(*turning.T, lw=0.8, label="ephemeris model")
 ax.scatter([-mu, 1 - mu], [0, 0], [0, 0], color="black")
 ax.legend(), ax.set_aspect("equal")
-ax = fig.add_subplot(122, projection="3d", title="Fixed directions, <<p1>> at the origin [km]")
+ax = fig.add_subplot(122, projection="3d", title="Inertial frame centred on <<p1>> [km]")
 ax.plot(*to_1.T, lw=0.8, label="spacecraft")
 ax.plot(*body(second, et, first).T, lw=0.8, label="<<p2>>")
 ax.legend(), ax.set_aspect("equal")
 plt.show()
 '''
 J2_PY = '''J2, R_p = <<j2_value>>, <<j2_radius>> / L        # oblateness of <<centre_name>> and its equatorial radius
-pole = np.array(<<pole>>)       # its axis
+pole = np.array(<<pole>>)       # its axis of rotation
 
 
 def oblate(r):
-    """Extra acceleration of a flattened body, and how it changes with the position."""
+    """Acceleration due to the zonal harmonic J2, and its gradient."""
     p, I = pole[:, None], np.eye(3)[:, :, None]
     k, d, z = 1.5 * J2 * R_p**2, np.sqrt((r * r).sum(0)), pole @ r
     a = -k * (r / d**5 - 5 * z**2 * r / d**7 + 2 * z * p / d**5)
@@ -226,14 +226,14 @@ def oblate(r):
 
 '''
 J2_BODY_PY = '''
-        a = a + m * oblate(s)[0]                                    # the body pulls on the bulge of the origin'''
+        a = a + m * oblate(s)[0]                                    # attraction of the body on the oblate origin'''
 J2_CENTRE_PY = '''    a, G = a + oblate(r)[0], G + oblate(r)[1]
 '''
 
 EPHEMERIS_M = '''%% <<title>>
-% From the circular restricted three-body problem (CR3BP) to the real motion of the bodies.
-% The orbit is cut into short arcs, each arc is placed at its date with the true positions of the two bodies, and
-% Newton's method moves the arcs until each one ends where, and when, the next one starts.
+% Transition of an orbit from the circular restricted three-body problem (CR3BP) to an ephemeris model.
+% The orbit is divided into arcs, each arc is transformed to its epoch with the instantaneous positions of the primaries, and
+% multiple shooting corrects the arcs until they are continuous in position, velocity and time.
 % Needs Mice, the SPICE toolkit for MATLAB (naif.jpl.nasa.gov/naif/toolkit_MATLAB.html), and the files below.
 clear; close all
 addpath('mice/src/mice', 'mice/lib')          % where Mice is
@@ -244,23 +244,23 @@ L = <<lstar>>;       % unit of length [km]
 T_s = <<tstar>>;     % unit of time of the CR3BP [s]
 state = <<x0>>';
 period = <<period>>;
-revs = <<revs>>;                 % periods to fly
-per_rev = <<per_rev>>;             % arcs in each period
+revs = <<revs>>;                 % number of periods
+per_rev = <<per_rev>>;             % arcs per period
 
-%% 2. The real bodies<<kernel_note>>
+%% 2. The ephemeris model<<kernel_note>>
 files = <<kernels>>;
 for k = 1:numel(files), cspice_furnsh(files{k}); end
-p.et0 = <<et0>>;     % start, <<date>> [seconds after J2000, TDB]
+p.et0 = <<et0>>;     % initial epoch, <<date>> [seconds after J2000, TDB]
 p.centre = '<<centre>>';  p.first = '<<first>>';  p.second = '<<second>>';      % NAIF codes of the origin, <<p1>> and <<p2>>
 p.GM = <<gm>>;       % [km^3/s^2] of the origin, <<centre_name>><<centre_alone>>
 p.codes = <<codes>>;   % <<others_names>>
 p.gms = <<gms>>;     % their GM
-p.extra = <<extra_mask>>;              % 1 for the bodies that the CR3BP does not have
+p.extra = <<extra_mask>>;              % 1 for the perturbing bodies, which are not in the CR3BP
 p.mu = <<mu_real>>;          % mass ratio with these GM
 p.L = L;  p.TU = sqrt(L^3/p.GM);      % units of the correction [km], [s]
 p.J2 = <<j2_value>>;  p.R = <<j2_radius>>/L;  p.pole = <<pole>>';      % oblateness of the origin (0: left out), radius, axis
 
-%% 3. The first guess: the arcs of the periodic orbit, one after the other
+%% 3. Initial approximation: the consecutive arcs of the periodic orbit
 opt = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
 orbit = ode89(@(t, y) cr3bp(y, mu), [0 period], state, opt);
 N = revs*per_rev;
@@ -269,25 +269,25 @@ X = zeros(6, N);
 for i = 1:N
     X(:, i) = place(deval(orbit, mod(tau(i), period)), p.et0 + tau(i)*T_s, p);
 end
-t = tau*T_s/p.TU;                              % start of each arc
+t = tau*T_s/p.TU;                              % initial time of each arc
 T = ones(1, N)*period/per_rev*T_s/p.TU;        % its duration
 
-%% 4. Newton's method. Unknown: all states, durations and dates (the first date stays).
-%  Conditions: the end of an arc is the start of the next one, in position, velocity and time.
-global count limit                              % evaluations of the forces in one flight, and how many are allowed
+%% 4. Newton's method. Unknowns: all states, durations and epochs (the first epoch is fixed).
+%  Constraints: continuity in position, velocity and time between consecutive arcs.
+global count limit                              % evaluations of the vector field in one integration, and their limit
 limit = inf;
 gm_full = p.gms;
-for step = <<steps>>                            % strength of the bodies that the CR3BP does not have
+for step = <<steps>>                            % factor of the masses of the perturbing bodies (continuation)
     p.gms = gm_full.*(1 - p.extra + step*p.extra);
     [last, Phi, F] = gaps(X, t, T, p);
-    limit = min(limit, 10*count);               % ten times the work of the first guess
+    limit = min(limit, 10*count);               % ten times the evaluations of the initial approximation
     for iteration = 0:39
         fprintf('  iteration %d: gap %.1e\\n', iteration, norm(F(:)));
         if norm(F(:)) < 1e-9, break, end
         J = matrix(X, t, T, last, Phi, p);
-        change = J'*((J*J')\\(-F(:)));          % more unknowns than conditions: the smallest change
+        change = J'*((J*J')\\(-F(:)));          % underdetermined system: minimum-norm correction
         part = 1;
-        while true                              % a shorter step when the full one makes it worse
+        while true                              % step size control: the step is reduced if the residual grows
             Xn = X + part*reshape(change(1:6*N), 6, N);
             Tn = T + part*change(6*N+1:7*N)';  tn = t + part*change(7*N+1:8*N)';
             [last, Phi, Fn] = gaps(Xn, tn, Tn, p);
@@ -298,7 +298,7 @@ for step = <<steps>>                            % strength of the bodies that th
     end
 end
 
-%% 5. The path, seen in fixed directions and in the turning frame (distances over that of the two bodies)
+%% 5. The trajectory in the inertial and in the rotating-pulsating frame (lengths over the distance of the primaries)
 samples = <<samples>>;  limit = inf;
 path = fly(X, t, T, samples, p);               % 6 x arcs x points
 et = p.et0 + p.TU*(t' + T'.*linspace(0, 1, samples));
@@ -327,11 +327,11 @@ fprintf('largest_gap_m = %.6f\\n', max(joints)*L*1e3);
 
 [~, order] = sort(et);
 figure('Position', [100 100 1100 500])
-subplot(1, 2, 1); hold on; axis equal; grid on; view(3); title('Turning frame')
+subplot(1, 2, 1); hold on; axis equal; grid on; view(3); title('Rotating frame')
 plot3(ideal(1, :), ideal(2, :), ideal(3, :))
 plot3(turning(1, order), turning(2, order), turning(3, order))
-plot3([-mu, 1 - mu], [0 0], [0 0], 'k.', 'MarkerSize', 18); legend('CR3BP', 'real bodies')
-subplot(1, 2, 2); hold on; axis equal; grid on; view(3); title('Fixed directions, <<p1>> at the origin [km]')
+plot3([-mu, 1 - mu], [0 0], [0 0], 'k.', 'MarkerSize', 18); legend('CR3BP', 'ephemeris model')
+subplot(1, 2, 2); hold on; axis equal; grid on; view(3); title('Inertial frame centred on <<p1>> [km]')
 moon = to_1 - to_2;
 plot3(to_1(1, order), to_1(2, order), to_1(3, order))
 plot3(moon(1, order), moon(2, order), moon(3, order)); legend('spacecraft', '<<p2>>')
@@ -350,10 +350,10 @@ C = [x, cross(z, x), z];
 end
 
 function X = place(q, et, p)
-% The state q of the CR3BP at the date et: the same place relative to the two bodies, with their true distance
+% The state q of the CR3BP at the epoch et, transformed with the instantaneous distance and orientation of the primaries
 [C, s, h] = turning_axes(et, p);
 distance = norm(s(1:3));
-rate = s(1:3)'*s(4:6)/distance;  turn = h/distance^2;              % how fast they move apart, and turn
+rate = s(1:3)'*s(4:6)/distance;  turn = h/distance^2;              % rate of the distance, angular rate
 dt = min(max(1e-4/turn, 1), 3600);
 dC = (turning_axes(et + dt, p) - turning_axes(et - dt, p))/(2*dt);
 r = p.mu*s(1:3) + distance*C*q(1:3);
@@ -362,18 +362,18 @@ X = ([r; v] + cspice_spkezr(p.first, et, 'J2000', 'NONE', p.centre))./[p.L*ones(
 end
 
 function [a, G] = gravity(t, r, p)
-% Accelerations at the positions r (3 x N) and times t (1 x N), and how they change with the position (3 x 3 x N)
+% Accelerations at the positions r (3 x N) and times t (1 x N), and their gradients (3 x 3 x N)
 [a, G] = point(r);
 et = p.et0 + t*p.TU;
-rest = t*p.TU - (et - p.et0);                                      % a date is rounded to 1e-7 s; the bodies move on over the rest,
-for k = 1:numel(p.codes)                                           % or their places jump and the integrator takes tiny steps
+rest = t*p.TU - (et - p.et0);                                      % epochs are rounded to 1e-7 s; the positions are extrapolated over the remainder,
+for k = 1:numel(p.codes)                                           % otherwise they are discontinuous and the step size becomes very small
     s = cspice_spkezr(p.codes{k}, et, 'J2000', 'NONE', p.centre);
     s = (s(1:3, :) + s(4:6, :).*rest)/p.L;
     m = p.gms(k)/p.GM;
     [b, H] = point(r - s);
-    a = a + m*(b + point(s));                                      % the second part: the origin falls towards the body too
+    a = a + m*(b + point(s));                                      % second term: acceleration of the origin
     G = G + m*H;
-    if p.J2, a = a + m*oblate(s, p); end                           % the body pulls on the bulge of the origin
+    if p.J2, a = a + m*oblate(s, p); end                           % attraction of the body on the oblate origin
 end
 if p.J2, [b, H] = oblate(r, p);  a = a + b;  G = G + H; end
 end
@@ -386,7 +386,7 @@ G = 3*reshape(r, 3, 1, []).*reshape(r, 1, 3, [])./e.^5 - eye(3)./e.^3;
 end
 
 function [a, G] = oblate(r, p)
-% Extra acceleration of a flattened body, and how it changes with the position
+% Acceleration due to the zonal harmonic J2, and its gradient
 k = 1.5*p.J2*p.R^2;  d = vecnorm(r);  z = p.pole'*r;  w = p.pole;
 a = -k*(r./d.^5 - 5*z.^2.*r./d.^7 + 2*z.*w./d.^5);
 d = reshape(d, 1, 1, []);  z = reshape(z, 1, 1, []);  c = reshape(r, 3, 1, []);  q = reshape(r, 1, 3, []);  I = eye(3);
@@ -408,7 +408,7 @@ dy = reshape(dy.*reshape(T, 1, 1, []), [], 1);
 end
 
 function [path, Phi] = fly(X, t, T, points, p)
-% All the arcs, each from t(i) for a time T(i); the time runs from 0 to 1 on every one
+% Integration of all arcs from t(i) over the duration T(i), with the independent variable scaled to [0, 1]
 n = numel(T);
 y0 = zeros(6, 7, n);  y0(:, 1, :) = X;  y0(:, 2:7, :) = repmat(eye(6), 1, 1, n);
 [~, Y] = ode89(@(s, y) rates(s, y, t, T, p), linspace(0, 1, max(points, 3)), y0(:), odeset('RelTol', 1e-11, 'AbsTol', 1e-11));
@@ -423,16 +423,16 @@ try
     [path, Phi] = fly(X, t, T, 3, p);
 catch problem
     if ~strcmp(problem.identifier, 'fly:close'), rethrow(problem), end
-    last = [];  Phi = [];  F = inf;  return                        % such a step is not taken
+    last = [];  Phi = [];  F = inf;  return                        % such a step is rejected
 end
 last = path(:, :, end);
 F = [last(:, 1:end-1) - X(:, 2:end); t(1:end-1) + T(1:end-1) - t(2:end)];
 end
 
 function J = matrix(X, t, T, last, Phi, p)
-% How each gap changes with each unknown (sparse: an arc touches only its neighbour)
+% Jacobian matrix of the constraints (sparse: each arc is coupled only with the next one)
 N = numel(T);  n = N - 1;
-f1 = [last(4:6, :); gravity(t + T, last(1:3, :), p)];              % rate of the state at the end and at the start
+f1 = [last(4:6, :); gravity(t + T, last(1:3, :), p)];              % vector field at the final and at the initial state
 f0 = [X(4:6, :); gravity(t, X(1:3, :), p)];
 B = zeros(7, 15, n);  col = zeros(1, 15, n);                       % columns: X_i, X_i+1, T_i, t_i, t_i+1
 for i = 1:n
@@ -442,6 +442,6 @@ for i = 1:n
 end
 row = repmat(reshape(1:7*n, 7, 1, n), 1, 15, 1);
 J = sparse(row(:), reshape(repmat(col, 7, 1, 1), [], 1), B(:), 7*n, 8*N);
-J(:, 7*N + 1) = 0;                                                 % the first date stays
+J(:, 7*N + 1) = 0;                                                 % the first epoch is fixed
 end
 '''

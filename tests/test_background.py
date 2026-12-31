@@ -42,7 +42,7 @@ def test_real_ephemeris_in_two_frames_and_every_system(window):
     r = p.eph.r
     assert r["ok"] and r["gap_km"] < 1e-3 and p.tabs.shown() is p.eph
     assert p.background_box.isHidden() and not p.eph.group.isHidden()
-    assert "eight unknowns" in p.eph.text.toPlainText()
+    assert "multiple shooting" in p.eph.text.toPlainText().lower()
     for k in (1, 0):
         p.eph.frame.setCurrentIndex(k)
         assert len(p.eph.t) == len(r["t"])

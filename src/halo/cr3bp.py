@@ -219,7 +219,7 @@ def correct_at_jacobi(model: CR3BP, x0, period: float, jacobi: float | None = No
                       family="") -> PeriodicOrbit:
     """Periodic orbit without any symmetry at a given Jacobi constant (that of x0 by default).
 
-    Eight conditions for the seven unknowns (x0, T): x(T) - x0 = 0, the start in the plane through the first guess
+    Eight conditions for the seven unknowns (x0, T): x(T) - x0 = 0, the start in the plane through the initial guess
     normal to the motion there, and C(x0) = jacobi. One of them follows from the others because C is an integral, so
     the least-squares step of `newton` solves them all."""
     ref = np.asarray(x0, float).copy()

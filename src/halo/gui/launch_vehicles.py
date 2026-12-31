@@ -92,7 +92,7 @@ class LaunchVehiclePage(Page):
         self._spin_timer = QtCore.QTimer(self)
         self._spin_timer.setInterval(40)
         self._spin_timer.timeout.connect(self._step_spin3d)
-        self.c3_plot = plot2d("Payload against launch energy, as published", "launch energy C3 [km²/s²]", "payload [kg]")
+        self.c3_plot = plot2d("Published payload mass as a function of launch energy", "launch energy C3 [km²/s²]", "payload [kg]")
         self.fairing_plot = plot2d("Spacecraft in the fairing", "radius [m]", "height [m]", equal=True)
         self.tabs.addTab(studio_w, "Rocket")
         self.tabs.addTab(self.c3_plot, "Payload and launch energy")
@@ -312,7 +312,7 @@ class LaunchVehiclePage(Page):
         here = pg.TextItem("this spacecraft", color=pg.getConfigOption("foreground"), anchor=(-0.12, 0.5))
         here.setPos(c3, np.log10(max(m, 1.0)))
         self.c3_plot.addItem(here)
-        self.c3_plot.getPlotItem().setTitle("Payload against launch energy, as published (green: can launch it)")
+        self.c3_plot.getPlotItem().setTitle("Published payload mass as a function of launch energy (green: can launch it)")
         ticks = [v * 10**e for e in range(2, 6) for v in (1, 2, 5)]
         self.c3_plot.getPlotItem().getAxis("left").setTicks([[(float(np.log10(v)), f"{v:,}") for v in ticks]])
         xs = [r["spec"].curve[-1][0] for r in shown] + [c3]

@@ -262,8 +262,8 @@ def linear_circles(po: PeriodicOrbit, amplitude: float, N: int = 25, segments: i
 
 
 def _pieces(model, U, T, rho, amp2, C):
-    """Gaps of the circles U (M, N, 6) flown for T/M, and the linear system for the first circle, T and rho: the changes of
-    the others follow from it. With M pieces a small error grows only by the M-th root of what it grows by in one period."""
+    """Defects of the circles U (M, N, 6) propagated for T/M, and the linear system for the first circle, T and rho: the changes of
+    the others follow from it. With M pieces the integration time, and with it the growth of an error, is reduced in each piece."""
     M, N, _ = U.shape
     b = propagate_batch(model, U.reshape(-1, 6), 0.0, T / M, stm=True)
     end, phi = b.xf.reshape(M, N, 6), b.stm.reshape(M, N, 6, 6)

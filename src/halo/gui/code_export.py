@@ -219,7 +219,7 @@ path = orbit.states(1000)                            # path.t, path.x
 
 
 def into_ephemeris(page, r, title):
-    """Scripts for the orbit on the ephemeris tab: from the CR3BP to a path without gaps among the real bodies."""
+    """Scripts for the orbit on the ephemeris tab: from the CR3BP to a continuous trajectory of the ephemeris model."""
     from .. import ephemeris_system as E
     from .. import spice
     m, system = r["model"], r["system"]
@@ -259,14 +259,14 @@ m = CR3BP(mu={float(m.mu)!r}, lstar={float(m.lstar)!r}, tstar={float(m.tstar)!r}
 orbit = PeriodicOrbit(m, np.array({[float(q) for q in r["x0_cr3bp"]]!r}), {float(r["period"])!r})
 out = W.ephemeris_orbit(orbit, {system!r}, revs={int(r["revs"])}, epoch_mjd={float(r["epoch"])!r}, patches_per_rev={int(r["patches_per_rev"])})
 if not out["ok"]:
-    print("No path without gaps was found; the numbers are those of the last iteration.")
+    print("The iteration did not converge; the numbers are those of the last iteration.")
 print(f"flight_days = {{out['days']:.6f}}")
 print(f"farthest_from_cr3bp_km = {{out['max_dev_km']:.2f}}")
 print(f"largest_gap_m = {{out['gap_km'] * 1e3:.6f}}")
-# out["synodic"]: the path in the turning frame; out["inertial"]: about the larger body [km]; out["t"]: dates
+# out["synodic"]: trajectory in the rotating frame; out["inertial"]: relative to the larger primary [km]; out["t"]: epochs
 '''
     alt, dev = r["altitude_km"], r["max_dev_km"]
-    # there are more unknowns than conditions, so paths without gaps lie side by side; from a poor first guess round-off decides which one is found
+    # there are more unknowns than conditions, so paths without gaps lie side by side; from a poor initial guess round-off decides which one is found
     far = r["method"] == "homotopy"
     part = 1e-2 if far else 2e-3
     expect = dict(flight_days=(r["days"], 1e-4 * r["days"]), farthest_from_cr3bp_km=(dev, max(part * dev, 1.0)),
@@ -274,7 +274,7 @@ print(f"largest_gap_m = {{out['gap_km'] * 1e3:.6f}}")
                   largest_gap_m=(0.0, 1.0))
     note = "The MATLAB version needs Mice, the SPICE toolkit of NAIF."
     if far:
-        note += (" The real bodies are far from the first guess here. Many paths without gaps lie close to each other, and which one is found depends on round-off: "
+        note += (" The initial approximation is far from a solution of the ephemeris model here. Neighbouring solutions exist, and the one that is found depends on round-off: "
                  "distances can differ from the page by some tenths of a percent. The scripts can take some minutes.")
     return Code(title, py, ml, halo, expect=expect, note=note)
 
@@ -288,7 +288,7 @@ def periodic(page):
     if page.tabs.shown() is page.eph:
         key, r = getattr(page, "_eph", None) or (None, None)
         if r is None or key != page.orbit_key() or not r["ok"]:
-            raise NothingToShow("Press “Move to the ephemeris model” first; the code is for the path it finds.")
+            raise NothingToShow("Press “Correct in the ephemeris model” first; the code is for the trajectory it finds.")
         m = r["model"]
         return _corrected_flight(into_ephemeris(page, r, f"From the CR3BP to the ephemeris, {_name(m.primaries[0])}–{_name(m.primaries[1])}"), r)
     if page.tabs.shown() is page.station_tab:
@@ -404,7 +404,7 @@ def torus(tab):
     from .. import tori
     r = tab._r
     if r is None:
-        raise NothingToShow("Press “Find the torus” first.")
+        raise NothingToShow("Press “Compute the torus” first.")
     c, po = r["circle"], r["orbit"]
     m = po.model
     d = c.U[:, :3] - c.U[:, :3].mean(0)
@@ -575,8 +575,8 @@ def cyclers(page):
     if page.tabs.shown() is page.eph:
         r = page.eph.r
         if r is None:
-            raise NothingToShow("Press “Fly it with the real bodies” first; the code is for the path it finds.")
-        return _corrected_flight(into_ephemeris(page, r, f"{h['label']}{'' if ' of ' in h['label'] else f' of {_name(m.primaries[0])}–{_name(m.primaries[1])}'} among the real bodies"), r)
+            raise NothingToShow("Press “Correct in the ephemeris model” first; the code is for the trajectory it finds.")
+        return _corrected_flight(into_ephemeris(page, r, f"{h['label']}{'' if ' of ' in h['label'] else f' of {_name(m.primaries[0])}–{_name(m.primaries[1])}'} in the ephemeris model"), r)
     sym, po = h.get("sym"), h.get("po")
     x0, T_ = (sym.state, sym.period) if sym is not None else (po.x0, po.period)
     c = periodic_orbit(m, x0, T_, f"Periodic orbit {h['label']}, {_name(m.primaries[0])}–{_name(m.primaries[1])}", n_plot=4000)
@@ -666,7 +666,7 @@ for name, q in out["results"].items():
               ms=b.ms * b.eps, as_=b.a_s, ws=b.omega_s, ref=ref, ref_up=ref.upper(), ref_name=f"the {ref.upper()}")
     note, expect = "", {}
     if r["mode"] == "transition":
-        note = "The page corrected the path in every model so that it stays close to the CR3BP. The scripts fly the same start without that correction, so their distances are larger."
+        note = "On the page the trajectory is corrected in every model so that it remains close to that of the CR3BP. The scripts propagate the same initial state without this correction, and their distances are therefore larger."
     elif r["reference"] == ref:
         expect = {f"{k}_largest_separation_km": (res[k]["max_dr_km"], max(1e-3 * res[k]["max_dr_km"], 0.01))
                   for k in ("cr3bp", "er3bp", "bcr4bp") if k != ref and k in res and res[k]["ok"]}

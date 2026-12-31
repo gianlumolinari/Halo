@@ -171,7 +171,7 @@ def _role(name):
 
 
 def look(path) -> Table:
-    """The columns of a table of states (.csv, .txt), and a first guess of its units from the header."""
+    """The columns of a table of states (.csv, .txt), and an initial guess of its units from the header."""
     lines = Path(path).read_text(encoding="utf-8-sig", errors="replace").splitlines()
     rows = [(k, s.strip()) for k, s in enumerate(lines, 1) if s.strip()]
     body = [(k, s) for k, s in rows if s[0] not in "#%"]

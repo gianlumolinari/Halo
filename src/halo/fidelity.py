@@ -56,7 +56,7 @@ MODEL_META: dict[str, dict] = {
         short="DE440",
         color=(95, 232, 148),
         tier=6,
-        desc="Point masses at their real positions, from the JPL ephemeris DE440.",
+        desc="Point masses at the positions given by the JPL ephemeris DE440.",
     ),
     "de440_hifi": dict(
         label="DE440 + J₂ + SRP",
@@ -131,7 +131,7 @@ MISSION_ARCHETYPES: dict[str, MissionArchetype] = {
     "Near-rectilinear halo orbit, L2 (9:2)": MissionArchetype(
         name="Near-rectilinear halo orbit, L2 (9:2)",
         system="earth-moon",
-        description="Southern L2 near-rectilinear halo orbit in 9:2 resonance with the Sun (period 6.56 d, perilune radius "
+        description="Southern L2 near-rectilinear halo orbit in 9:2 synodic resonance (period 6.56 d, perilune radius "
                     "about 3,300 km), the orbit chosen for the Gateway station.",
         duration_days=19.7,
         epoch_utc="2028-10-01T00:00:00",
@@ -662,7 +662,7 @@ def sweep_model_parameter(
     n = int(max(5, n_points))
     if sweep_kind == "nu0":
         vals = np.linspace(0.0, 360.0, n)
-        xlabel = f"true anomaly at the start [deg]"
+        xlabel = "initial true anomaly [deg]"
         title = f"Distance from the CR3BP trajectory, ER3BP ({m.primaries[0].title()}–{m.primaries[1].title()})"
     elif sweep_kind == "e":
         e_hi = max(1.5 * max(e_nom, 0.02), 0.10)

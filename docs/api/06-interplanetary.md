@@ -1,58 +1,56 @@
-# 6. Flights between the planets
+# 6. Interplanetary trajectories
 
-This chapter derives the equations for flights that lead from planet to planet: the orbit between two points in a given time, the flyby of a planet, the quantity a flyby cannot change, and the cost of a route with several flybys. The modules are [`mga`](../../src/halo/mga.py), [`flyby_steps`](../../src/halo/flyby_steps.py), [`star`](../../src/halo/star.py) and [`optimise`](../../src/halo/optimise.py). Orbits of the Sun's gravity alone are in [section 2.4](02-propagation.md#24-two-bodies-in-closed-form). The numbers in square brackets refer to the sources at the end.
+This chapter presents the equations for trajectories that lead from planet to planet: the orbit between two positions in a given time, the flyby of a planet, the quantity that a flyby conserves, and the total $\Delta v$ of a trajectory with several flybys. The equations are implemented in the modules [`mga`](../../src/halo/mga.py), [`flyby_steps`](../../src/halo/flyby_steps.py), [`star`](../../src/halo/star.py) and [`optimise`](../../src/halo/optimise.py). Kepler orbits about the Sun are treated in [section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form). Numbers in square brackets refer to the sources at the end of the chapter, and equation numbers after them are those of the cited work.
 
 **Contents**
 
 - [6.1 Patched conics](#61-patched-conics)
 - [6.2 Lambert's problem](#62-lamberts-problem)
-- [6.3 Launch dates and flight times](#63-launch-dates-and-flight-times)
-- [6.4 The flyby of a planet](#64-the-flyby-of-a-planet)
+- [6.3 Launch windows](#63-launch-windows)
+- [6.4 Gravity assists](#64-gravity-assists)
 - [6.5 The B-plane](#65-the-b-plane)
 - [6.6 Tisserand's parameter](#66-tisserands-parameter)
-- [6.7 The cost of a route](#67-the-cost-of-a-route)
-- [6.8 The search for the best dates](#68-the-search-for-the-best-dates)
-- [6.9 The search for the sequence](#69-the-search-for-the-sequence)
+- [6.7 Cost function of a flyby sequence](#67-cost-function-of-a-flyby-sequence)
+- [6.8 Optimisation of the epochs](#68-optimisation-of-the-epochs)
+- [6.9 Search for the flyby sequence](#69-search-for-the-flyby-sequence)
 - [6.10 Functions](#610-functions)
 - [Sources](#sources)
 
 | Symbol | Meaning |
 | --- | --- |
-| $\mu$ | gravitational parameter of the body in question; in this chapter not the mass ratio of chapter 1 |
-| $V$, $V_P$ | velocity of the spacecraft and of the planet with respect to the Sun |
-| $v_\infty$ | velocity of the spacecraft with respect to the planet, far from it: $V - V_P$ |
-| $r_p$ | distance of the closest point from the centre of the planet |
+| $\mu$ | gravitational parameter of the central body of the conic under consideration, in km³/s²; in this chapter it is not the mass ratio of chapter 1 |
+| $V$, $V_P$ | heliocentric velocity of the spacecraft and of the planet, in km/s |
+| $v_\infty$ | hyperbolic excess velocity, $V - V_P$, in km/s; the same symbol denotes its magnitude where no direction is involved |
+| $r_p$ | periapsis distance from the centre of the planet, in km |
 
 ## 6.1 Patched conics
 
-Far from every planet only the gravity of the Sun is counted, and near a planet only that of the planet. The size of the region near the planet and the time spent there are neglected on the scale of the orbit about the Sun. A flight then consists of conics about the Sun, joined at the planets, where the velocity changes at once.
+In the method of patched conics, only the gravitational attraction of the Sun acts on the spacecraft during the interplanetary legs, and only that of the planet acts during an encounter ([1], section 8.5). The extent of the region about the planet and the time spent in it are neglected on the scale of the heliocentric orbit. A trajectory therefore consists of heliocentric conics that are joined at the positions of the planets, where the velocity changes instantaneously.
 
-Near the planet the energy is conserved. Its value far away is $\frac12 v_\infty^2$, so at the distance $r$
+The energy with respect to the planet is conserved during an encounter, and its value at infinity is $\frac12 v_\infty^2$. At the distance $r$ from the centre of the planet, the speed $v$ consequently satisfies ([1], equation 2.113)
 
 ```math
 v^2 = v_\infty^2 + \frac{2\mu}{r} .
 \qquad\text{(6.1)}
 ```
 
-The number $C_3 = v_\infty^2$ states the energy at a departure. From a circular orbit of radius $r_0$, where the speed is $\sqrt{\mu/r_0}$, a burn along the velocity to a given $v_\infty$ costs
+The quantity $C_3 = v_\infty^2$ is the characteristic energy of a departure ([1], equation 2.114). Consider first a departure from a circular orbit of radius $r_0$, where the speed is $\sqrt{\mu/r_0}$. A tangential impulsive manoeuvre that yields the hyperbolic excess speed $v_\infty$ requires ([1], equation 8.42)
 
 ```math
 \Delta v = \sqrt{v_\infty^2 + \frac{2\mu}{r_0}} - \sqrt{\frac{\mu}{r_0}} ,
 \qquad\text{(6.2)}
 ```
 
-and a burn at the closest point $r_p$ of an arrival into an orbit with the eccentricity $e$, whose speed there is $\sqrt{\mu(1 + e)/r_p}$, costs
+and an impulsive manoeuvre at the periapsis distance $r_p$ of an arrival, which inserts the spacecraft into an orbit of eccentricity $e$ with the periapsis speed $\sqrt{\mu(1 + e)/r_p}$, requires ([1], equation 8.60)
 
 ```math
 \Delta v = \sqrt{v_\infty^2 + \frac{2\mu}{r_p}} - \sqrt{\frac{\mu(1 + e)}{r_p}} .
 \qquad\text{(6.3)}
 ```
 
-([1], equations 8.42 and 8.60.)
-
 ## 6.2 Lambert's problem
 
-Given are two positions $r_1$, $r_2$ and the time $\Delta t$ between them. Wanted are the orbits about the centre that connect them. Let $c = \lvert r_2 - r_1 \rvert$ be the chord, $\theta$ the angle from $r_1$ to $r_2$ in the direction of flight, and
+Lambert's problem is to determine the orbits about a centre of attraction that connect two given positions $r_1$ and $r_2$ in a given time $\Delta t$. The algorithm implemented in `propagate.lambert` is that of Izzo [2]. Let $c = \lvert r_2 - r_1 \rvert$ be the chord, let $\theta$ be the angle from $r_1$ to $r_2$ in the direction of motion, with $0 < \theta < 2\pi$, and define the semi-perimeter $s$, the parameter $\lambda$ and the non-dimensional time of flight $T$ by ([2], sections 2.1 and 2.2; [4], equations 7.5 and 7.6)
 
 ```math
 s = \frac{\lvert r_1 \rvert + \lvert r_2 \rvert + c}{2}, \qquad
@@ -61,41 +59,43 @@ T = \sqrt{\frac{2\mu}{s^3}}\, \Delta t .
 \qquad\text{(6.4)}
 ```
 
-By the cosine rule, $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert r_1 \rvert\lvert r_2 \rvert \cos^2(\theta/2)$, so $\lambda^2 = (s - c)/s$, and $\lambda$ is negative for $\theta > \pi$.
+The law of cosines gives $c^2 = (\lvert r_1 \rvert + \lvert r_2 \rvert)^2 - 4 \lvert r_1 \rvert\lvert r_2 \rvert \cos^2(\theta/2)$. Hence $\lambda^2 = (s - c)/s$, and $\lambda$ is negative for $\theta > \pi$.
 
-**Theorem 6.1 (Lambert).** *The time between the two points on an orbit with the semi-major axis $`a`$ depends on $`a`$, on $`\lvert r_1 \rvert + \lvert r_2 \rvert`$ and on $`c`$ only.*
+**Theorem 6.1 (Lambert).** *The time between the two points on an orbit with the semi-major axis $`a`$ depends on $`a`$, on $`\lvert r_1 \rvert + \lvert r_2 \rvert`$ and on $`c`$ only* ([4], section 6.6, equation 6.92).
 
-*Proof* for ellipses. Let $E_1$, $E_2$ be the eccentric anomalies, without the whole turns, $E_m$ their mean, $2\psi = E_2 - E_1$, and define $\varphi$ by $\cos\varphi = e \cos E_m$. From $\lvert r \rvert = a(1 - e\cos E)$,
+*Proof* for elliptic orbits ([2], equations 4 to 7; [4], equations 6.98 to 6.102). Let $E_1$ and $E_2$ be the eccentric anomalies of the two points, reduced by the complete revolutions between them, let $E_m$ be their mean, let $2\psi = E_2 - E_1$, and define $\varphi$ by $\cos\varphi = e \cos E_m$, where $e$ is the eccentricity. Substituting $\lvert r \rvert = a(1 - e\cos E)$ at both points yields ([2], equation 6; [4], equation 6.100)
 
 ```math
 \lvert r_1 \rvert + \lvert r_2 \rvert = 2a \left( 1 - \cos\varphi \cos\psi \right).
 \qquad\text{(6.5)}
 ```
 
-In the axes of the ellipse a point is $(a(\cos E - e),\thinspace b \sin E)$ with $b^2 = a^2(1 - e^2)$. The difference of the two points is $2\sin\psi\thinspace (-a \sin E_m,\thinspace b\cos E_m)$, and
+In the perifocal frame, the position is $(a(\cos E - e),\thinspace b \sin E)$ with $b^2 = a^2(1 - e^2)$. The difference between the two positions is therefore $2\sin\psi\thinspace (-a \sin E_m,\thinspace b\cos E_m)$, and the chord satisfies ([2], equation 7; [4], equation 6.102)
 
 ```math
 c^2 = 4a^2 \sin^2\psi \left( \sin^2 E_m + (1 - e^2)\cos^2 E_m \right) = 4a^2 \sin^2\psi \sin^2\varphi .
 \qquad\text{(6.6)}
 ```
 
-Kepler's equation at both points, with $M$ whole turns between them, gives
+Kepler's equation at both points, with $M$ complete revolutions between them, gives ([2], equation 5; [4], equation 6.99, for $M = 0$)
 
 ```math
 \sqrt\mu\, \Delta t = 2a^{3/2} \left( \psi - \cos\varphi \sin\psi + M\pi \right).
 \qquad\text{(6.7)}
 ```
 
-By (6.5) and (6.6) $\varphi$ and $\psi$ are functions of $a$, $\lvert r_1 \rvert + \lvert r_2 \rvert$ and $c$. ∎ ([2], equations 5 to 7. For hyperbolas the same steps hold with hyperbolic functions.)
+By (6.5) and (6.6), $\varphi$ and $\psi$ are functions of $a$, $\lvert r_1 \rvert + \lvert r_2 \rvert$ and $c$, up to their quadrants, which distinguish the arcs with the same semi-major axis. With (6.7), the same holds for $\Delta t$. ∎
 
-**One unknown.** Put $\alpha = \varphi + \psi$ and $\beta = \varphi - \psi$. Then (6.5) and (6.6) become
+For hyperbolic orbits, the corresponding relations contain hyperbolic functions ([2], section 2.1).
+
+**One unknown.** With $\alpha = \varphi + \psi$ and $\beta = \varphi - \psi$, equations (6.5) and (6.6) become ([2], equations 10, 11 and 15; [4], equations 7.7 and 7.8)
 
 ```math
 s = 2a \sin^2\frac\alpha2, \qquad s - c = 2a \sin^2\frac\beta2, \qquad \sin\frac\beta2 = \lambda \sin\frac\alpha2 .
 \qquad\text{(6.8)}
 ```
 
-The unknown is $x = \cos(\alpha/2)$, and $y = \cos(\beta/2) = \sqrt{1 - \lambda^2(1 - x^2)}$. The first equation of (6.8) gives $a = s/(2(1 - x^2))$. With the addition theorems
+The unknown of the iteration is $x = \cos(\alpha/2)$, and the associated quantity $y = \cos(\beta/2) = \sqrt{1 - \lambda^2(1 - x^2)}$ follows from the third equation ([4], equation 7.19). The first equation of (6.8) gives $a = s/(2(1 - x^2))$. The addition theorems yield ([2], equation 17 and the line after it)
 
 ```math
 \cos\psi = xy + \lambda(1 - x^2), \qquad
@@ -103,25 +103,25 @@ The unknown is $x = \cos(\alpha/2)$, and $y = \cos(\beta/2) = \sqrt{1 - \lambda^
 \qquad\text{(6.9)}
 ```
 
-and inserting both into (6.7) leaves one equation for $x$:
+and substituting both relations into (6.7) leaves a single equation for $x$ ([2], equation 18):
 
 ```math
 T(x) = \frac{1}{1 - x^2} \left( \frac{\psi + M\pi}{\sqrt{\lvert 1 - x^2 \rvert}} - x + \lambda y \right).
 \qquad\text{(6.10)}
 ```
 
-For $-1 < x < 1$ the orbit is an ellipse, for $x = 1$ a parabola and for $x > 1$ a hyperbola, where $M = 0$ and $\cosh\psi = xy - \lambda(x^2 - 1)$. ([2], equations 13 to 18.)
+The orbit is an ellipse for $-1 < x < 1$, a parabola for $x = 1$ and a hyperbola for $x > 1$. In the hyperbolic case $M = 0$ and $\cosh\psi = xy - \lambda(x^2 - 1)$ ([2], section 2.2).
 
-**Number of solutions.** At $x = 0$ and $x = 1$
+**Number of solutions.** At $x = 0$ and at $x = 1$, equation (6.10) takes the values ([2], equations 19 and 21)
 
 ```math
 T(0) = \arccos\lambda + \lambda\sqrt{1 - \lambda^2} + M\pi, \qquad T(1) = \tfrac23 (1 - \lambda^3) \quad (M = 0) .
 \qquad\text{(6.11)}
 ```
 
-Without whole turns $T(x)$ falls from infinity to zero, and there is one solution. For $M \ge 1$ it is infinite at both ends of $-1 < x < 1$ and has one minimum $T_{\min}(M)$: there are two solutions if $T > T_{\min}(M)$ and none if $T < T_{\min}(M)$. In total there are $2M_{\max} + 1$ orbits in each direction of flight. ([2], equations 19 and 21, and figure 2.)
+For $M = 0$, $T(x)$ decreases monotonically from infinity to zero, and exactly one solution exists for each time of flight. For $M \ge 1$, $T(x)$ tends to infinity at both ends of the interval $-1 < x < 1$ and has a single minimum $T_{\min}(M)$. There are two solutions if $T > T_{\min}(M)$, one if $T = T_{\min}(M)$, and none if $T < T_{\min}(M)$ ([3], sections 2, 7.2 and 7.3 and figure 1; [2], figure 2). If $M_{\max}$ is the largest number of complete revolutions for which $T > T_{\min}$, there are $2M_{\max} + 1$ orbits in each direction of motion ([11], p. 285).
 
-**Solution.** Halo follows Izzo [2]. The derivatives of $T$ follow from one another,
+**Solution.** The derivatives of $T(x)$ satisfy the recursion ([2], equation 22)
 
 ```math
 \begin{aligned}
@@ -132,16 +132,16 @@ Without whole turns $T(x)$ falls from infinity to zero, and there is one solutio
 \qquad\text{(6.12)}
 ```
 
-and with $g = T(x) - T$ the iteration is that of Householder,
+which is not applicable at $x = 1$, nor at $x = 0$ if $\lambda^2 = 1$. With $g = T(x) - T$, where $T$ without an argument denotes the prescribed value from (6.4), the root is computed by the Householder iteration ([2], section 4.1)
 
 ```math
 x_{n+1} = x_n - g\, \frac{g'^2 - g g''/2}{g'\,(g'^2 - g g'') + g''' g^2/6} .
 \qquad\text{(6.13)}
 ```
 
-The first guess is taken from the behaviour of $T(x)$ at the ends of its range, and near $x = 1$, where numerator and denominator of (6.10) vanish together, $T$ is computed from a series ([2], equations 20, 22 and section 4).
+The initial approximation is obtained from the behaviour of $T(x)$ at the ends of its interval ([2], equations 30 and 31). Near $x = 1$, both the numerator and the denominator of (6.10) vanish, and $T$ is computed from a series instead ([2], equation 20; [4], equations 7.30 and 7.31).
 
-**Theorem 6.2 (velocities).** *Let $`\gamma = \sqrt{\mu s/2}`$, $`\rho = (\lvert r_1 \rvert - \lvert r_2 \rvert)/c`$ and $`\sigma = \sqrt{1 - \rho^2}`$. The radial and the transverse velocities at the two points are*
+**Theorem 6.2 (velocities).** *Let $`x`$ be a solution of (6.10) and $`y`$ the associated quantity, and let $`\gamma = \sqrt{\mu s/2}`$, $`\rho = (\lvert r_1 \rvert - \lvert r_2 \rvert)/c`$ and $`\sigma = \sqrt{1 - \rho^2}`$. The radial and the transverse velocities at the two points are*
 
 ```math
 \begin{aligned}
@@ -153,146 +153,143 @@ v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 \qquad\text{(6.14)}
 ```
 
-*Proof* for ellipses. *Radial.* On an ellipse $\lvert r \rvert v_r = \sqrt{\mu a}\thinspace e \sin E$. With $k = e \sin E_m$, $e \sin E_1 = k\cos\psi - \cos\varphi\sin\psi$ and $e\sin E_2 = k\cos\psi + \cos\varphi\sin\psi$. Because $\lvert r_1 \rvert - \lvert r_2 \rvert = ae(\cos E_2 - \cos E_1) = -2ak\sin\psi$ and $c = 2a \sin\psi\sin\varphi$, $k = -\rho \sin\varphi$. Insert $\sin\varphi\cos\psi = \frac12(\sin\alpha + \sin\beta) = \sqrt{1 - x^2}\thinspace (x + \lambda y)$, the second equation of (6.9), and $\sqrt{a(1 - x^2)} = \sqrt{s/2}$.
+These are equations 23 to 26 of Gooding [3], with $q$ and $z$ in place of $\lambda$ and $y$, and they form the last part of Algorithm 1 of Izzo [2]. Neither work contains a proof of the formulas. Battin derives the velocity at the first point in a different form ([4], equations 7.33 to 7.36).
 
-*Transverse.* Twice the area of the triangle of the centre and the two points is
+The function `propagate.lambert(r1, r2, tof, mu, maxrev=0, cw=False)` returns the velocities of all solutions with at most `maxrev` complete revolutions. For $\theta = \pi$ the plane of the orbit is not determined by the two positions ([3], section 2). In this case, and for $\theta = 0$, the function raises a `ValueError`.
 
-```math
-\lvert r_1 \rvert \lvert r_2 \rvert \sin\theta = 2ab \sin\psi \left( \cos\psi - \cos\varphi \right) = 4ab\,\lambda(1 - x^2)\sin\psi .
-\qquad\text{(6.15)}
-```
+## 6.3 Launch windows
 
-On the other hand $c\sigma = \sqrt{c^2 - (\lvert r_1 \rvert - \lvert r_2 \rvert)^2} = 2\sqrt{\lvert r_1 \rvert\lvert r_2 \rvert}\sin(\theta/2)$, so the left side is $s\lambda c\sigma$ by (6.4). The angular momentum is $h = \lvert r \rvert v_t = b\sqrt{\mu/a}$. Solving (6.15) for $b$ and using $c = 2a\sin\psi\sin\varphi$, $\sin\varphi = \sqrt{1 - x^2}\thinspace (y + \lambda x)$ and $a = s/(2(1 - x^2))$ gives $h = \gamma\sigma(y + \lambda x)$. ∎ (Algorithm 1 of [2], after Gooding.)
+The function `mga.porkchop(dep, arr, dates, tof_days)` evaluates a transfer between two planets on a grid of launch dates $t_1$ and times of flight $t_2 - t_1$. Lambert's problem is solved at every grid point with the positions of the two planets at $t_1$ and $t_2$, and the hyperbolic excess velocities are $V(t_1) - V_{P1}(t_1)$ and $V(t_2) - V_{P2}(t_2)$. Of the $2M + 1$ solutions, the one with the smallest value of $w_1 v_{\infty,1} + w_2 v_{\infty,2}$ is retained, where the weights $w_1$ and $w_2$ are the argument `w`.
 
-`propagate.lambert(r1, r2, tof, mu, maxrev=0, cw=False)` returns the velocities of all solutions. For $\theta = \pi$ the plane of the orbit is not determined. In this case, and for $\theta = 0$, the function raises a `ValueError`.
+The result `dv_total` is the sum of the two hyperbolic excess speeds. If the radius `r_park` of a circular departure orbit is specified, the first term is replaced by (6.2) with the gravitational parameter `mu_dep`, whose default value is that of the Earth. The selection among the solutions is not affected by this replacement.
 
-## 6.3 Launch dates and flight times
+## 6.4 Gravity assists
 
-`mga.porkchop(dep, arr, dates, tof_days)` solves Lambert's problem for every pair of a launch date and a flight time. The velocities relative to the planets are $V(t_1) - V_{P1}(t_1)$ and $V(t_2) - V_{P2}(t_2)$. Of the $2M + 1$ solutions the one with the smallest $w_1 v_{\infty,1} + w_2 v_{\infty,2}$ is kept. The result `dv_total` is the sum of the two speeds. If a radius `r_park` for the orbit of departure is given, (6.2) replaces the first speed in this sum, with the gravitational parameter `mu_dep`, by default that of the Earth. The choice among the solutions does not change.
-
-## 6.4 The flyby of a planet
-
-With respect to the planet the path is a hyperbola. From the energy, $\frac12 v_\infty^2 = -\mu/2a$, and from $r_p = a(1 - e)$,
+In the frame of the planet, the trajectory during an encounter is a hyperbola. Its semi-major axis is taken as negative, so that the energy is $\frac12 v_\infty^2 = -\mu/2a$, and the periapsis distance is $r_p = a(1 - e)$. These two relations yield ([5], equation 18.66, for $a$; [1], equation 8.38, for $e$)
 
 ```math
 a = -\frac{\mu}{v_\infty^2}, \qquad e = 1 + \frac{r_p v_\infty^2}{\mu} .
-\qquad\text{(6.16)}
+\qquad\text{(6.15)}
 ```
 
-The conic $r = a(1 - e^2)/(1 + e\cos\nu)$ goes to infinity at $\cos\nu_\infty = -1/e$. The velocity turns by $\delta = 2\nu_\infty - \pi$ between the two asymptotes, so
+On the conic $r = a(1 - e^2)/(1 + e\cos\nu)$ the distance tends to infinity as the true anomaly $\nu$ approaches $\nu_\infty$, with $\cos\nu_\infty = -1/e$. The velocity is rotated between the two asymptotes by the turn angle $\delta = 2\nu_\infty - \pi$, which therefore satisfies ([1], equations 2.100 and 8.54; [5], equation 18.67)
 
 ```math
 \sin\frac\delta2 = \frac1e .
-\qquad\text{(6.17)}
+\qquad\text{(6.16)}
 ```
 
-The speed far away is the same before and after. ([1], equations 8.53 and 8.54.) The distance $b$ between the incoming asymptote and the centre follows from the angular momentum, $b v_\infty = r_p v_p$, with $v_p$ from (6.1):
+The magnitude of the hyperbolic excess velocity is the same before and after the flyby. The aiming radius $b$ is the distance between the incoming asymptote and the centre of the planet. It follows from the conservation of angular momentum, $b v_\infty = r_p v_p$, where the periapsis speed $v_p$ is given by (6.1) ([1], equation 8.57, for the first relation; [5], equations 18.63 and 18.64, for the conservation of angular momentum and the second relation):
 
 ```math
 b^2 = r_p^2 + \frac{2\mu r_p}{v_\infty^2}, \qquad
 r_p = \sqrt{\left(\frac{\mu}{v_\infty^2}\right)^2 + b^2} - \frac{\mu}{v_\infty^2} .
-\qquad\text{(6.18)}
+\qquad\text{(6.17)}
 ```
 
-([1], equation 8.57 for the first.) The velocity with respect to the Sun changes from $V_P + v_\infty^-$ to $V_P + v_\infty^+$, by
+The heliocentric velocity changes from $V_P + v_\infty^-$ to $V_P + v_\infty^+$, where the superscripts denote the values before and after the flyby. The magnitude of the change is ([5], equations 18.78 and 18.85)
 
 ```math
 \lvert \Delta V \rvert = 2 v_\infty \sin\frac\delta2 = \frac{2v_\infty}{1 + r_p v_\infty^2/\mu} .
-\qquad\text{(6.19)}
+\qquad\text{(6.18)}
 ```
 
-**Theorem 6.3.** *For a given $`r_p`$, (6.19) is largest at $`v_\infty = \sqrt{\mu/r_p}`$, the speed of a circular orbit at $`r_p`$, and its value there is the same number. The turn is then $`60°`$.*
+**Theorem 6.3.** *For a given periapsis distance $`r_p`$, the velocity change (6.18) is largest at $`v_\infty = \sqrt{\mu/r_p}`$, the speed of a circular orbit of radius $`r_p`$, and its largest value equals this speed. The turn angle is then $`60°`$.* See [5], equation 18.86 and the list after it, where $r_p$ is the radius of the planet.
 
-*Proof.* The derivative of $2v/(1 + r_p v^2/\mu)$ vanishes for $r_p v^2/\mu = 1$, where $e = 2$ and $\sin(\delta/2) = \frac12$. ∎
+*Proof.* The derivative of $2v/(1 + r_p v^2/\mu)$ with respect to $v$ vanishes for $r_p v^2/\mu = 1$ only. At this value (6.15) gives $e = 2$, (6.16) gives $\sin(\delta/2) = \frac12$, and (6.18) gives $\lvert \Delta V \rvert = v_\infty$. ∎
 
-The energy with respect to the Sun changes by
+The heliocentric energy per unit mass changes by ([5], p. 481, the unnumbered equation before 18.80)
 
 ```math
 \Delta ℰ = \tfrac12 \lvert V_P + v_\infty^+ \rvert^2 - \tfrac12 \lvert V_P + v_\infty^- \rvert^2 = V_P \cdot \left( v_\infty^+ - v_\infty^- \right) .
-\qquad\text{(6.20)}
+\qquad\text{(6.19)}
 ```
 
 ## 6.5 The B-plane
 
-The B-plane contains the centre of the planet and is perpendicular to the incoming asymptote. Halo uses the axes
+The B-plane contains the centre of the planet and is perpendicular to the incoming asymptote. It is used to specify the aim point of a flyby. The axes are ([5], p. 472)
 
 ```math
 S = \frac{v_\infty^-}{v_\infty}, \qquad T = \frac{S \times k}{\lvert S \times k \rvert}, \qquad R = S \times T ,
-\qquad\text{(6.21)}
+\qquad\text{(6.20)}
 ```
 
-where $k$ is the pole of the ecliptic. The vector $B$ leads from the centre to the point where the asymptote crosses the plane. Its length is $b$ and its angle is $\vartheta$, measured from $T$ towards $R$. The concept is due to Kizner [3].
+where $k$ is the unit vector towards the north pole of the ecliptic. The vector $B$ leads from the centre of the planet to the intersection of the incoming asymptote with the B-plane. Its magnitude is the aiming radius $b$ of (6.17), and its angle $\vartheta$ is measured from $T$ towards $R$.
 
-The gravity of the planet pulls the path towards the centre, that is against $B$, in the plane of $S$ and $B$. A turn by $\delta$ gives
+Battin expresses the vector to the aim point by the unit vectors along the incoming and the outgoing asymptotes ([4], problem 9-4). Solving his expression for the outgoing velocity gives
 
 ```math
 v_\infty^+ = v_\infty \left( \cos\delta\, S - \sin\delta\, \hat B \right), \qquad \hat B = \cos\vartheta\, T + \sin\vartheta\, R ,
-\qquad\text{(6.22)}
+\qquad\text{(6.21)}
 ```
 
-and with (6.20)
+so that the velocity is deflected towards the centre of the planet, against $B$ and in the plane of $S$ and $B$. Substituting (6.21) into (6.19) yields
 
 ```math
 \Delta ℰ = v_\infty \left[ (\cos\delta - 1)\, S \cdot V_P - \sin\delta\, \hat B \cdot V_P \right] .
-\qquad\text{(6.23)}
+\qquad\text{(6.22)}
 ```
 
-At a given height the largest gain is reached when $\hat B$ points against the part of $V_P$ that lies in the B-plane. This is a passage behind the planet, seen in the direction of its motion. An error of the aim $db$ changes the closest distance by $dr_p = b\thinspace db/(r_p + \mu/v_\infty^2)$, the derivative of (6.18). `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` finds $B$ from the two velocities.
+For a given periapsis distance and excess speed, the first term is fixed, and the increase of the energy is largest when $\hat B$ is opposite to the projection of $V_P$ onto the B-plane. The spacecraft then passes behind the planet with respect to its direction of motion, in agreement with [5], p. 482. The effect of a small aiming error $db$ on the periapsis distance follows from differentiation of (6.17), $dr_p = b\thinspace db/(r_p + \mu/v_\infty^2)$.
+
+The function `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` determines $B$ from the two hyperbolic excess velocities.
 
 ## 6.6 Tisserand's parameter
 
-**Theorem 6.4.** *Let the planet move on a circle of radius $`a_P`$ with the speed $`v_P = \sqrt{\mu/a_P}`$. A spacecraft on the orbit $`(a, e, i)`$, with $`i`$ measured from the orbit of the planet, meets it with*
+Tisserand's parameter relates the heliocentric orbit of the spacecraft to its hyperbolic excess speed at a planet. It determines which orbits can be reached by flybys of that planet.
+
+**Theorem 6.4.** *Let the planet move on a circle of radius $`a_P`$ with the speed $`v_P = \sqrt{\mu/a_P}`$. A spacecraft on the heliocentric orbit $`(a, e, i)`$, with the inclination $`i`$ measured from the orbital plane of the planet, encounters it with the hyperbolic excess speed*
 
 ```math
 v_\infty^2 = v_P^2 \left( 3 - 𝒯 \right), \qquad
 𝒯 = \frac{a_P}{a} + 2\sqrt{\frac{a}{a_P}(1 - e^2)}\, \cos i .
-\qquad\text{(6.24)}
+\qquad\text{(6.23)}
 ```
 
-*Proof.* $v_\infty^2 = V^2 + v_P^2 - 2\thinspace V \cdot V_P$. At the distance $a_P$, $V^2 = \mu(2/a_P - 1/a)$. $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with $h = \sqrt{\mu a(1 - e^2)}$. Collect the terms with the factor $\mu/a_P = v_P^2$. ∎ ([4], equation 1, for the parameter.)
+*Proof* ([7], equations A18 to A22, in units with $a_P = v_P = 1$). By definition, $v_\infty^2 = V^2 + v_P^2 - 2\thinspace V \cdot V_P$. At the distance $a_P$ from the Sun, the vis-viva equation gives $V^2 = \mu(2/a_P - 1/a)$. The scalar product $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with the angular momentum $h = \sqrt{\mu a(1 - e^2)}$. Collecting the terms with the factor $\mu/a_P = v_P^2$ yields (6.23). ∎
 
-A flyby keeps $v_\infty$ and so it keeps $𝒯$. All orbits that can be reached by flybys of one planet with one $v_\infty$ form a curve in the plane of the closest and the farthest distance from the Sun. Let the pump angle $\alpha$ be the angle between $v_\infty$ and $V_P$. In the plane of the planet
+The parameter $𝒯$ is equation 1 of [6], equation 18.76 of [5] and equation 9.5 of [4]. Since a flyby conserves $v_\infty$, it also conserves $𝒯$. For planar orbits, all orbits that are attainable by flybys of one planet with one value of $v_\infty$ form a curve in the plane of perihelion and aphelion distance ([6], pp. 10–11). The curve is parametrised by the pump angle $\alpha$ between $v_\infty$ and $V_P$. With the transverse and radial components $V_t$ and $V_r$ of the heliocentric velocity ([1], equations 8.88 to 8.90; [8], equations 4.3.9 to 4.3.13),
 
 ```math
 V_t = v_P + v_\infty \cos\alpha, \qquad V_r = v_\infty \sin\alpha, \qquad
 a = \left( \frac{2}{a_P} - \frac{V^2}{\mu} \right)^{-1}, \qquad e^2 = 1 - \frac{a_P^2 V_t^2}{\mu a} .
-\qquad\text{(6.25)}
+\qquad\text{(6.24)}
 ```
 
-`mga.tisserand_curves(planets, levels)` computes the curves. Where a curve of one planet crosses a curve of another one, one orbit has the given $v_\infty$ at both, so a flight between the two planets exists as far as the energy is concerned. Whether the planets are at the right places is a separate question. ([4]; [`tisserand_intersections`](../../src/halo/mga.py) finds the crossings.)
+The curves are computed by `mga.tisserand_curves(planets, levels)`. At an intersection of a curve of one planet with a curve of another planet, a single orbit has the prescribed values of $v_\infty$ at both planets, and a transfer between them is possible with respect to energy. Whether the planets are at the required positions is a separate question ([6], pp. 10–11). The intersections are determined by [`mga.tisserand_intersections`](../../src/halo/mga.py).
 
-**Resonant returns.** If after the flyby the spacecraft makes $m$ revolutions while the planet makes $n$, the two meet again at the same place. Its semi-major axis is $a = a_P (n/m)^{2/3}$, which fixes the speed, and the cosine rule fixes the pump angle:
+**Resonant returns.** If the spacecraft completes $m$ revolutions after the flyby while the planet completes $n$, both return to the position of the encounter. The semi-major axis is $a = a_P (n/m)^{2/3}$ ([10], equation 3), which determines the heliocentric speed. The law of cosines then determines the pump angle ([9], equation 8; [10], equations 13 and 17):
 
 ```math
 \cos\alpha = \frac{V^2 - v_P^2 - v_\infty^2}{2 v_P v_\infty}, \qquad V^2 = \mu \left( \frac{2}{a_P} - \frac1a \right).
-\qquad\text{(6.26)}
+\qquad\text{(6.25)}
 ```
 
-The rotation of $v_\infty$ about $V_P$, the crank angle, stays free. `mga.resonant_vinf_out(vinf_in, v_planet, mu_sun, ratio, crank)` gives the velocity after the flyby.
+The crank angle, which describes the rotation of $v_\infty$ about $V_P$, remains free. The function `mga.resonant_vinf_out(vinf_in, v_planet, mu_sun, ratio, crank)` returns the hyperbolic excess velocity after the flyby. The orbit of the planet is approximated there by a circle of radius $a_P = \mu/\lvert V_P \rvert^2$.
 
-## 6.7 The cost of a route
+## 6.7 Cost function of a flyby sequence
 
-`mga.MGAProblem(sequence, t0=…, tof=…)` computes the sum of all burns of a route from its dates.
+The class `mga.MGAProblem(sequence, t0=…, tof=…)` evaluates the total $\Delta v$ of a trajectory with a prescribed sequence of planets as a function of the epochs of the encounters. Two transcriptions are available. They differ in the location of the impulsive manoeuvres.
 
-**With burns at the planets** (`encoding="mga"`). The unknowns are the launch date and the duration of each leg. Every leg is an orbit of Lambert's problem. At a planet the incoming and the outgoing velocities $v^-$ and $v^+$, relative to it, differ in general in their size and by an angle $\alpha$ that the flyby must provide. Two estimates of the burn are available.
+**Manoeuvres at the planets** (`encoding="mga"`). The variables are the launch date and the duration of each leg, and every leg is a solution of Lambert's problem. At a planet, the incoming and outgoing velocities $v^-$ and $v^+$ relative to it differ in general in magnitude, and they enclose an angle $\alpha$ that the flyby must provide. Two models of the manoeuvre are implemented.
 
-*A burn at the closest point* (`flyby_model="periapsis"`). Two half hyperbolas with the same $r_p$ are joined there. Each turns the velocity by half of its $\delta$, so $r_p$ follows from
+*A manoeuvre at periapsis* (`flyby_model="periapsis"`). Two hyperbolic arcs with the same periapsis distance $r_p$ are joined at periapsis, and each contributes half of its own turn angle (6.16). The distance $r_p$ is therefore the solution of ([11], equation 4)
 
 ```math
 \arcsin\frac{1}{1 + r_p \lvert v^- \rvert^2/\mu} + \arcsin\frac{1}{1 + r_p \lvert v^+ \rvert^2/\mu} = \alpha ,
-\qquad\text{(6.27)}
+\qquad\text{(6.26)}
 ```
 
-which has one solution because the left side falls from $\pi$ to 0. With (6.1),
+which is unique because the left side decreases monotonically from $\pi$ to 0. The manoeuvre is the difference between the two periapsis speeds of (6.1) ([11], p. 287, unnumbered):
 
 ```math
 \Delta v = \left\lvert \sqrt{\lvert v^+ \rvert^2 + \frac{2\mu}{r_p}} - \sqrt{\lvert v^- \rvert^2 + \frac{2\mu}{r_p}} \right\rvert .
-\qquad\text{(6.28)}
+\qquad\text{(6.27)}
 ```
 
-([5], equation 4 and the equation after it.) If this $r_p$ is below the lowest one allowed, the second estimate is used.
+If this $r_p$ is smaller than the lowest admissible periapsis distance, the second model is applied.
 
-*The largest turn* (`flyby_model="max-turn"`). The planet turns $v^-$ by $\alpha$, but at most by $\delta_{\max}$, the turn at the lowest $r_p$. The rest is a burn far from the planet. By the cosine rule
+*The largest turn angle* (`flyby_model="max-turn"`). The flyby rotates $v^-$ by the angle $\alpha$, but at most by $\delta_{\max}$, the turn angle (6.16) at the lowest admissible $r_p$ and at the speed $\lvert v^- \rvert$. The remaining difference between the two velocities is provided by a manoeuvre far from the planet. By the law of cosines, its magnitude is ([12], source file `fb_vel.hpp`)
 
 ```math
 \Delta v =
@@ -300,73 +297,83 @@ which has one solution because the left side falls from $\pi$ to 0. With (6.1),
 \bigl\lvert \lvert v^+ \rvert - \lvert v^- \rvert \bigr\rvert & \alpha \le \delta_{\max}, \\
 \sqrt{\lvert v^- \rvert^2 + \lvert v^+ \rvert^2 - 2\lvert v^- \rvert\lvert v^+ \rvert\cos(\alpha - \delta_{\max})} & \alpha > \delta_{\max} .
 \end{cases}
-\qquad\text{(6.29)}
+\qquad\text{(6.28)}
 ```
 
-**With burns between the planets** (`encoding="mga-1dsm"`). The flybys are without a burn, and every leg has one burn at the fraction $\eta$ of its duration. The unknowns are
+**Manoeuvres between the planets** (`encoding="mga-1dsm"`). In this transcription the flybys are ballistic, and every leg contains one impulsive manoeuvre at the fraction $\eta$ of its duration ([13], section "The models"). The variables are
 
 | Variables | Meaning |
 | --- | --- |
-| $t_0$, $u$, $w$, $v_\infty$, $\eta_1$, $T_1$ | launch date; direction and size of the velocity at launch; burn and duration of the first leg |
-| $\beta_k$, $r_{p,k}/R_k$, $\eta_k$, $T_k$ | for every flyby: the angle of its plane, the closest distance in radii of the planet; burn and duration of the leg after it |
+| $t_0$, $u$, $w$, $v_\infty$, $\eta_1$, $T_1$ | launch date; direction and magnitude of the hyperbolic excess velocity at launch; fraction of the manoeuvre and duration of the first leg |
+| $\beta_k$, $r_{p,k}/R_k$, $\eta_k$, $T_k$ | for every flyby: angle of the plane of the hyperbola and periapsis distance in radii of the planet; fraction of the manoeuvre and duration of the following leg |
 
-The direction at launch is $(\cos\phi\cos\vartheta, \cos\phi\sin\vartheta, \sin\phi)$ with $\vartheta = 2\pi u$ and $\sin\phi = 1 - 2w$. As the area of a zone of the unit sphere is proportional to its height, equal parts of $0 \le u, w \le 1$ belong to equal parts of the sphere. A leg follows the orbit from the planet to the burn (section 2.4) and then the orbit of Lambert's problem to the next planet; the burn is the difference of the two velocities there. After a flyby
+The direction at launch is $(\cos\phi\cos\vartheta, \cos\phi\sin\vartheta, \sin\phi)$ in ecliptic axes, with $\vartheta = 2\pi u$ and $\sin\phi = 1 - 2w$ for $0 \le u, w \le 1$. The same two variables are used in [13], where the axes are aligned with the velocity of the planet. Since the area of a zone of the unit sphere is proportional to its height, uniformly distributed $u$ and $w$ correspond to directions that are uniformly distributed on the sphere.
+
+Each leg consists of the Kepler orbit from the planet to the manoeuvre (section 2.4) and of the solution of Lambert's problem from there to the next planet. The manoeuvre is the difference between the two velocities. The velocity relative to the planet after a flyby is ([12], source file `fb_prop.hpp`; [13], section "The models")
 
 ```math
 v^+ = \lvert v^- \rvert \left( \cos\delta\, i + \cos\beta\sin\delta\, j + \sin\beta\sin\delta\, k \right), \qquad
 i = \frac{v^-}{\lvert v^- \rvert}, \quad j = \frac{i \times V_P}{\lvert i \times V_P \rvert}, \quad k = i \times j .
-\qquad\text{(6.30)}
+\qquad\text{(6.29)}
 ```
 
-The cost is the sum of the burns and of the arrival, which is (6.3) for `arrival="orbit"` and $v_\infty$ for `arrival="rendezvous"`; `add_vinf_arr=False` leaves it out. The launch velocity is added with `add_vinf_dep=True`. In the encoding `"mga"` the launch velocity above `vinf_free` and the arrival are always part of the cost.
+In [13] the second axis is perpendicular to the position vector of the planet in place of its velocity, and the angle is measured from the third axis.
 
-## 6.8 The search for the best dates
+The cost function is the sum of the manoeuvres and of an arrival term, which is (6.3) for `arrival="orbit"` and $v_\infty$ for `arrival="rendezvous"`. For `arrival="flyby"` it is zero in the transcription `"mga"` and $v_\infty$ in the transcription `"mga-1dsm"`. In the latter, the arrival term is omitted with `add_vinf_arr=False`, and the hyperbolic excess speed at launch is added with `add_vinf_dep=True`. In the former, the excess speed at launch above `vinf_free` and the arrival term are always included.
 
-The cost has many local minima. `optimise.search(fun, lb, ub)` uses the following three steps, all of which evaluate many points in one call. `optimise.optimise(problem)` is simpler: one evolutionary method, by default the differential evolution `jde`, followed by one local search with SciPy.
+## 6.8 Optimisation of the epochs
 
-**Differential evolution** [6]. From a population $x_1, \dots, x_n$ each member gets a rival. With three others $a$, $b$, $c$, chosen at random,
+The cost function of section 6.7 has in general many local minima, and a global search precedes the local minimisation. The function `optimise.search(fun, lb, ub)` consists of the three steps described below, in each of which many points are evaluated in one call. The function `optimise.optimise(problem)` applies one evolutionary algorithm, by default the differential evolution `jde`, followed by one local minimisation with SciPy.
+
+**Differential evolution** [14]. Let $x_1, \dots, x_n$ be the members of a population. For each member $x$, a trial vector $u$ is formed from three other members $a$, $b$ and $c$, which are selected at random ([14], equations 2 and 4):
 
 ```math
 u_i = \begin{cases} x_{a,i} + F (x_{b,i} - x_{c,i}) & \text{with the probability } C_R, \\ x_i & \text{otherwise,} \end{cases}
-\qquad\text{(6.31)}
+\qquad\text{(6.30)}
 ```
 
-for each variable $i$, where at least one variable is changed. The rival replaces the member if its cost is not higher. In `optimise.jde`, after Brest et al. [7], every member has its own $F$ and $C_R$. Before each trial each of them is drawn again with the probability 0.1, $F$ from $(0.1, 1)$ and $C_R$ from $(0, 1)$, and the new values stay if the trial succeeds.
+for each variable $i$, where at least one variable is taken from the first line. The factor $F$ scales the difference, and $C_R$ is the crossover probability. The trial vector replaces the member if its cost is not higher; in [14] and [15] the cost has to be lower.
 
-**Local minimum.** `optimise.descend` is the quasi-Newton method of Broyden, Fletcher, Goldfarb and Shanno with derivatives from finite differences.
+In `optimise.jde`, every member has its own values of $F$ and $C_R$, as proposed by Brest et al. ([15], section V). Before each trial, each of the two is replaced with the probability 0.1 by a random number that is uniformly distributed in $(0.1, 1)$ for $F$ and in $(0, 1)$ for $C_R$. The new values are retained if the trial vector is accepted.
 
-**Basin hopping** [8]. `optimise.basin_hopping` jumps from the best point known by a random amount, goes to the next local minimum and keeps it if it is lower. The sizes of the jumps have a Cauchy distribution, so most are small and a few are large.
+**Local minimum.** The function `optimise.descend` is a quasi-Newton method with the BFGS update of the inverse Hessian. The gradients are approximated by finite differences.
 
-`search` repeats the whole search independently. If the results agree, this is a good sign but no proof that the lowest minimum was found.
+**Basin hopping** [16]. In `optimise.basin_hopping`, a random displacement is applied to the best known point, a local minimisation follows, and the new minimum is retained if its cost is lower. Wales and Doye instead explore the minima by a canonical Monte Carlo simulation at a constant temperature, with random displacements that are bounded by a step size ([16], section II). The displacements in `optimise.basin_hopping` have a Cauchy distribution, so that most of them are small and a few are large.
 
-## 6.9 The search for the sequence
+The complete search is repeated independently by `optimise.search`. Agreement between the results supports the solution but does not prove that it is the global minimum.
 
-`star.star_search(spec)` looks for the flybys themselves, after Landau, Campagnola and Pellegrini [9]. Each encounter is a point of a grid: a planet on a date. All orbits between two points are computed once with Lambert's problem. For two encounters with the same planet the resonant returns of (6.26) and returns with one burn near the farthest point from the Sun are added.
+## 6.9 Search for the flyby sequence
 
-Let $c_n(p, k)$ be the lowest cost of reaching the point $p$ by the orbit $k$ with $n$ flybys. An orbit $l$ that leaves $p$ costs
+The function `star.star_search(spec)` determines the sequence of flybys as part of the solution. The decomposition of a trajectory into encounters, legs and flybys is that of the Star search of Landau, Campagnola and Pellegrini [18], as described by Iijima, Oguri and Kuwahara ([17], section III.B). The implementation in Halo is separate from theirs.
+
+Each encounter is a point of a grid that consists of a planet and an epoch. All orbits between two grid points are computed once by solving Lambert's problem. For two consecutive encounters with the same planet, the resonant returns of (6.25) and returns with one manoeuvre near aphelion are added.
+
+Let $c_n(p, k)$ be the lowest cost of an arrival at the grid point $p$ on the orbit $k$ after $n$ flybys, and let $v_k^-$ and $v_l^+$ be the hyperbolic excess velocities of the arriving orbit $k$ and of a departing orbit $l$. With $\Delta v$ from (6.28), the cost of the orbit $l$ from $p$ to the grid point $q$ is computed from the recursion
 
 ```math
 c_{n+1}(q, l) = \min_k \left[ c_n(p, k) + \Delta v(v_k^-, v_l^+) \right],
-\qquad\text{(6.32)}
+\qquad\text{(6.31)}
 ```
 
-with (6.29) for $\Delta v$. The launch costs $c_0 = p\thinspace v_\infty^2$, where $p$ is the argument `c3_price`. Each step only needs the results of the one before, so the work grows with the number of flybys and not with the number of routes. This would be exact on the grid if all arrivals were kept. Halo keeps the cheapest arrival in each cell of 0.4 km/s of $v_\infty$, and of these the `keep` cheapest at each point. Returns to the same planet start from at most 60 arrivals. The grid only allows certain dates, so the best routes are used as starting points of section 6.8, for which `star.decision_vector` writes them in the variables of the table above.
+which starts from the launch cost $c_0 = w_0 v_\infty^2$, where $w_0$ is the argument `c3_price`. Each stage depends only on the results of the preceding one, so the computational effort increases with the number of flybys and not with the number of possible sequences.
+
+The recursion gives the minimum on the grid only if all arrivals are retained. In the implementation, the arrival with the lowest cost is retained in each cell of 0.4 km/s of the components of $v_\infty$, and of these at most the `keep` arrivals with the lowest cost at each grid point. Returns to the same planet are computed for at most 60 arrivals at each grid point. Because the grid restricts the epochs, the best trajectories serve as initial approximations for the search of section 6.8. The function `star.decision_vector` expresses them in the variables of the table in section 6.7.
 
 ## 6.10 Functions
 
 | Name | Meaning |
 | --- | --- |
-| `propagate.lambert(r1, r2, tof, mu, maxrev, cw)` | all solutions of section 6.2 |
-| `mga.porkchop(dep, arr, dates, tof_days, maxrev=0, w=(1, 1), r_park=None)` | section 6.3 |
-| `flyby_steps.build(planet, r, v, vinf_in, altitude, theta)` | sections 6.4 and 6.5 for one flyby |
-| `flyby_steps.flown()` | flybys that took place, with their data |
+| `propagate.lambert(r1, r2, tof, mu, maxrev, cw)` | all solutions of Lambert's problem, section 6.2 |
+| `mga.porkchop(dep, arr, dates, tof_days, maxrev=0, w=(1, 1), r_park=None)` | grid of launch dates and times of flight, section 6.3 |
+| `flyby_steps.build(planet, r, v, vinf_in, altitude, theta)` | the quantities of sections 6.4 and 6.5 for one flyby |
+| `flyby_steps.flown()` | data of flybys performed by spacecraft |
 | `mga.bplane`, `mga.tisserand_parameter`, `mga.tisserand_curves`, `mga.tisserand_intersections`, `mga.resonant_vinf_out` | sections 6.5 and 6.6 |
 | `mga.MGAProblem` | section 6.7; `fitness(X)` for many points, `decode(x)` and `to_trajectory(x)` for one |
 | `optimise.optimise`, `optimise.search`, `optimise.jde`, `optimise.descend`, `optimise.basin_hopping`, `optimise.cmaes`, `optimise.pso` | section 6.8 |
-| `mga.pareto_front(problem, tof_caps)` | the lowest cost for each limit of the flight time |
+| `mga.pareto_front(problem, tof_caps)` | the lowest cost for each upper bound of the time of flight |
 | `star.StarSpec`, `star.star_search` | section 6.9 |
 
-Lengths are in km, speeds in km/s and gravitational parameters in km³/s². Dates are days since 2000-01-01 00:00 (MJD2000), durations in days.
+Lengths are in km, speeds in km/s and gravitational parameters in km³/s². Epochs are in days since 2000-01-01 00:00 (MJD2000), and durations are in days.
 
 ```python
 import numpy as np
@@ -396,14 +403,23 @@ print("v_inf from the velocities", np.sqrt(V2 + vP**2 - 2 * vP * Vt), " and from
 
 ## Sources
 
-1. H. D. Curtis, *Orbital Mechanics for Engineering Students*, 3rd ed., Butterworth-Heinemann (2014), chapter 8.
-2. D. Izzo, *Revisiting Lambert's problem*, Celestial Mechanics and Dynamical Astronomy 121, 1–15 (2015). The equation numbers are those of this paper; the proof in section 6.2 follows its section 2.1, which refers to Lagrange and Battin.
-3. W. Kizner, *A method of describing miss distances for lunar and interplanetary trajectories*, Planetary and Space Science 7, 125–131 (1961).†
-4. N. J. Strange and J. M. Longuski, *Graphical method for gravity-assist trajectory design*, Journal of Spacecraft and Rockets 39, 9–16 (2002).
-5. D. Izzo, V. M. Becerra, D. R. Myatt, S. J. Nasuto and J. M. Bishop, *Search space pruning and global optimisation of multiple gravity assist spacecraft trajectories*, Journal of Global Optimization 38, 283–296 (2007).
-6. R. Storn and K. Price, *Differential evolution – a simple and efficient heuristic for global optimization over continuous spaces*, Journal of Global Optimization 11, 341–359 (1997).†
-7. J. Brest, S. Greiner, B. Bošković, M. Mernik and V. Žumer, *Self-adapting control parameters in differential evolution: a comparative study on numerical benchmark problems*, IEEE Transactions on Evolutionary Computation 10, 646–657 (2006).†
-8. D. J. Wales and J. P. K. Doye, *Global optimization by basin-hopping and the lowest energy structures of Lennard-Jones clusters containing up to 110 atoms*, The Journal of Physical Chemistry A 101, 5111–5116 (1997).†
-9. D. Landau, S. Campagnola and E. Pellegrini, *Star searches for patched-conic trajectories*, The Journal of the Astronautical Sciences 69, 1613–1648 (2022).†
+1. H. D. Curtis, *Orbital Mechanics for Engineering Students*, 3rd ed., Butterworth-Heinemann (2014), chapters 2 and 8.
+2. D. Izzo, *Revisiting Lambert's problem*, Celestial Mechanics and Dynamical Astronomy 121, 1–15 (2015). In the printed equation 13 the angles $\alpha$ and $\beta$ are interchanged; equation 15 of the same paper and equation 7.8 of [4] agree with (6.8).
+3. R. H. Gooding, *A procedure for the solution of Lambert's orbital boundary-value problem*, Celestial Mechanics and Dynamical Astronomy 48, 145–165 (1990).
+4. R. H. Battin, *An Introduction to the Mathematics and Methods of Astrodynamics*, revised ed., AIAA Education Series (1999), chapters 6, 7 and 9.
+5. K. F. Wakker, *Fundamentals of Astrodynamics*, Delft University of Technology (2015), chapter 18.
+6. N. J. Strange and J. M. Longuski, *Graphical method for gravity-assist trajectory design*, Journal of Spacecraft and Rockets 39, 9–16 (2002).
+7. S. Campagnola and R. P. Russell, *Endgame problem part 2: multibody technique and the Tisserand–Poincaré graph*, Journal of Guidance, Control, and Dynamics 33, 476–486 (2010), appendix.
+8. S. Kemble, *Interplanetary Mission Analysis and Design*, Springer–Praxis (2006), section 4.3.
+9. J. C. García Mateas, R. Lozano Ortega and J. P. Sánchez Cuartielles, *Analysis of ballistic escape opportunities via multiple lunar swingbys for fast and flexible missions*, 73rd International Astronautical Congress, Paris, IAC-22-C1.9.8 (2022). The equation is written there for the Earth and the Moon.
+10. R. P. Russell and C. A. Ocampo, *A geometric analysis of half and full-revolution return trajectories via planetary flybys*, paper AAS 03-508, AAS/AIAA Astrodynamics Specialists Meeting, Big Sky, Montana (2003).
+11. D. Izzo, V. M. Becerra, D. R. Myatt, S. J. Nasuto and J. M. Bishop, *Search space pruning and global optimisation of multiple gravity assist spacecraft trajectories*, Journal of Global Optimization 38, 283–296 (2007).
+12. The pykep development team, *pykep*, version 2.6.4, Advanced Concepts Team, European Space Agency; source files `fb_vel.hpp` and `fb_prop.hpp` in the directory `core_functions`.
+13. T. Vinkó, D. Izzo and C. Bombardelli, *Benchmarking different global optimisation techniques for preliminary space trajectory design*, 58th International Astronautical Congress, Hyderabad, IAC-07-C1.3.01 (2007).
+14. R. Storn and K. Price, *Differential evolution – a simple and efficient heuristic for global optimization over continuous spaces*, Journal of Global Optimization 11, 341–359 (1997).
+15. J. Brest, S. Greiner, B. Bošković, M. Mernik and V. Žumer, *Self-adapting control parameters in differential evolution: a comparative study on numerical benchmark problems*, IEEE Transactions on Evolutionary Computation 10, 646–657 (2006).
+16. D. J. Wales and J. P. K. Doye, *Global optimization by basin-hopping and the lowest energy structures of Lennard-Jones clusters containing up to 110 atoms*, The Journal of Physical Chemistry A 101, 5111–5116 (1997), read in the version arXiv:cond-mat/9803344.
+17. R. Iijima, K. Oguri and T. Kuwahara, *Global optimization framework for automated low-thrust gravity-assist trajectory design*, arXiv:2609.09515 (2026).
+18. D. Landau, S. Campagnola and E. Pellegrini, *Star searches for patched-conic trajectories*, The Journal of the Astronautical Sciences 69, 1613–1648 (2022).†
 
 Works marked † were not available for the check; see the [introduction](README.md#sources).

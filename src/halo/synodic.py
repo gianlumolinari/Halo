@@ -81,7 +81,7 @@ class Axes:
         self.tu = 1.0 / self.omega[2]                                  # unit of time [s]; the unit of length is L
 
     def turn(self, r, v):
-        """Inertial position and velocity relative to the barycentre -> components along the turning axes [km, km/s]."""
+        """Inertial position and velocity relative to the barycentre -> components in the rotating frame [km, km/s]."""
         q = self.C @ np.asarray(r, float)
         return q, self.C @ np.asarray(v, float) - np.cross(self.omega, q)
 
@@ -90,7 +90,7 @@ class Axes:
         return self.C.T @ q, self.C.T @ (np.asarray(qdot, float) + np.cross(self.omega, q))
 
     def scale(self, q, qdot):
-        """km and km/s along the turning axes -> units of the frame."""
+        """km and km/s in the rotating frame -> units of the frame."""
         return q / self.L, self.tu * (qdot / self.L - self.Ldot * q / self.L**2)
 
     def scale_back(self, x, xp):
@@ -127,13 +127,13 @@ class Conversion:
     state: np.ndarray                    # what goes in
     a: Axes | None = None                # axes of the old frame, if synodic
     b: Axes | None = None                # axes of the new frame, if synodic
-    qa: tuple | None = None              # old frame: along the turning axes
+    qa: tuple | None = None              # old frame: in the rotating frame
     ra: tuple | None = None              # relative to the barycentre of the old pair, inertial axes
     first_a: np.ndarray | None = None    # state of P1 of the old pair relative to the centre
     x: np.ndarray | None = None          # inertial state relative to the centre
     first_b: np.ndarray | None = None    # state of P1 of the new pair relative to the centre
     rb: tuple | None = None              # relative to the barycentre of the new pair, inertial axes
-    qb: tuple | None = None              # new frame: along the turning axes
+    qb: tuple | None = None              # new frame: in the rotating frame
     result: np.ndarray | None = None     # what comes out
     C: np.ndarray | None = None          # direction cosine matrix from the old to the new axes
 

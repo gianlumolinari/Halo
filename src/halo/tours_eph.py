@@ -140,7 +140,7 @@ class Ephemeris:
         return sol.y[:, -1]
 
 
-# ------------------------------------------------------------- first guess
+# ------------------------------------------------------------- initial guess
 
 
 def _departure_velocity(eph: Ephemeris, moon: str, et: float, a: float, e: float, outbound: bool) -> np.ndarray:
@@ -161,7 +161,7 @@ def _departure_velocity(eph: Ephemeris, moon: str, et: float, a: float, e: float
 
 
 def guess_from_legs(eph: Ephemeris, et0: float, legs: list[dict]) -> dict:
-    """First guess from patched-conic legs. Each leg is a dict with ``moon``
+    """Initial guess from patched-conic legs. Each leg is a dict with ``moon``
     (the moon it leaves), ``moon_to`` (the moon it reaches; default the same),
     ``a``, ``e`` [km, -], ``time`` [s] and ``outbound`` (leaving the moon
     with positive radial speed; default True). Returns dict(moons, times, mid)."""
@@ -177,7 +177,7 @@ def guess_from_legs(eph: Ephemeris, et0: float, legs: list[dict]) -> dict:
 
 
 def guess_from_pump_sequence(eph: Ephemeris, moon: tours.Moon, et0: float, seq: dict, outbound: bool = True) -> dict:
-    """First guess for a single-moon resonance chain from ``tours.pump_sequence``."""
+    """Initial guess for a single-moon resonance chain from ``tours.pump_sequence``."""
     legs = [dict(moon=moon.name, a=l["a"], e=l["e"], time=l["time"], outbound=outbound) for l in seq["legs"]]
     return guess_from_legs(eph, et0, legs)
 
@@ -199,20 +199,20 @@ def _flyby_altitude(moon: tours.Moon, vin: np.ndarray, vout: np.ndarray) -> tupl
 
 def refine(eph: Ephemeris, guess: dict, *, model: str = "kepler", pull: float = 1e-3,
            tol: float = 1e-9, max_iter: int = 60, alt_min: float = 0.0) -> dict:
-    """Solve the linked-arc tour on the ephemeris from a first guess
+    """Solve the linked-arc tour in the ephemeris model from an initial guess
     (``guess_from_legs``).
 
     Unknowns: the state at the middle of each leg and every flyby time but
-    the first. Conditions: both ends of each leg at the moon's position, and
-    equal excess speed before and after each intermediate flyby. The conditions do
-    not fix the tour: a resonant return is met by a whole family of orbits
-    (any crank angle, and a trade between pump angle and excess speed), and on
-    the ephemeris that family is only slightly broken. The solver therefore
-    looks for the solution nearest the guess: each step is the smallest
-    correction that meets the linearised conditions (pseudo-inverse with
-    singular values below ``rcond`` times the largest dropped) plus a move
-    back towards the guess along the directions that leave the conditions
-    unchanged. Finite-difference Jacobian built leg by leg.
+    the first. Conditions: both ends of each leg at the position of the moon,
+    and equal excess speed before and after each intermediate flyby. The
+    conditions do not determine the tour uniquely: a resonant return belongs to
+    a family of orbits with different crank angles. The sum of the squares of
+    the scaled residuals is therefore minimised together with ``pull`` squared
+    times the squared distance from the initial guess
+    (``scipy.optimize.least_squares``, trust-region method), which selects a
+    solution near the initial guess. The conditions are satisfied up to the
+    residual returned as ``position_error`` and ``vinf_mismatch``. The Jacobian
+    matrix is formed by central differences, leg by leg.
 
     Returns dict(converged, iterations, position_error [km], vinf_mismatch
     [km/s], times, mid, flybys, legs, model). Each flyby has moon, et, utc,

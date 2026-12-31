@@ -47,14 +47,14 @@ asked for; and it counts the rotation of a turning gravity field in atomic time,
 The equations of every theory text and of the [guide to the library](api/README.md) were compared with the sources that are named next to them, or derived again where the text gives a derivation. The examples of the guide are run by `tests/test_api_guide.py`, which also checks its main equations with numbers. The programs under **Code** are run by `tests/test_code_export.py`, which compares the numbers they print with those on the page: the
 Python programs, the ones that use Halo and, where it is installed, the MATLAB ones.
 
-Compared with the source itself, at the equations, sections and figures that the texts name: Curtis (2014), Walter (2018), Battin (1999), Murray and Dermott (2000), Schaub and Junkins (2002), Izzo (2015), Izzo and others (2007), Strange and Longuski (2002), Petropoulos and Longuski (2004),
-Campagnola and Russell (2010, both parts), Campagnola and others (2019), Ross and Scheeres (2007), Broucke (1968), Szebehely (1967), Koon and others (2000, 2001, 2002, and the 2022 edition of the book), Parker and Anderson (2013), Zimovan-Spreen and others (2020), Gómez and Mondelo (2001),
-Gómez, Marcote and Mondelo (2005), Simó and others (1995), Schilder and others (2005), Baresi and others (2018), Henry and Scheeres (2024), Olikara (2016), Jorba and Nicolás (2020), Muralidharan (2021), Dei Tos and Topputo (2017), Boudad (2022), Carletta and others (2022), Hénon (1969), Wiggins (2003),
-Wisdom and Holman (1991), Biscani and Izzo (2021), Bravetti and others (2019), and Wan and van der Merwe (2000).
+Compared with the source itself, at the equations, sections, tables and figures that the texts name: every work in the lists of references at the end of the chapters of the guide, except those marked there with a dagger (†), and, for the
+application, Betts (1998), Froeschlé and others (1997), Gómez and others (2004), Grebow and others (2008), Haro and Mondelo (2021), Hénon (1969, 1970), Howell and others (1997), Jorba and Villanueva (1997), Kumar and others (2025),
+Laskar and Robutel (2001), Petropoulos and Longuski (2004), Rein and Spiegel (2015), Ross and Roberts-Tsoukkas (2026) and Ueda (2026).
 
-These are cited, but their text was not available for the comparison: Vallado; Hairer, Lubich and Wanner; Yoshida (1990); Kahan and Li (1997), except for the file with their coefficients; Fehlberg (1968); Jorba and Zou (2005); Howell (1984), beyond its first page; Keller (1977); Stoer and Bulirsch; Olikara and Scheeres (2012);
-Jorba (2001); Edelbaum (1961); Sims and Flanagan (1999); Kizner (1961); Nocedal and Wright; Storn and Price (1997); Brest and others (2006); Wales and Doye (1997); Addis and others (2011); Landau and others (2022); Walker and others (1985); Brouwer (1959); Lyddane (1963); Clohessy and Wiltshire (1960); Pines (1973);
-Montenbruck and Gill (2000); Werner and Scheeres (1997); Van Oosterom and Strackee (1983); Marsden and others (1973); Capitaine and others (2003); McCarthy and Luzum (2003); the IERS Conventions; and CCSDS 502.0-B. Their methods were checked by derivation, against another of the sources, or by the numbers they give.
+These are cited, but their text was not available for the comparison. In the guide and in the application: Montenbruck and Gill (2000); Pines (1973); Kahan and Li (1997), except for the file with their coefficients; Fehlberg (1968); Howell (1984), beyond its first page;
+Olikara and Scheeres (2012); Jorba (2001); Edelbaum (1961); Sims and Flanagan (1999); Landau and others (2022); Clohessy and Wiltshire (1960); and Van Oosterom and Strackee (1983). In the application or the program alone: Vallado; Hairer, Lubich and Wanner;
+Capitaine and others (2003); McCarthy and Luzum (2003); the IERS Conventions; and CCSDS 502.0-B. They are named for credit. The equations were checked against another source, by derivation, or
+with the numbers of an independent program, such as ERFA for the orientation of the Earth.
 
 ## Limits
 

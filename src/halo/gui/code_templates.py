@@ -21,7 +21,7 @@ e = <<e>>                      # eccentricity
 i = np.radians(<<i>>)          # inclination
 Omega = np.radians(<<raan>>)   # right ascension of the ascending node
 omega = np.radians(<<argp>>)   # argument of periapsis
-nu = np.radians(<<nu>>)        # true anomaly: where the spacecraft is
+nu = np.radians(<<nu>>)        # true anomaly
 
 # 3. Size, period and speeds
 T = 2 * np.pi * np.sqrt(a**3 / mu)                 # Kepler's third law
@@ -78,9 +78,9 @@ ORBIT_PY_AXES = '''# the equator of <<body>> is not the Earth's: its axes in the
 Q = np.array(<<R_eq>>) @ Q
 '''
 ORBIT_PY_J2 = '''
-# 6. The flattening of the body (J2) turns the plane and the periapsis slowly
+# 6. The oblateness of the body (J2) causes a secular motion of the node and of the periapsis
 J2 = <<J2>>        # oblateness coefficient
-R_ref = <<R_ref>>  # radius that goes with it [km]
+R_ref = <<R_ref>>  # reference radius of J2 [km]
 n = 2 * np.pi / T
 k = n * J2 * (R_ref / (a * (1 - e**2)))**2
 raan_rate = -1.5 * k * np.cos(i)                       # [rad/s]
@@ -102,7 +102,7 @@ e = <<e>>;                  % eccentricity
 i = deg2rad(<<i>>);         % inclination
 Omega = deg2rad(<<raan>>);  % right ascension of the ascending node
 omega = deg2rad(<<argp>>);  % argument of periapsis
-nu = deg2rad(<<nu>>);       % true anomaly: where the spacecraft is
+nu = deg2rad(<<nu>>);       % true anomaly
 
 %% 3. Size, period and speeds
 T = 2*pi*sqrt(a^3/mu);              % Kepler's third law
@@ -143,9 +143,9 @@ ORBIT_M_AXES = '''% the equator of <<body>> is not the Earth's: its axes in the 
 Q = <<R_eq>>*Q;
 '''
 ORBIT_M_J2 = '''
-%% 6. The flattening of the body (J2) turns the plane and the periapsis slowly
+%% 6. The oblateness of the body (J2) causes a secular motion of the node and of the periapsis
 J2 = <<J2>>;        % oblateness coefficient
-R_ref = <<R_ref>>;  % radius that goes with it [km]
+R_ref = <<R_ref>>;  % reference radius of J2 [km]
 n = 2*pi/T;
 k = n*J2*(R_ref/(a*(1 - e^2)))^2;
 raan_rate = -1.5*k*cos(i);              % [rad/s]
@@ -156,7 +156,7 @@ fprintf('argp_rate_deg_day = %.8f\\n', rad2deg(argp_rate)*86400);
 
 # ============================================================================ three-body: shared parts
 CR3BP_PY = '''def cr3bp(t, y):
-    """Motion in the rotating frame, with the state transition matrix Phi (how the end depends on the start)."""
+    """Motion in the rotating frame, with the state transition matrix Phi (derivative of the final state with respect to the initial state)."""
     r, v, Phi = y[:3], y[3:6], y[6:].reshape(6, 6)
     d1, d2 = r + [mu, 0, 0], r - [1 - mu, 0, 0]               # from <<p1>> and from <<p2>>
     r1, r2 = np.linalg.norm(d1), np.linalg.norm(d2)
@@ -169,7 +169,7 @@ CR3BP_PY = '''def cr3bp(t, y):
 
 
 def flow(state, time, n=None):
-    """State and Phi after `time`; with n, the path at n points."""
+    """State and Phi after `time`; with n, the trajectory at n points."""
     y0 = np.concatenate([state, np.eye(6).ravel()])
     grid = None if n is None else np.linspace(0, time, n)
     s = solve_ivp(cr3bp, (0, time), y0, method="DOP853", rtol=1e-12, atol=1e-12, t_eval=grid)
@@ -181,7 +181,7 @@ def jacobi(s):
     return s[0]**2 + s[1]**2 + 2 * (1 - mu) / r1 + 2 * mu / r2 - s[3:6] @ s[3:6]
 '''
 CR3BP_M = '''function dy = cr3bp(~, y, mu)
-% Motion in the rotating frame, with the state transition matrix Phi (how the end depends on the start)
+% Motion in the rotating frame, with the state transition matrix Phi (derivative of the final state with respect to the initial state)
 r = y(1:3);  v = y(4:6);  Phi = reshape(y(7:42), 6, 6);
 d1 = r + [mu; 0; 0];  d2 = r - [1 - mu; 0; 0];            % from <<p1>> and from <<p2>>
 r1 = norm(d1);  r2 = norm(d2);
@@ -192,7 +192,7 @@ dy = [v; a; reshape(A*Phi, 36, 1)];
 end
 
 function [s, Phi, path] = flow(state, time, mu)
-% State and Phi after `time`, and the path
+% State and Phi after `time`, and the trajectory
 opt = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
 [~, Y] = ode89(@(t, y) cr3bp(t, y, mu), [0 time], [state; reshape(eye(6), 36, 1)], opt);
 s = Y(end, 1:6)';  Phi = reshape(Y(end, 7:42), 6, 6);  path = Y(:, 1:6)';
@@ -213,21 +213,21 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
+T_s = <<tstar>>      # unit of time [s]: the period of the primaries is 2 pi
 
 
 # 2. Equations of motion
 <<model>>
 
-# 3. A rounded guess of the start and of the time to correct
+# 3. Rounded initial guess of the state and of the time
 state = np.array(<<guess>>)
 time = <<time>>
 <<why>>
-free = <<free>>       # numbers of the start that may change
-zero = <<zero>>       # numbers that must be zero after `time`<<zero_note>>
+free = <<free>>       # components of the initial state that are varied
+zero = <<zero>>       # components that must vanish after `time`<<zero_note>>
 
-# 4. Newton iteration: Phi tells how a change of the start moves the end
+# 4. Newton's method: Phi maps a variation of the initial state to that of the final state
 arcs = []
 for k in range(25):
     end, Phi = flow(state, time)
@@ -238,7 +238,7 @@ for k in range(25):
         break
     speed = cr3bp(0, np.concatenate([end, np.eye(6).ravel()]))[:6]
     J = np.column_stack([<<jac>>, speed[zero]])
-    # more unknowns than conditions, because the orbits form a family: take the smallest change
+    # more unknowns than conditions, because the orbits form a family: the correction of minimum norm
     change = np.linalg.lstsq(J, -error, rcond=1e-9)[0]
     state[free] += change[:-1]
     time += change[-1]
@@ -271,19 +271,19 @@ clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
+T_s = <<tstar>>;     % unit of time [s]: the period of the primaries is 2 pi
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. A rounded guess of the start and of the time to correct
+%% 3. Rounded initial guess of the state and of the time
 state = <<guess>>';
 time = <<time>>;
 <<why>>
-free = <<free>>;     % numbers of the start that may change
-zero = <<zero>>;     % numbers that must be zero after `time`<<zero_note>>
+free = <<free>>;     % components of the initial state that are varied
+zero = <<zero>>;     % components that must vanish after `time`<<zero_note>>
 
-%% 4. Newton iteration: Phi tells how a change of the start moves the end
+%% 4. Newton's method: Phi maps a variation of the initial state to that of the final state
 arcs = {};
 for k = 0:24
     [stop, Phi, arcs{end+1}] = flow(state, time, mu); %#ok<SAGROW>
@@ -292,7 +292,7 @@ for k = 0:24
     if max(abs(err)) < <<tol>>, break, end
     speed = cr3bp(0, [stop; reshape(eye(6), 36, 1)], mu);
     J = [<<jac>>, speed(zero)];
-    % more unknowns than conditions, because the orbits form a family: take the smallest change
+    % more unknowns than conditions, because the orbits form a family: the correction of minimum norm
     change = -pinv(J, 1e-9*norm(J))*err;
     state(free) = state(free) + change(1:end-1);
     time = time + change(end);
@@ -329,39 +329,39 @@ import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
 T_s = <<tstar>>      # unit of time [s]
 
 
 # 2. Equations of motion
 <<model>>
 
-# 3. The periodic orbits: start on the orbit and period (the Code of "Periodic orbits" computes them)
+# 3. The periodic orbits: initial state and period (the Code of "Periodic orbits" computes them)
 orbit_A = np.array(<<xa>>)
 period_A = <<ta>>
 orbit_B = np.array(<<xb>>)
 period_B = <<tb>>
-eps = <<eps_km>> / L_km        # how far from the orbit the manifold starts
+eps = <<eps_km>> / L_km        # displacement of the initial states of the manifold from the orbit
 
 
-# 4. Manifolds: step off the orbit along an eigenvector of its monodromy matrix
+# 4. Manifolds: displacement from the orbit along an eigenvector of its monodromy matrix
 def direction(orbit, period, stable, tau, towards):
-    """Eigenvector of the largest eigenvalue (unstable) or the smallest (stable) at the start of the orbit."""
+    """Eigenvector of the largest eigenvalue (unstable) or the smallest (stable) at the initial state of the orbit."""
     values, vectors = np.linalg.eig(flow(orbit, period)[1])
     k = np.argmin(np.abs(values)) if stable else np.argmax(np.abs(values))
     v = np.real(vectors[:, k])
-    at_tau = flow(orbit, tau)[1] @ v                      # Phi carries it along the orbit
-    return v if at_tau[:3] @ towards > 0 else -v          # one of the two sides
+    at_tau = flow(orbit, tau)[1] @ v                      # transport along the orbit by Phi
+    return v if at_tau[:3] @ towards > 0 else -v          # one of the two branches
 
 
 def seed(orbit, v, tau):
-    """Point of the manifold next to the orbit, at the time tau along it."""
+    """Initial state on the manifold, displaced from the orbit at the time tau."""
     s, Phi = flow(orbit, tau) if tau > 0 else (orbit, np.eye(6))
     d = Phi @ v
     return s + eps * d / np.linalg.norm(d[:3])
 
 
-# rounded values from the page: time along A, flight time to the section, time along B, flight time (backwards)
+# rounded values from the page: time along A, time of flight to the section, time along B, time of flight (backwards)
 tau_A, t_A, tau_B, t_B = <<x0>>
 v_A = direction(orbit_A, period_A, False, tau_A, <<side_a>>)
 v_B = direction(orbit_B, period_B, True, tau_B, <<side_b>>)
@@ -391,7 +391,7 @@ for k in range(20):
         J[:, c] = (mismatch(q + h) - mismatch(q - h)) / 2e-7
     q[free] -= np.linalg.solve(J, F)
 A, B = ends(q)
-V_ms = L_km / T_s * 1000                                  # unit of speed [m/s]
+V_ms = L_km / T_s * 1000                                  # unit of velocity [m/s]
 print(f"jacobi_constant_A = {jacobi(orbit_A):.8f}")
 print(f"jacobi_constant_B = {jacobi(orbit_B):.8f}")
 print(f"time_of_flight_days = {(abs(q[1]) + abs(q[3])) * T_s / 86400:.6f}")
@@ -416,20 +416,20 @@ clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
 T_s = <<tstar>>;     % unit of time [s]
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. The periodic orbits: start on the orbit and period (the Code of "Periodic orbits" computes them)
+%% 3. The periodic orbits: initial state and period (the Code of "Periodic orbits" computes them)
 orbit_A = <<xa>>';
 period_A = <<ta>>;
 orbit_B = <<xb>>';
 period_B = <<tb>>;
-epsilon = <<eps_km>>/L_km;     % how far from the orbit the manifold starts
+epsilon = <<eps_km>>/L_km;     % displacement of the initial states of the manifold from the orbit
 
-%% 4. Manifolds: step off the orbit along an eigenvector of its monodromy matrix (functions direction and seed)
-% rounded values from the page: time along A, flight time to the section, time along B, flight time (backwards)
+%% 4. Manifolds: displacement from the orbit along an eigenvector of its monodromy matrix (functions direction and seed)
+% rounded values from the page: time along A, time of flight to the section, time along B, time of flight (backwards)
 q = <<x0>>';
 v_A = direction(orbit_A, period_A, false, q(1), <<side_a>>', mu);
 v_B = direction(orbit_B, period_B, true, q(3), <<side_b>>', mu);
@@ -450,7 +450,7 @@ for k = 0:19
     q(free) = q(free) - J\\F;
 end
 E = ends(q);
-V_ms = L_km/T_s*1000;                                     % unit of speed [m/s]
+V_ms = L_km/T_s*1000;                                     % unit of velocity [m/s]
 fprintf('jacobi_constant_A = %.8f\\n', jacobi(orbit_A, mu));
 fprintf('jacobi_constant_B = %.8f\\n', jacobi(orbit_B, mu));
 fprintf('time_of_flight_days = %.6f\\n', (abs(q(2)) + abs(q(4)))*T_s/86400);
@@ -473,19 +473,19 @@ plot(1 - mu, 0, 'k.', 'MarkerSize', 18); xlabel('x'); ylabel('y')
 
 %% Functions
 function v = direction(orbit, period, stable, tau, towards, mu)
-% Eigenvector of the largest eigenvalue (unstable) or the smallest (stable) at the start of the orbit
+% Eigenvector of the largest eigenvalue (unstable) or the smallest (stable) at the initial state of the orbit
 [~, M] = flow(orbit, period, mu);
 [V, D] = eig(M);
 if stable, [~, k] = min(abs(diag(D))); else, [~, k] = max(abs(diag(D))); end
 v = real(V(:, k));
 Phi = eye(6);
-if tau > 0, [~, Phi] = flow(orbit, tau, mu); end          % Phi carries it along the orbit
+if tau > 0, [~, Phi] = flow(orbit, tau, mu); end          % transport along the orbit by Phi
 d = Phi*v;
-if d(1:3)'*towards < 0, v = -v; end                       % one of the two sides
+if d(1:3)'*towards < 0, v = -v; end                       % one of the two branches
 end
 
 function s = seed(orbit, v, tau, epsilon, mu)
-% Point of the manifold next to the orbit, at the time tau along it
+% Initial state on the manifold, displaced from the orbit at the time tau
 s = orbit;  Phi = eye(6);
 if tau > 0, [s, Phi] = flow(orbit, tau, mu); end
 d = Phi*v;
@@ -501,7 +501,7 @@ end
 
 # ============================================================================ model fidelity
 FIDELITY_PY = '''# <<title>>
-# The same start flown in three models of the motion near <<p1>> and <<p2>>.
+# The same initial state propagated in three models of the motion near <<p1>> and <<p2>>.
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
@@ -516,21 +516,21 @@ tau = np.linspace(0, days * 86400 / T_s, <<n>>)
 
 
 def attraction(r):
-    """Pull of the two bodies plus the centrifugal term."""
+    """Gravitational attraction of the primaries plus the centrifugal term."""
     d1, d2 = r + [mu, 0, 0], r - [1 - mu, 0, 0]
     return (np.array([r[0], r[1], 0]) - (1 - mu) * d1 / np.linalg.norm(d1)**3 - mu * d2 / np.linalg.norm(d2)**3)
 
 
-# 2. CR3BP: the two bodies move on circles
+# 2. CR3BP: circular orbits of the primaries
 def cr3bp(t, y):
     r, v = y[:3], y[3:]
     return np.concatenate([v, attraction(r) + [2 * v[1], -2 * v[0], 0]])
 
 
-# 3. ER3BP: they move on ellipses. Lengths are divided by the changing distance of the bodies
-#    and the true anomaly nu takes the place of time.
+# 3. ER3BP: elliptic orbits of the primaries. Lengths are divided by their instantaneous distance
+#    and the true anomaly nu is the independent variable.
 e = <<e>>                         # eccentricity
-nu0 = np.radians(<<nu0>>)         # true anomaly at the start
+nu0 = np.radians(<<nu0>>)         # initial true anomaly
 
 
 def er3bp(nu, y):
@@ -551,22 +551,22 @@ def true_anomaly(t):
     return E + 2 * np.arctan2(beta * np.sin(E), 1 - beta * np.cos(E))
 
 
-# 4. BCR4BP: circles again, and the pull of <<fourth>> on a third circle
-m4 = <<ms>>                       # mass of <<fourth>> over the mass of the pair
-a4 = <<as_>>                      # its distance over the distance of the pair
+# 4. BCR4BP: circular orbits, and the attraction of <<fourth>> on a third circle
+m4 = <<ms>>                       # mass of <<fourth>> divided by the mass of the primaries
+a4 = <<as_>>                      # its distance divided by the distance between the primaries
 w4 = <<ws>>                       # its angular rate in the rotating frame
-theta0 = np.radians(<<th0>>)      # its angle at the start
+theta0 = np.radians(<<th0>>)      # its initial angle
 
 
 def bcr4bp(t, y):
     r, v = y[:3], y[3:]
     u = np.array([np.cos(theta0 + w4 * t), np.sin(theta0 + w4 * t), 0])
     d = r - a4 * u
-    tide = -m4 * (d / np.linalg.norm(d)**3 + u / a4**2)        # pull on the spacecraft minus pull on the pair
+    tide = -m4 * (d / np.linalg.norm(d)**3 + u / a4**2)        # acceleration of the spacecraft minus that of the barycentre
     return np.concatenate([v, attraction(r) + [2 * v[1], -2 * v[0], 0] + tide])
 
 
-# 5. Fly the three and compare with <<ref_name>>
+# 5. Propagation in the three models and comparison with <<ref_name>>
 def fly(f, grid):
     return solve_ivp(f, (grid[0], grid[-1]), start, method="DOP853", rtol=1e-12, atol=1e-12, t_eval=grid).y
 
@@ -585,7 +585,7 @@ right.set_xlabel("time [days]"), right.set_ylabel("distance from the <<ref_up>> 
 plt.show()
 '''
 FIDELITY_M = '''%% <<title>>
-% The same start flown in three models of the motion near <<p1>> and <<p2>>.
+% The same initial state propagated in three models of the motion near <<p1>> and <<p2>>.
 clear; close all
 
 %% 1. The system
@@ -598,13 +598,13 @@ tau = linspace(0, days*86400/T_s, <<n>>);
 
 %% 2. ER3BP: the bodies move on ellipses, and the true anomaly nu takes the place of time
 e = <<e>>;                    % eccentricity
-nu0 = deg2rad(<<nu0>>);       % true anomaly at the start
+nu0 = deg2rad(<<nu0>>);       % initial true anomaly
 
 %% 3. BCR4BP: circles, and the pull of <<fourth>> on a third circle
-m4 = <<ms>>;                  % mass of <<fourth>> over the mass of the pair
-a4 = <<as_>>;                 % its distance over the distance of the pair
+m4 = <<ms>>;                  % mass of <<fourth>> divided by the mass of the primaries
+a4 = <<as_>>;                 % its distance divided by the distance between the primaries
 w4 = <<ws>>;                  % its angular rate in the rotating frame
-theta0 = deg2rad(<<th0>>);    % its angle at the start
+theta0 = deg2rad(<<th0>>);    % its initial angle
 
 %% 4. Fly the three (the equations are in the functions at the end)
 path.cr3bp = fly(@(t, y) cr3bp(t, y, mu), tau, start);
@@ -629,7 +629,7 @@ subplot(1, 2, 2); grid on; legend; xlabel('time [days]'); ylabel('distance from 
 
 %% Functions
 function g = attraction(r, mu)
-% Pull of the two bodies plus the centrifugal term
+% Gravitational attraction of the primaries plus the centrifugal term
 d1 = r + [mu; 0; 0];  d2 = r - [1 - mu; 0; 0];
 g = [r(1); r(2); 0] - (1 - mu)*d1/norm(d1)^3 - mu*d2/norm(d2)^3;
 end
@@ -650,7 +650,7 @@ function dy = bcr4bp(t, y, mu, m4, a4, w4, theta0)
 v = y(4:6);
 u = [cos(theta0 + w4*t); sin(theta0 + w4*t); 0];
 d = y(1:3) - a4*u;
-tide = -m4*(d/norm(d)^3 + u/a4^2);          % pull on the spacecraft minus pull on the pair
+tide = -m4*(d/norm(d)^3 + u/a4^2);          % acceleration of the spacecraft minus that of the barycentre
 dy = [v; attraction(y(1:3), mu) + [2*v(2); -2*v(1); 0] + tide];
 end
 
@@ -674,14 +674,14 @@ end
 
 # ============================================================================ interplanetary
 LAMBERT_PY = '''def lambert(r1, r2, tof, mu, turns=0, branch=1, prograde=True):
-    """Velocities at both ends of the conic from r1 to r2 in the time tof (Lancaster and Blanchard, Izzo)."""
+    """Initial and final velocity on the conic from r1 to r2 in the time tof (Lancaster and Blanchard, Izzo)."""
     c, n1, n2 = np.linalg.norm(r2 - r1), np.linalg.norm(r1), np.linalg.norm(r2)
     s = (n1 + n2 + c) / 2
     h = np.cross(r1, r2) / np.linalg.norm(np.cross(r1, r2))
     lam = np.sqrt(1 - c / s)
-    if (h[2] < 0) == prograde:                      # the long way round
+    if (h[2] < 0) == prograde:                      # transfer angle larger than 180 degrees
         lam, h = -lam, -h
-    T = np.sqrt(2 * mu / s**3) * tof                # flight time without units
+    T = np.sqrt(2 * mu / s**3) * tof                # nondimensional time of flight
 
     def time(x):
         y, w = np.sqrt(1 - lam**2 * (1 - x**2)), 1 - x**2
@@ -693,7 +693,7 @@ LAMBERT_PY = '''def lambert(r1, r2, tof, mu, turns=0, branch=1, prograde=True):
 
     if turns == 0:
         x = brentq(lambda x: time(x) - T, -0.9999, 50, xtol=1e-14)
-    else:                                           # two solutions, either side of the shortest flight time
+    else:                                           # two solutions, on both sides of the minimum time of flight
         x_min = minimize_scalar(time, bounds=(-0.99, 0.99), method="bounded", options=dict(xatol=1e-10)).x
         x = brentq(lambda x: time(x) - T, *((-0.99999, x_min) if branch == 1 else (x_min, 0.99999)), xtol=1e-14)
     y = np.sqrt(1 - lam**2 * (1 - x**2))
@@ -705,17 +705,17 @@ LAMBERT_PY = '''def lambert(r1, r2, tof, mu, turns=0, branch=1, prograde=True):
     return v1, v2
 '''
 LAMBERT_M = '''function [v1, v2] = lambert(r1, r2, tof, mu, turns, branch, prograde)
-% Velocities at both ends of the conic from r1 to r2 in the time tof (Lancaster and Blanchard, Izzo)
+% Initial and final velocity on the conic from r1 to r2 in the time tof (Lancaster and Blanchard, Izzo)
 c = norm(r2 - r1);  n1 = norm(r1);  n2 = norm(r2);  s = (n1 + n2 + c)/2;
 h = cross(r1, r2)/norm(cross(r1, r2));
 lam = sqrt(1 - c/s);
-if (h(3) < 0) == prograde, lam = -lam;  h = -h; end      % the long way round
-T = sqrt(2*mu/s^3)*tof;                                  % flight time without units
+if (h(3) < 0) == prograde, lam = -lam;  h = -h; end      % transfer angle larger than 180 degrees
+T = sqrt(2*mu/s^3)*tof;                                  % nondimensional time of flight
 f = @(x) flightTime(x, lam, turns) - T;
 opt = optimset('TolX', 1e-14);
 if turns == 0
     x = fzero(f, [-0.9999, 50], opt);
-else                                                     % two solutions, either side of the shortest flight time
+else                                                     % two solutions, on both sides of the minimum time of flight
     x_min = fminbnd(@(x) flightTime(x, lam, turns), -0.99, 0.99, optimset('TolX', 1e-10));
     if branch == 1, x = fzero(f, [-0.99999, x_min], opt); else, x = fzero(f, [x_min, 0.99999], opt); end
 end
@@ -752,32 +752,32 @@ AU = 149597870.7           # [km]
 bodies = [
 <<bodies>>
 ]
-# 3. The arcs: from, to, days, full turns, branch. The points are the bodies above<<or_dsm>>
+# 3. The arcs: from, to, days, complete revolutions, branch. The points are the bodies above<<or_dsm>>
 arcs = [
 <<arcs>>
 ]
 
-# 4. Solve each arc
+# 4. Solution of Lambert's problem for each arc
 velocities = [lambert(np.array(r1), np.array(r2), days * 86400, mu_sun, turns, branch)
               for r1, r2, days, turns, branch in arcs]
 onboard = 0.0
-first, last = <<first>>, <<last>>      # arcs that leave and reach each body
+first, last = <<first>>, <<last>>      # arcs that depart from and arrive at each body
 v_inf = velocities[0][0] - bodies[0][2]
 print(f"C3_km2_s2 = {v_inf @ v_inf:.5f}")<<launch>>
 
 # 5. Manoeuvres between two arcs away from the bodies
 <<dsm>>
-# 6. Flybys: the planet turns the relative velocity; the turn gives the closest approach
-for k, (name, mu_body, radius, lowest) in enumerate(<<flybys>>, start=1):      # GM, radius and lowest radius of a flyby [km]
+# 6. Flybys: the turn angle of the relative velocity determines the periapsis
+for k, (name, mu_body, radius, lowest) in enumerate(<<flybys>>, start=1):      # GM, radius and minimum periapsis radius of a flyby [km]
     v_in = velocities[last[k]][1] - bodies[k][2]
     v_out = velocities[first[k]][0] - bodies[k][2]
     a, b = np.linalg.norm(v_in), np.linalg.norm(v_out)
     turn = np.arccos(v_in @ v_out / (a * b))
     half = lambda rp, v: np.arcsin(1 / (1 + rp * v**2 / mu_body))
     rp = brentq(lambda rp: half(rp, a) + half(rp, b) - turn, 1.0, 1e12)
-    dv = abs(np.sqrt(a**2 + 2 * mu_body / rp) - np.sqrt(b**2 + 2 * mu_body / rp))      # a burn at the closest approach
-    if rp < lowest:                                         # too low: the planet turns as much as it can from the lowest radius,
-        rp = lowest                                         # and a burn far from it gives the rest of the turn and the change of speed
+    dv = abs(np.sqrt(a**2 + 2 * mu_body / rp) - np.sqrt(b**2 + 2 * mu_body / rp))      # impulsive manoeuvre at the periapsis
+    if rp < lowest:                                         # below the minimum radius: maximum turn angle at the minimum radius,
+        rp = lowest                                         # and a manoeuvre at a large distance for the remaining turn and the change of speed
         rest = max(turn - 2 * half(rp, a), 0.0)
         dv = np.sqrt(a**2 + b**2 - 2 * a * b * np.cos(rest))
     onboard += dv
@@ -830,21 +830,21 @@ v_body = <<v_body>>';
 %% 3. The arcs: from (3), to (3), days, full turns, branch. The points are the bodies above<<or_dsm>>
 arcs = <<arcs>>;
 
-%% 4. Solve each arc
+%% 4. Solution of Lambert's problem for each arc
 n = size(arcs, 1);
 v1 = zeros(3, n);  v2 = zeros(3, n);
 for k = 1:n
     [v1(:, k), v2(:, k)] = lambert(arcs(k, 1:3)', arcs(k, 4:6)', arcs(k, 7)*86400, mu_sun, arcs(k, 8), arcs(k, 9), true);
 end
 onboard = 0;
-first = <<first>>;  last = <<last>>;      % arcs that leave and reach each body
+first = <<first>>;  last = <<last>>;      % arcs that depart from and arrive at each body
 v_inf = v1(:, 1) - v_body(:, 1);
 fprintf('C3_km2_s2 = %.5f\\n', v_inf'*v_inf);<<launch>>
 
 %% 5. Manoeuvres between two arcs away from the bodies
 <<dsm>>
-%% 6. Flybys: the planet turns the relative velocity; the turn gives the closest approach
-mu_flyby = <<mu_flyby>>;  radius = <<rad_flyby>>;  lowest = <<low_flyby>>;      % GM, radius and lowest radius of a flyby [km]
+%% 6. Flybys: the turn angle of the relative velocity determines the periapsis
+mu_flyby = <<mu_flyby>>;  radius = <<rad_flyby>>;  lowest = <<low_flyby>>;      % GM, radius and minimum periapsis radius of a flyby [km]
 for k = 1:numel(mu_flyby)
     v_in = v2(:, last(k+1)) - v_body(:, k+1);
     v_out = v1(:, first(k+1)) - v_body(:, k+1);
@@ -852,9 +852,9 @@ for k = 1:numel(mu_flyby)
     turn = acos(v_in'*v_out/(a*b));
     half = @(rp, v) asin(1/(1 + rp*v^2/mu_flyby(k)));
     rp = fzero(@(rp) half(rp, a) + half(rp, b) - turn, [1, 1e12]);
-    dv = abs(sqrt(a^2 + 2*mu_flyby(k)/rp) - sqrt(b^2 + 2*mu_flyby(k)/rp));   % a burn at the closest approach
-    if rp < lowest(k)                                        % too low: the planet turns as much as it can from the lowest radius,
-        rp = lowest(k);                                      % and a burn far from it gives the rest of the turn and the change of speed
+    dv = abs(sqrt(a^2 + 2*mu_flyby(k)/rp) - sqrt(b^2 + 2*mu_flyby(k)/rp));   % impulsive manoeuvre at the periapsis
+    if rp < lowest(k)                                        % below the minimum radius: maximum turn angle at the minimum radius,
+        rp = lowest(k);                                      % and a manoeuvre at a large distance for the remaining turn and the change of speed
         rest = max(turn - 2*half(rp, a), 0);
         dv = sqrt(a^2 + b^2 - 2*a*b*cos(rest));
     end
@@ -896,7 +896,7 @@ end
 
 # ============================================================================ to the Moon
 MOON_PY = '''# <<title>>
-# From low Earth orbit to the Moon, with the gravity of the Earth, the Moon and the Sun.
+# From low Earth orbit to the Moon, with the gravitational attraction of the Earth, the Moon and the Sun.
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
@@ -904,13 +904,13 @@ import matplotlib.pyplot as plt
 mu_earth, mu_moon, mu_sun = <<mu_e>>, <<mu_m>>, <<mu_s>>      # GM [km^3/s^2]
 R_earth, R_moon = <<R_e>>, <<R_m>>                            # radii [km]
 
-# 1. The start, on <<launch>>: positions [km] and velocities [km/s] from the centre of the Earth (J2000)
+# 1. Initial state, on <<launch>>: positions [km] and velocities [km/s] from the centre of the Earth (J2000)
 spacecraft = <<sc>>
 moon = <<moon>>
 sun = <<sun>>
 
 
-# 2. Every body pulls on the others. The Earth is the origin and it is pulled too, so its acceleration is subtracted.
+# 2. Equations of motion relative to the Earth: point masses, with the acceleration of the origin subtracted
 def pull(mu, d):
     return mu * d / np.linalg.norm(d)**3
 
@@ -953,12 +953,12 @@ ax.set_aspect("equal"), ax.set_xlabel("x [km]"), ax.set_ylabel("y [km]"), ax.leg
 plt.show()
 '''
 MOON_M = '''%% <<title>>
-% From low Earth orbit to the Moon, with the gravity of the Earth, the Moon and the Sun.
+% From low Earth orbit to the Moon, with the gravitational attraction of the Earth, the Moon and the Sun.
 clear; close all
 mu = [<<mu_e>>, <<mu_m>>, <<mu_s>>];       % GM of the Earth, the Moon and the Sun [km^3/s^2]
 R_earth = <<R_e>>;  R_moon = <<R_m>>;      % radii [km]
 
-%% 1. The start, on <<launch>>: positions [km] and velocities [km/s] from the centre of the Earth (J2000)
+%% 1. Initial state, on <<launch>>: positions [km] and velocities [km/s] from the centre of the Earth (J2000)
 spacecraft = <<sc>>';
 moon = <<moon>>';
 sun = <<sun>>';
@@ -990,7 +990,7 @@ a = mu*d/norm(d)^3;
 end
 
 function dy = motion(~, y, mu)
-% Every body pulls on the others. The Earth is the origin and it is pulled too, so its acceleration is subtracted.
+% Equations of motion relative to the Earth: point masses, with the acceleration of the origin subtracted
 r = y(1:3);  m = y(7:9);  s = y(13:15);
 earth = pull(mu(2), m) + pull(mu(3), s);
 a_craft = -pull(mu(1), r) + pull(mu(2), m - r) + pull(mu(3), s - r) - earth;
@@ -1007,20 +1007,20 @@ end
 
 # ============================================================================ gravity assist
 GRAVITY_PY = r'''# <<title>>
-# A gravity assist: from the velocity of arrival at the planet to the new orbit about the Sun (patched conics).
+# A gravity assist: from the arrival velocity at the planet to the new heliocentric orbit (patched conics).
 import numpy as np
 import matplotlib.pyplot as plt
 
-# 1. The meeting: planet and spacecraft in ecliptic J2000 axes [km, km/s]
+# 1. The encounter: states of the planet and the spacecraft in ecliptic J2000 axes [km, km/s]
 mu_sun = <<mu_sun>>
 mu = <<mu>>                  # GM of the planet [km^3/s^2]
 R = <<R>>                    # its radius [km]
 r_planet = np.array(<<r_planet>>)
 v_planet = np.array(<<v_planet>>)
-v_inf_in = np.array(<<vinf_in>>)     # velocity of the spacecraft minus that of the planet
+v_inf_in = np.array(<<vinf_in>>)     # velocity of the spacecraft relative to the planet
 
-# 2. What the designer chooses
-altitude = <<altitude>>      # of the closest point [km]
+# 2. Design parameters
+altitude = <<altitude>>      # of the periapsis [km]
 theta = np.radians(<<theta>>)     # direction of B in the B-plane, from T towards R
 
 # 3. The hyperbola about the planet
@@ -1034,7 +1034,7 @@ print(f"turn_deg = {np.degrees(turn):.6f}")
 print(f"B_km = {B:.4f}")
 print(f"B_impact_km = {B_impact:.4f}")
 
-# 4. The axes of the B-plane and the point to aim at
+# 4. The axes of the B-plane and the aiming point
 S = v_inf_in / v_inf
 T = np.cross(S, [0, 0, 1])
 T = T / np.linalg.norm(T)
@@ -1043,11 +1043,11 @@ B_hat = np.cos(theta) * T + np.sin(theta) * Rh
 print(f"B_dot_T_km = {B * np.cos(theta):.4f}")
 print(f"B_dot_R_km = {B * np.sin(theta):.4f}")
 
-# 5. After the flyby: the same speed about the planet, another direction
+# 5. After the flyby: equal magnitude of the relative velocity, different direction
 v_inf_out = v_inf * (np.cos(turn) * S - np.sin(turn) * B_hat)
 v_after = v_planet + v_inf_out
 r = np.linalg.norm(r_planet)
-a = 1 / (2 / r - v_after @ v_after / mu_sun)          # negative: the spacecraft leaves the Solar System
+a = 1 / (2 / r - v_after @ v_after / mu_sun)          # negative for a hyperbolic heliocentric orbit
 h = np.cross(r_planet, v_after)
 au = 149597870.7
 print(f"energy_change_km2_s2 = {v_planet @ (v_inf_out - v_inf_in):.6f}")
@@ -1064,19 +1064,19 @@ plt.xlabel("theta [deg]"), plt.ylabel("change of the energy about the Sun [km^2/
 plt.show()
 '''
 GRAVITY_M = r'''%% <<title>>
-% A gravity assist: from the velocity of arrival at the planet to the new orbit about the Sun (patched conics).
+% A gravity assist: from the arrival velocity at the planet to the new heliocentric orbit (patched conics).
 clear; close all
 
-%% 1. The meeting: planet and spacecraft in ecliptic J2000 axes [km, km/s]
+%% 1. The encounter: states of the planet and the spacecraft in ecliptic J2000 axes [km, km/s]
 mu_sun = <<mu_sun>>;
 mu = <<mu>>;                 % GM of the planet [km^3/s^2]
 R = <<R>>;                   % its radius [km]
 r_planet = <<r_planet>>';
 v_planet = <<v_planet>>';
-v_inf_in = <<vinf_in>>';     % velocity of the spacecraft minus that of the planet
+v_inf_in = <<vinf_in>>';     % velocity of the spacecraft relative to the planet
 
-%% 2. What the designer chooses
-altitude = <<altitude>>;     % of the closest point [km]
+%% 2. Design parameters
+altitude = <<altitude>>;     % of the periapsis [km]
 theta = deg2rad(<<theta>>);  % direction of B in the B-plane, from T towards R
 
 %% 3. The hyperbola about the planet
@@ -1090,7 +1090,7 @@ fprintf('turn_deg = %.6f\n', rad2deg(turn));
 fprintf('B_km = %.4f\n', B);
 fprintf('B_impact_km = %.4f\n', B_impact);
 
-%% 4. The axes of the B-plane and the point to aim at
+%% 4. The axes of the B-plane and the aiming point
 S = v_inf_in/v_inf;
 T = cross(S, [0; 0; 1]);
 T = T/norm(T);
@@ -1099,11 +1099,11 @@ B_hat = cos(theta)*T + sin(theta)*Rh;
 fprintf('B_dot_T_km = %.4f\n', B*cos(theta));
 fprintf('B_dot_R_km = %.4f\n', B*sin(theta));
 
-%% 5. After the flyby: the same speed about the planet, another direction
+%% 5. After the flyby: equal magnitude of the relative velocity, different direction
 v_inf_out = v_inf*(cos(turn)*S - sin(turn)*B_hat);
 v_after = v_planet + v_inf_out;
 r = norm(r_planet);
-a = 1/(2/r - dot(v_after, v_after)/mu_sun);           % negative: the spacecraft leaves the Solar System
+a = 1/(2/r - dot(v_after, v_after)/mu_sun);           % negative for a hyperbolic heliocentric orbit
 h = cross(r_planet, v_after);
 au = 149597870.7;
 fprintf('energy_change_km2_s2 = %.6f\n', dot(v_planet, v_inf_out - v_inf_in));
@@ -1121,13 +1121,13 @@ xlabel('theta [deg]'); ylabel('change of the energy about the Sun [km^2/s^2]')
 
 # ============================================================================ integrators
 INTEGRATORS_PY = r'''# <<title>>
-# Three integrators with the same number of force evaluations: leapfrog and Yoshida 4 (symplectic) and Runge-Kutta 4.
+# Three integrators with an equal number of evaluations of the vector field: leapfrog and Yoshida 4 (symplectic) and Runge-Kutta 4.
 import math
 import matplotlib.pyplot as plt
 
-# 1. The problem. The larger body is at the origin, the smaller one (if any) at (1, 0, 0) in axes that turn with the rate w
+# 1. The problem. The larger primary is at the origin and the smaller one (if any) at (1, 0, 0), in axes that rotate with the angular velocity w
 gm1, gm2, w = <<gm1>>, <<gm2>>, <<w>>
-x0 = <<x0>>        # position and velocity, as seen in these axes
+x0 = <<x0>>        # position and velocity in these axes
 period = <<period>>
 revolutions = <<revs>>
 evaluations = <<evals>>                 # of the force, per revolution
@@ -1140,7 +1140,7 @@ def force(q):
         d = (q[0] - 1, q[1], q[2])
         d3 = math.dist(d, (0, 0, 0)) ** 3
         f = [a - gm2 * c / d3 for a, c in zip(f, d)]
-        f[0] -= gm2                     # the larger body is accelerated too
+        f[0] -= gm2                     # acceleration of the larger primary
     return f
 
 
@@ -1149,10 +1149,10 @@ def energy(q, p):
     return H + (gm2 * q[0] - gm2 / math.dist(q, (1, 0, 0)) if gm2 else 0)
 
 
-# 2. The two motions that are known exactly
+# 2. The two parts of the Hamiltonian with exact solutions
 def drift(q, p, h):
     q = [a + h * b for a, b in zip(q, p)]
-    c, s = math.cos(w * h), math.sin(w * h)            # the axes turn by w h
+    c, s = math.cos(w * h), math.sin(w * h)            # rotation of the axes by w h
     return [c * q[0] + s * q[1], -s * q[0] + c * q[1], q[2]], [c * p[0] + s * p[1], -s * p[0] + c * p[1], p[2]]
 
 
@@ -1191,7 +1191,7 @@ def rk4(q, p, h):
     return tuple([a + h / 6 * (b1 + 2 * b2 + 2 * b3 + b4) for a, b1, b2, b3, b4 in zip(s, k1[i], k2[i], k3[i], k4[i])] for i, s in enumerate((q, p)))
 
 
-# 4. The same work for each: a method with several evaluations per step gets longer steps
+# 4. Equal number of evaluations for each method: with several evaluations per step, the step is longer
 for name, step, cost in (("leapfrog", leapfrog, 1), ("yoshida4", yoshida4, 3), ("rk4", rk4, 4)):
     n = max(1, round(evaluations / cost))
     q, p = list(x0[:3]), [x0[3] - w * x0[1], x0[4] + w * x0[0], x0[5]]
@@ -1207,12 +1207,12 @@ plt.xlabel("revolutions"), plt.ylabel("largest error of the energy so far"), plt
 plt.show()
 '''
 INTEGRATORS_M = r'''%% <<title>>
-% Three integrators with the same number of force evaluations: leapfrog and Yoshida 4 (symplectic) and Runge-Kutta 4.
+% Three integrators with an equal number of evaluations of the vector field: leapfrog and Yoshida 4 (symplectic) and Runge-Kutta 4.
 clear; close all
 
-%% 1. The problem. The larger body is at the origin, the smaller one (if any) at (1, 0, 0) in axes that turn with the rate w
+%% 1. The problem. The larger primary is at the origin and the smaller one (if any) at (1, 0, 0), in axes that rotate with the angular velocity w
 gm1 = <<gm1>>;  gm2 = <<gm2>>;  w = <<w>>;
-x0 = <<x0>>';      % position and velocity, as seen in these axes
+x0 = <<x0>>';      % position and velocity in these axes
 period = <<period>>;
 revolutions = <<revs>>;
 evaluations = <<evals>>;                % of the force, per revolution
@@ -1242,7 +1242,7 @@ xlabel('revolutions'); ylabel('largest error of the energy so far')
 %% 3. The two motions that are known exactly
 function [q, p] = drift(q, p, h, w)
 q = q + h*p;
-R = [cos(w*h) sin(w*h) 0; -sin(w*h) cos(w*h) 0; 0 0 1];      % the axes turn by w h
+R = [cos(w*h) sin(w*h) 0; -sin(w*h) cos(w*h) 0; 0 0 1];      % rotation of the axes by w h
 q = R*q;  p = R*p;
 end
 
@@ -1250,7 +1250,7 @@ function f = force(q, gm1, gm2)
 f = -gm1*q/norm(q)^3;
 if gm2 > 0
     d = q - [1; 0; 0];
-    f = f - gm2*d/norm(d)^3 - [gm2; 0; 0];                   % the larger body is accelerated too
+    f = f - gm2*d/norm(d)^3 - [gm2; 0; 0];                   % acceleration of the larger primary
 end
 end
 
@@ -1301,13 +1301,13 @@ v_moon = np.sqrt(mu_planet / a_moon)
 T_moon = 2 * np.pi * np.sqrt(a_moon**3 / mu_planet)
 
 # 2. The problem on the page
-v_inf = <<vinf>>             # speed relative to the moon [km/s]; a flyby turns it and keeps its size
+v_inf = <<vinf>>             # speed relative to the moon [km/s], which an unpowered flyby conserves
 start = <<p0>> * 86400       # period of the first orbit [s]
-target = <<p1>> * 86400      # period to reach [s]
-lowest = <<alt>>             # lowest flyby altitude [km]
+target = <<p1>> * 86400      # target period [s]
+lowest = <<alt>>             # minimum flyby altitude [km]
 
 
-# 3. The pump angle, between v_inf and the velocity of the moon, sets the period
+# 3. The pump angle, between v_inf and the velocity of the moon, determines the period
 def pump_angle(period):
     a = (mu_planet * (period / (2 * np.pi))**2)**(1 / 3)
     v2 = mu_planet * (2 / a_moon - 1 / a)                    # speed^2 at the moon (vis-viva)
@@ -1324,7 +1324,7 @@ def orbit(pump):
     return a * (1 - e), a * (1 + e)
 
 
-# 4. The most one flyby can turn v_inf, at the lowest altitude
+# 4. The maximum turn angle of v_inf in one flyby, at the lowest altitude
 turn_max = 2 * np.arcsin(1 / (1 + (R_moon + lowest) * v_inf**2 / mu_moon))
 
 # 5. Resonant orbits n:m meet the moon again after n of its revolutions and m of the spacecraft
@@ -1339,7 +1339,7 @@ for n in range(1, 9):
         if pump is not None and orbit(pump)[0] >= R_planet:
             nodes.append(dict(n=n, m=m, pump=pump, period=period))
 
-# 6. The quickest chain in which no flyby turns more than turn_max (Dijkstra's algorithm)
+# 6. The sequence of minimum duration in which no turn angle exceeds turn_max (Dijkstra's algorithm)
 time, before, open_ = [0.0] + [np.inf] * (len(nodes) - 1), [None] * len(nodes), set(range(len(nodes)))
 goal = None
 while open_:
@@ -1351,7 +1351,7 @@ while open_:
         goal = i
         break
     for j in open_:
-        later = time[i] + nodes[j]["n"] * T_moon + 1e-3      # 1 ms for the flyby: of two chains that take equally long, the one with fewer flybys
+        later = time[i] + nodes[j]["n"] * T_moon + 1e-3      # 1 ms per flyby: of two sequences with equal duration, the one with fewer flybys is chosen
         if abs(nodes[j]["pump"] - nodes[i]["pump"]) <= turn_max and later < time[j]:
             time[j], before[j] = later, i
 chain = []
@@ -1371,7 +1371,7 @@ for i, j in zip(chain[:-1], chain[1:]):
     print(f"  {nodes[j]['n']}:{nodes[j]['m']}  period {nodes[j]['period'] / 86400:.3f} d, "
           f"turn {np.degrees(turn):.2f} deg, altitude {altitude:.0f} km")
 
-# 8. All the orbits with this v_inf lie on one curve of the Tisserand graph
+# 8. The orbits with this v_inf form one contour of the Tisserand graph
 curve = []
 for p in np.linspace(0.001, np.pi - 0.001, 800):
     if v_moon**2 + v_inf**2 + 2 * v_moon * v_inf * np.cos(p) < 1.98 * mu_planet / a_moon:
@@ -1397,16 +1397,16 @@ v_moon = sqrt(mu_planet/a_moon);
 T_moon = 2*pi*sqrt(a_moon^3/mu_planet);
 
 %% 2. The problem on the page
-v_inf = <<vinf>>;            % speed relative to the moon [km/s]; a flyby turns it and keeps its size
+v_inf = <<vinf>>;            % speed relative to the moon [km/s], which an unpowered flyby conserves
 start = <<p0>>*86400;        % period of the first orbit [s]
-target = <<p1>>*86400;       % period to reach [s]
-lowest = <<alt>>;            % lowest flyby altitude [km]
+target = <<p1>>*86400;       % target period [s]
+lowest = <<alt>>;            % minimum flyby altitude [km]
 
-%% 3. The pump angle, between v_inf and the velocity of the moon, sets the period
+%% 3. The pump angle, between v_inf and the velocity of the moon, determines the period
 v2 = @(period) mu_planet*(2/a_moon - 1./(mu_planet*(period/(2*pi)).^2).^(1/3));       % speed^2 at the moon (vis-viva)
 cosPump = @(period) (v2(period) - v_moon^2 - v_inf^2)/(2*v_moon*v_inf);               % law of cosines
 
-%% 4. The most one flyby can turn v_inf, at the lowest altitude
+%% 4. The maximum turn angle of v_inf in one flyby, at the lowest altitude
 turn_max = 2*asin(1/(1 + (R_moon + lowest)*v_inf^2/mu_moon));
 
 %% 5. Resonant orbits n:m meet the moon again after n of its revolutions and m of the spacecraft
@@ -1424,7 +1424,7 @@ for n = 1:8
     end
 end
 
-%% 6. The quickest chain in which no flyby turns more than turn_max (Dijkstra's algorithm)
+%% 6. The sequence of minimum duration in which no turn angle exceeds turn_max (Dijkstra's algorithm)
 N = size(nodes, 1);
 time = [0; inf(N-1, 1)];  before = zeros(N, 1);  isOpen = true(N, 1);  goal = 0;
 while any(isOpen)
@@ -1434,7 +1434,7 @@ while any(isOpen)
     isOpen(i) = false;
     if i > 1 && ((down && nodes(i, 4) <= 1.002*target) || (~down && nodes(i, 4) >= 0.998*target)), goal = i; break, end
     for j = find(isOpen)'
-        t = time(i) + nodes(j, 1)*T_moon + 1e-3;       % 1 ms for the flyby: of two chains that take equally long, the one with fewer flybys
+        t = time(i) + nodes(j, 1)*T_moon + 1e-3;       % 1 ms per flyby: of two sequences with equal duration, the one with fewer flybys is chosen
         if abs(nodes(j, 3) - nodes(i, 3)) <= turn_max && t < time(j), time(j) = t;  before(j) = i; end
     end
 end
@@ -1451,7 +1451,7 @@ for q = 2:numel(chain)
     fprintf('  %d:%d  period %.3f d, turn %.2f deg, altitude %.0f km\\n', nodes(chain(q), 1:2), nodes(chain(q), 4)/86400, rad2deg(turn), altitude);
 end
 
-%% 8. All the orbits with this v_inf lie on one curve of the Tisserand graph
+%% 8. The orbits with this v_inf form one contour of the Tisserand graph
 pump = linspace(0.001, pi - 0.001, 800);
 pump = pump(v_moon^2 + v_inf^2 + 2*v_moon*v_inf*cos(pump) < 1.98*mu_planet/a_moon);
 [rp, ra] = arrayfun(@(p) periapsis(p, v_moon, v_inf, a_moon, mu_planet), pump);
@@ -1474,14 +1474,14 @@ end
 
 # ============================================================================ rockets
 ROCKET_PY = '''# <<title>>
-# Which rockets can launch the spacecraft?
+# Launch vehicles with sufficient payload capacity for the spacecraft
 import numpy as np
 import matplotlib.pyplot as plt
 
-# 1. What to launch
-C3 = <<c3>>                # launch energy [km^2/s^2]: the square of the speed left far from the Earth
+# 1. The payload
+C3 = <<c3>>                # launch energy [km^2/s^2]: the square of the hyperbolic excess speed
 dry_mass = <<dry>>         # spacecraft without propellant [kg]
-dv = <<dv>>                # velocity change it makes itself [km/s]
+dv = <<dv>>                # velocity change by its own propulsion [km/s]
 Isp = <<isp>>              # specific impulse of its engine [s]
 
 # 2. The rocket equation gives the mass at launch
@@ -1489,12 +1489,12 @@ g0 = 9.80665e-3            # [km/s^2]
 launch_mass = dry_mass * np.exp(dv / (g0 * Isp))
 print(f"launch_mass_kg = {launch_mass:.3f}")
 
-# 3. Published payload of each rocket [kg] against C3 [km^2/s^2]
+# 3. Published payload of each launch vehicle [kg] against C3 [km^2/s^2]
 rockets = {
 <<rockets>>
 }
 
-# 4. Read each curve at the C3 of the mission
+# 4. Interpolation of each curve at the C3 of the mission
 fig, ax = plt.subplots(figsize=(9, 6))
 for name, (c3, mass) in rockets.items():
     ax.semilogy(c3, mass, label=name)
@@ -1509,13 +1509,13 @@ ax.legend(fontsize=8), ax.grid(True, which="both", alpha=0.3)
 plt.show()
 '''
 ROCKET_M = '''%% <<title>>
-% Which rockets can launch the spacecraft?
+% Launch vehicles with sufficient payload capacity for the spacecraft
 clear; close all
 
-%% 1. What to launch
-C3 = <<c3>>;               % launch energy [km^2/s^2]: the square of the speed left far from the Earth
+%% 1. The payload
+C3 = <<c3>>;               % launch energy [km^2/s^2]: the square of the hyperbolic excess speed
 dry_mass = <<dry>>;        % spacecraft without propellant [kg]
-dv = <<dv>>;               % velocity change it makes itself [km/s]
+dv = <<dv>>;               % velocity change by its own propulsion [km/s]
 Isp = <<isp>>;             % specific impulse of its engine [s]
 
 %% 2. The rocket equation gives the mass at launch
@@ -1523,12 +1523,12 @@ g0 = 9.80665e-3;           % [km/s^2]
 launch_mass = dry_mass*exp(dv/(g0*Isp));
 fprintf('launch_mass_kg = %.3f\\n', launch_mass);
 
-%% 3. Published payload of each rocket [kg] against C3 [km^2/s^2]
+%% 3. Published payload of each launch vehicle [kg] against C3 [km^2/s^2]
 rockets = {
 <<rockets>>
 };
 
-%% 4. Read each curve at the C3 of the mission
+%% 4. Interpolation of each curve at the C3 of the mission
 figure
 for k = 1:size(rockets, 1)
     [name, c3, mass] = rockets{k, :};
@@ -1545,7 +1545,7 @@ grid on; legend('Location', 'northeastoutside'); xlabel('launch energy C3 [km^2/
 
 # ============================================================================ atlas
 ATLAS_PY = '''# <<title>>
-# The orbit of <<body>> about <<parent>>, and what its size and mass tell.
+# The orbit of <<body>> about <<parent>>, with quantities derived from its size and mass.
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -1579,7 +1579,7 @@ ax.set_xlabel("true anomaly [deg]"), ax.set_ylabel("speed [km/s]"), ax.grid(alph
 plt.show()
 '''
 ATLAS_M = '''%% <<title>>
-% The orbit of <<body>> about <<parent>>, and what its size and mass tell.
+% The orbit of <<body>> about <<parent>>, with quantities derived from its size and mass.
 clear; close all
 mu_parent = <<mu_p>>;      % GM of <<parent>> [km^3/s^2]
 a = <<a>>;  e = <<e>>;     % semi-major axis [km] and eccentricity
@@ -1620,12 +1620,12 @@ inner = dict(mu=<<mu2>>, a=<<a2>>, v=<<v2>>, r=<<r2>>)
 
 
 def gamma(v, sign):
-    """Gain of a burn; sign = +1: burn outside the moon's orbit, -1: inside."""
+    """Gain of a manoeuvre; sign = +1: manoeuvre outside the moon's orbit, -1: inside."""
     return v * (v**3 + 3 * sign * v**2 - v - 7 * sign) / (v**3 + 3 * sign * v**2 + v - sign)
 
 
 def one_moon(moon, v_hohmann, sign):
-    """Burn close to the moon and leveraging, Eq. (16); then the burn without leveraging. In km/s."""
+    """Manoeuvre close to the moon and leveraging, Eq. (16); then the manoeuvre without leveraging. In km/s."""
     vc = np.sqrt(moon["mu"] / moon["r"]) / moon["v"]                      # circular speed, in units of the moon's speed
     v_pi = lambda v: np.sqrt(v**2 + 2 * vc**2)                            # Eq. (1)
     v_bar = brentq(lambda v: gamma(v, sign) - v_pi(v), 1e-6, 0.41 if sign > 0 else 0.99, xtol=1e-14)    # Eq. (9)
@@ -1679,12 +1679,12 @@ ylabel('change of v_{inf} per unit of burn');
 legend('burn outside the orbit of the moon', 'burn inside');
 
 function g = gain(v, s)
-% Gamma; s = 1: burn outside the moon's orbit, s = -1: inside
+% Gamma; s = 1: manoeuvre outside the moon's orbit, s = -1: inside
 g = v.*(v.^3 + 3*s*v.^2 - v - 7*s)./(v.^3 + 3*s*v.^2 + v - s);
 end
 
 function [burn, leveraging, direct] = one_moon(moon, v_hohmann, s)
-% Burn close to the moon and leveraging, Eq. (16); then the burn without leveraging. In km/s.
+% Manoeuvre close to the moon and leveraging, Eq. (16); then the manoeuvre without leveraging. In km/s.
 vc = sqrt(moon.mu/moon.r)/moon.v;                              % circular speed, in units of the moon's speed
 v_pi = @(v) sqrt(v.^2 + 2*vc^2);                               % Eq. (1)
 top = 0.99;
@@ -1700,25 +1700,25 @@ end
 
 # ============================================================================ differential correction
 CORRECT_PY = '''# <<title>>
-# From a guess to a periodic orbit of the three-body problem: Newton's method.
+# Periodic orbit of the three-body problem from an initial guess: Newton's method.
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
+T_s = <<tstar>>      # unit of time [s]: the period of the primaries is 2 pi
 
 
 # 2. Equations of motion
 <<model>>
 
-# 3. Your guess: the start x0, 0, z0, 0, vy0, 0 (at a right angle to the xz-plane) and half the period
+# 3. Initial guess: the state x0, 0, z0, 0, vy0, 0 (perpendicular to the xz plane) and half the period
 state = np.array(<<guess>>)
 half = <<half>>
-free = <<free>>            # the numbers of the start that are corrected; <<held>> is held, to pick one orbit of the family
-zero = <<zero>>            # y, vx<<and_vz>> must be zero at half the period
+free = <<free>>            # the components of the initial state that are corrected; <<held>> is fixed and selects one orbit of the family
+zero = <<zero>>            # y, vx<<and_vz>> must vanish at half the period
 
 
 def miss(state, half):
@@ -1737,7 +1737,7 @@ for k in range(<<steps>> + 1):
     if errors[-1] < 1e-11:
         break
     step = -np.linalg.solve(DF, F)
-    for part in (1, 1/2, 1/4, 1/8):                      # a shorter step where the whole one makes it worse
+    for part in (1, 1/2, 1/4, 1/8):                      # step reduced if the full step increases the residual
         new = state.copy()
         new[free] += part * step[:-1]
         new_half = half + part * step[-1]
@@ -1753,7 +1753,7 @@ print(f"period_days = {2 * half * T_s / 86400:.8f}")
 print(f"jacobi_constant = {jacobi(state):.10f}")
 print(f"stability_index = {(largest + 1 / largest) / 2:.6f}")
 
-# 6. Release the number that was held: the family runs along the null vector of DF
+# 6. Release of the fixed coordinate: the family is tangent to the null vector of DF
 free = <<free_family>>
 DF = miss(state, half)[1]
 tangent = np.linalg.svd(DF)[2][-1]
@@ -1771,21 +1771,21 @@ ax.set_xlabel("iteration"), ax.set_ylabel("error"), ax.grid(True)
 plt.show()
 '''
 CORRECT_M = '''%% <<title>>
-% From a guess to a periodic orbit of the three-body problem: Newton's method.
+% Periodic orbit of the three-body problem from an initial guess: Newton's method.
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
+T_s = <<tstar>>;     % unit of time [s]: the period of the primaries is 2 pi
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
-%% 3. Your guess: the start x0, 0, z0, 0, vy0, 0 (at a right angle to the xz-plane) and half the period
+%% 3. Initial guess: the state x0, 0, z0, 0, vy0, 0 (perpendicular to the xz plane) and half the period
 state = <<guess>>';
 half = <<half>>;
-free = <<free>>;           % the numbers of the start that are corrected; <<held>> is held, to pick one orbit of the family
-zero = <<zero>>;           % y, vx<<and_vz>> must be zero at half the period
+free = <<free>>;           % the components of the initial state that are corrected; <<held>> is fixed and selects one orbit of the family
+zero = <<zero>>;           % y, vx<<and_vz>> must vanish at half the period
 
 %% 4. Newton's method
 errors = [];  arcs = {};  first = half;
@@ -1796,7 +1796,7 @@ for k = 0:<<steps>>
     fprintf('iteration %d: error %.3e, X = %s\\n', k, errors(end), mat2str([state(free)', half], 10));
     if errors(end) < 1e-11, break, end
     step = -DF\\F;
-    for part = [1, 1/2, 1/4, 1/8]                         % a shorter step where the whole one makes it worse
+    for part = [1, 1/2, 1/4, 1/8]                         % step reduced if the full step increases the residual
         new = state;
         new(free) = new(free) + part*step(1:end-1);
         new_half = half + part*step(end);
@@ -1814,7 +1814,7 @@ fprintf('period_days = %.8f\\n', 2*half*T_s/86400);
 fprintf('jacobi_constant = %.10f\\n', jacobi(state, mu));
 fprintf('stability_index = %.6f\\n', (largest + 1/largest)/2);
 
-%% 6. Release the number that was held: the family runs along the null vector of DF
+%% 6. Release of the fixed coordinate: the family is tangent to the null vector of DF
 free = <<free_family>>;
 [~, DF] = miss(state, half, free, zero, mu);
 tangent = null(DF);
@@ -1843,7 +1843,7 @@ end
 
 # ============================================================================ frames and rotations
 FRAMES_PY = '''# <<title>>
-# A change of axes as a product of elementary rotations. The vector stays where it is; the axes turn.
+# Transformation between two frames as a product of elementary rotations (passive convention: the axes are rotated).
 import numpy as np
 
 
@@ -1865,23 +1865,23 @@ def R3(a):
 # 1. The angles [deg]
 <<angles>>
 
-# 2. The matrix: the first rotation stands on the right, next to the vector
+# 2. The rotation matrix: the first rotation is the rightmost factor
 C = <<product>>
 print("C =\\n", C)
 
-# 3. A vector in the old axes (<<old>>) and in the new ones (<<new>>)
+# 3. Components of a vector in the initial frame (<<old>>) and in the final frame (<<new>>)
 r_old = np.array(<<vector>>)
 r_new = C @ r_old
 print(f"x_new = {r_new[0]:.9f}")
 print(f"y_new = {r_new[1]:.9f}")
 print(f"z_new = {r_new[2]:.9f}")
 <<velocity>>
-# 4. Two checks, and the way back
+# 4. Two checks, and the inverse transformation
 print(f"determinant = {np.linalg.det(C):.12f}")
 print("C C^T - I:", np.abs(C @ C.T - np.eye(3)).max())
 print("back again:", C.T @ r_new)
 
-# 5. The same matrix as one rotation about one axis
+# 5. The equivalent rotation about a single axis
 angle = np.arccos(np.clip((np.trace(C) - 1) / 2, -1, 1))
 print(f"angle_deg = {np.degrees(angle):.8f}")
 if 1e-6 < angle < np.pi - 1e-6:
@@ -1890,7 +1890,7 @@ if 1e-6 < angle < np.pi - 1e-6:
     print("quaternion, scalar first:", np.r_[np.cos(angle / 2), np.sin(angle / 2) * axis])
 '''
 FRAMES_VEL_PY = '''
-# the new axes turn about z, so the velocity has a second term
+# the new axes rotate about z, so that the velocity contains a second term
 omega = <<rate>>                    # [rad/s]
 v_old = np.array(<<vel>>)
 v_new = C @ v_old - np.cross([0, 0, omega], r_new)
@@ -1899,7 +1899,7 @@ print(f"vy_new = {v_new[1]:.9f}")
 print(f"vz_new = {v_new[2]:.9f}")
 '''
 FRAMES_SYN_PY = '''
-# the origin moves to the barycentre, and the units become those of the three-body problem
+# translation of the origin to the barycentre, and conversion to the units of the three-body problem
 mu, LU, TU = <<mu>>, <<lu>>, <<tu>>    # mass ratio, distance Earth to Moon [km], 1/omega [s]
 x_syn = (r_new - [mu * LU, 0, 0]) / LU
 v_syn = v_new * TU / LU
@@ -1907,7 +1907,7 @@ for name, value in zip(("x_syn", "y_syn", "z_syn", "vx_syn", "vy_syn", "vz_syn")
     print(f"{name} = {value:.12f}")
 '''
 CIRCULAR_PY = '''# <<title>>
-# From one circular three-body problem to another. The barycentre of the Earth and the Moon is the origin of the first
+# Transformation from one circular three-body problem to another. The barycentre of the Earth and the Moon is the origin of the first
 # frame and the second body of the second one.
 import numpy as np
 
@@ -1925,10 +1925,10 @@ def R3(a):
     return np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
 
 
-# 1. To km and km/s, all vectors from the common barycentre
+# 1. Conversion to km and km/s, with all vectors relative to the common barycentre
 r0, v0 = L1 * x, L1 / T1 * xp
 
-# 2. The axes turn by -theta, and theta grows at n1 - n2
+# 2. The axes rotate by -theta, and theta increases at the rate n1 - n2
 C = R3(-theta)
 omega = np.array([0, 0, -(1 / T1 - 1 / T2)])
 r1 = C @ r0
@@ -1940,13 +1940,13 @@ Xp = v1 * T2 / L2
 for name, value in zip(("x_new", "y_new", "z_new", "vx_new", "vy_new", "vz_new"), np.r_[X, Xp]):
     print(f"{name} = {value:.12f}")
 
-# 4. And back
+# 4. The inverse transformation
 r1, v1 = L2 * (X - [1 - mu2, 0, 0]), L2 / T2 * Xp
 r0, v0 = C.T @ r1, C.T @ (v1 + np.cross(omega, r1))
 print("back again:", r0 / L1, v0 * T1 / L1)
 '''
 SYNODIC_PY = '''# <<title>>
-# State of a spacecraft on <<date>>. The vectors of the bodies are from the ephemeris JPL DE440.
+# State of a spacecraft on <<date>>. The states of the bodies are taken from the JPL ephemeris DE440.
 import numpy as np
 
 
@@ -1956,7 +1956,7 @@ def axes(R, V, A):
     x, z = R / L, h / np.linalg.norm(h)
     C = np.array([x, np.cross(z, x), z])                             # rows: the new axes
     omega = np.array([L * (A @ z) / np.linalg.norm(h), 0, np.linalg.norm(h) / L**2])
-    return C, omega, L, V @ x                                        # the last one is the rate of the distance
+    return C, omega, L, V @ x                                        # the last value is the time derivative of the distance
 
 
 <<steps>>
@@ -1973,8 +1973,8 @@ state = np.array(<<state>>)      # LU, LU/TU
 C, w, L, Ldot = axes(R, V, A)
 q = L * state[:3]                                    # from LU to km
 qdot = w[2] * L * state[3:] + Ldot * state[:3]       # product rule: the unit of length changes with time
-rho = C.T @ q                                        # the transpose turns the axes back
-rhodot = C.T @ (qdot + np.cross(w, q))               # with the velocity from the turning of the axes
+rho = C.T @ q                                        # inverse rotation by the transpose
+rhodot = C.T @ (qdot + np.cross(w, q))               # with the velocity due to the rotation of the axes
 r = rho + mu * R + b1[:3]                            # from the barycentre, at b1 + mu R, to the new origin
 v = rhodot + mu * V + b1[3:]
 new = np.r_[r, v]
@@ -1994,20 +1994,20 @@ C, w, L, Ldot = axes(R, V, A)
 rho = r - b1[:3] - mu * R                            # from the barycentre, at b1 + mu R
 rhodot = v - b1[3:] - mu * V
 q = C @ rho                                          # components along the synodic axes
-qdot = C @ rhodot - np.cross(w, q)                   # minus the velocity from the turning of the axes
+qdot = C @ rhodot - np.cross(w, q)                   # minus the velocity due to the rotation of the axes
 x = q / L                                            # from km to LU
 xp = (qdot - Ldot * x) / (w[2] * L)                  # quotient rule, and TU = 1 / w[2]
 new = np.r_[x, xp]               # LU, LU/TU
 '''
 SYNODIC_INERTIAL_PY = '''
-# The new origin, the <<name>>, relative to the old one [km, km/s], and the turn between equator and ecliptic
+# The new origin, the <<name>>, relative to the old one [km, km/s], and the rotation between equator and ecliptic
 s = np.array(<<first>>)
 a = np.radians(<<angle>>)
 C = np.array([[1, 0, 0], [0, np.cos(a), np.sin(a)], [0, -np.sin(a), np.cos(a)]])
 new = np.r_[C @ (r - s[:3]), C @ (v - s[3:])]
 '''
 FRAMES_SYN_M = '''
-% the origin moves to the barycentre, and the units become those of the three-body problem
+% translation of the origin to the barycentre, and conversion to the units of the three-body problem
 mu = <<mu>>;  LU = <<lu>>;  TU = <<tu>>;    % mass ratio, distance Earth to Moon [km], 1/omega [s]
 x_syn = (r_new - [mu*LU; 0; 0])/LU;
 v_syn = v_new*TU/LU;
@@ -2015,7 +2015,7 @@ fprintf('x_syn = %.12f\\ny_syn = %.12f\\nz_syn = %.12f\\n', x_syn);
 fprintf('vx_syn = %.12f\\nvy_syn = %.12f\\nvz_syn = %.12f\\n', v_syn);
 '''
 CIRCULAR_M = '''%% <<title>>
-% From one circular three-body problem to another. The barycentre of the Earth and the Moon is the origin of the first
+% Transformation from one circular three-body problem to another. The barycentre of the Earth and the Moon is the origin of the first
 % frame and the second body of the second one.
 clear
 L1 = <<l1>>;  T1 = <<t1>>;          % Earth-Moon: distance [km], 1/mean motion [s]
@@ -2027,11 +2027,11 @@ x = <<position>>';                  % Earth-Moon units
 xp = <<velocity>>';
 R3 = @(a) [cos(a) sin(a) 0; -sin(a) cos(a) 0; 0 0 1];
 
-%% 1. To km and km/s, all vectors from the common barycentre
+%% 1. Conversion to km and km/s, with all vectors relative to the common barycentre
 r0 = L1*x;
 v0 = L1/T1*xp;
 
-%% 2. The axes turn by -theta, and theta grows at n1 - n2
+%% 2. The axes rotate by -theta, and theta increases at the rate n1 - n2
 C = R3(-theta);
 omega = [0; 0; -(1/T1 - 1/T2)];
 r1 = C*r0;
@@ -2043,13 +2043,13 @@ Xp = v1*T2/L2;
 fprintf('x_new = %.12f\\ny_new = %.12f\\nz_new = %.12f\\n', X);
 fprintf('vx_new = %.12f\\nvy_new = %.12f\\nvz_new = %.12f\\n', Xp);
 
-%% 4. And back
+%% 4. The inverse transformation
 r1 = L2*(X - [1 - mu2; 0; 0]);
 v1 = L2/T2*Xp;
 disp('back again:'), disp([(C'*r1/L1)', (C'*(v1 + cross(omega, r1))*T1/L1)'])
 '''
 SYNODIC_M = '''%% <<title>>
-% State of a spacecraft on <<date>>. The vectors of the bodies are from the ephemeris JPL DE440.
+% State of a spacecraft on <<date>>. The states of the bodies are taken from the JPL ephemeris DE440.
 clear
 
 <<steps>>
@@ -2075,8 +2075,8 @@ state = <<state>>';      % LU, LU/TU
 [C, w, L, Ldot] = axes_of(R, V, A);
 q = L*state(1:3);                              % from LU to km
 qdot = w(3)*L*state(4:6) + Ldot*state(1:3);    % product rule: the unit of length changes with time
-rho = C'*q;                                    % the transpose turns the axes back
-rhodot = C'*(qdot + cross(w, q));              % with the velocity from the turning of the axes
+rho = C'*q;                                    % inverse rotation by the transpose
+rhodot = C'*(qdot + cross(w, q));              % with the velocity due to the rotation of the axes
 r = rho + mu*R + b1(1:3);                      % from the barycentre, at b1 + mu R, to the new origin
 v = rhodot + mu*V + b1(4:6);
 new = [r; v];
@@ -2096,20 +2096,20 @@ mu = <<mu>>;
 rho = r - b1(1:3) - mu*R;                      % from the barycentre, at b1 + mu R
 rhodot = v - b1(4:6) - mu*V;
 q = C*rho;                                     % components along the synodic axes
-qdot = C*rhodot - cross(w, q);                 % minus the velocity from the turning of the axes
+qdot = C*rhodot - cross(w, q);                 % minus the velocity due to the rotation of the axes
 x = q/L;                                       % from km to LU
 xp = (qdot - Ldot*x)/(w(3)*L);                 % quotient rule, and TU = 1/w(3)
 new = [x; xp];           % LU, LU/TU
 '''
 SYNODIC_INERTIAL_M = '''
-%% The new origin, the <<name>>, relative to the old one [km, km/s], and the turn between equator and ecliptic
+%% The new origin, the <<name>>, relative to the old one [km, km/s], and the rotation between equator and ecliptic
 s = <<first>>';
 a = deg2rad(<<angle>>);
 C = [1 0 0; 0 cos(a) sin(a); 0 -sin(a) cos(a)];
 new = [C*(r - s(1:3)); C*(v - s(4:6))];
 '''
 FRAMES_M = '''%% <<title>>
-% A change of axes as a product of elementary rotations. The vector stays where it is; the axes turn.
+% Transformation between two frames as a product of elementary rotations (passive convention: the axes are rotated).
 clear
 
 R1 = @(a) [1 0 0; 0 cos(a) sin(a); 0 -sin(a) cos(a)];
@@ -2119,23 +2119,23 @@ R3 = @(a) [cos(a) sin(a) 0; -sin(a) cos(a) 0; 0 0 1];
 %% 1. The angles [deg]
 <<angles>>
 
-%% 2. The matrix: the first rotation stands on the right, next to the vector
+%% 2. The rotation matrix: the first rotation is the rightmost factor
 C = <<product>>;
 disp(C)
 
-%% 3. A vector in the old axes (<<old>>) and in the new ones (<<new>>)
+%% 3. Components of a vector in the initial frame (<<old>>) and in the final frame (<<new>>)
 r_old = <<vector>>';
 r_new = C*r_old;
 fprintf('x_new = %.9f\\n', r_new(1));
 fprintf('y_new = %.9f\\n', r_new(2));
 fprintf('z_new = %.9f\\n', r_new(3));
 <<velocity>>
-%% 4. Two checks, and the way back
+%% 4. Two checks, and the inverse transformation
 fprintf('determinant = %.12f\\n', det(C));
 fprintf('C C^T - I: %.1e\\n', max(max(abs(C*C' - eye(3)))));
 disp(C'*r_new)
 
-%% 5. The same matrix as one rotation about one axis
+%% 5. The equivalent rotation about a single axis
 angle = acos(max(-1, min(1, (trace(C) - 1)/2)));
 fprintf('angle_deg = %.8f\\n', rad2deg(angle));
 if angle > 1e-6 && angle < pi - 1e-6
@@ -2145,7 +2145,7 @@ if angle > 1e-6 && angle < pi - 1e-6
 end
 '''
 FRAMES_VEL_M = '''
-% the new axes turn about z, so the velocity has a second term
+% the new axes rotate about z, so that the velocity contains a second term
 omega = <<rate>>;                   % [rad/s]
 v_old = <<vel>>';
 v_new = C*v_old - cross([0; 0; omega], r_new);
@@ -2156,32 +2156,32 @@ fprintf('vz_new = %.9f\\n', v_new(3));
 
 # ============================================================================ multiple shooting
 SHOOT_PY = '''# <<title>>
-# A periodic orbit from a guess that is cut into arcs: every arc must end where the next one starts.
+# Periodic orbit by multiple shooting: the final state of every arc must coincide with the initial state of the next one.
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
+T_s = <<tstar>>      # unit of time [s]: the period of the primaries is 2 pi
 
 
 # 2. Equations of motion
 <<model>>
 
-# 3. The guess: the state at the start of every arc, and the period
+# 3. Initial guess: the initial state of every arc, and the period
 X = np.array(<<X>>)
 T = <<T>>
 n = len(X)
 
 
 def gaps(X, T):
-    """F: end of arc i minus start of arc i + 1. DF: how F depends on the starts and on T."""
+    """F: final state of arc i minus initial state of arc i + 1. DF: derivative of F with respect to the initial states and T."""
     F, DF = np.zeros((n, 6)), np.zeros((6 * n, 6 * n + 1))
     for i in range(n):
         end, Phi = flow(X[i], T / n)
-        k = (i + 1) % n                                             # the last arc ends at the first start
+        k = (i + 1) % n                                             # the last arc ends at the first initial state
         F[i] = end - X[k]
         DF[6*i:6*i+6, 6*i:6*i+6] += Phi
         DF[6*i:6*i+6, 6*k:6*k+6] -= np.eye(6)
@@ -2189,8 +2189,8 @@ def gaps(X, T):
     return F.ravel(), DF
 
 
-# 4. Newton's method. There is one unknown more than equations, and near the orbit one equation follows from the others
-#    (the Jacobi constant is the same at both ends of an arc): take the shortest step that solves them, by least squares.
+# 4. Newton's method. There is one more unknown than equations, and at the solution one equation depends on the others
+#    (the Jacobi constant is conserved along an arc): correction of minimum norm by least squares.
 errors = []
 F, DF = gaps(X, T)
 for k in range(16):
@@ -2202,7 +2202,7 @@ for k in range(16):
         break
     step = -np.linalg.lstsq(DF, F, rcond=1e-10)[0]
     part = 1.0
-    while part > 1e-3:                                              # a shorter step where the whole one makes it worse
+    while part > 1e-3:                                              # step reduced if the full step increases the residual
         X_new, T_new = X + part * step[:-1].reshape(n, 6), T + part * step[-1]
         F, DF = gaps(X_new, T_new)
         if np.linalg.norm(F) < errors[-1]:
@@ -2225,13 +2225,13 @@ ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z"); ax.set_title("Dashed
 plt.show()
 '''
 SHOOT_M = '''%% <<title>>
-% A periodic orbit from a guess that is cut into arcs: every arc must end where the next one starts.
+% Periodic orbit by multiple shooting: the final state of every arc must coincide with the initial state of the next one.
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
+T_s = <<tstar>>;     % unit of time [s]: the period of the primaries is 2 pi
 
 %% 2. The equations of motion are in the function cr3bp at the end of the file
 
@@ -2240,8 +2240,8 @@ X = <<X>>';
 T = <<T>>;
 n = size(X, 2);
 
-%% 4. Newton's method. There is one unknown more than equations, and near the orbit one equation follows from the others
-%  (the Jacobi constant is the same at both ends of an arc): take the shortest step that solves them, by least squares.
+%% 4. Newton's method. There is one more unknown than equations, and at the solution one equation depends on the others
+%  (the Jacobi constant is conserved along an arc): correction of minimum norm by least squares.
 errors = [];
 [F, DF, first] = gaps(X, T, mu);  arcs = first;
 for k = 0:15
@@ -2250,7 +2250,7 @@ for k = 0:15
     if errors(end) < 1e-9, break, end
     step = -pinv(DF, 1e-10*norm(DF))*F;
     part = 1;
-    while part > 1e-3                                     % a shorter step where the whole one makes it worse
+    while part > 1e-3                                     % step reduced if the full step increases the residual
         X_new = X + part*reshape(step(1:end-1), 6, n);  T_new = T + part*step(end);
         [F, DF, arcs] = gaps(X_new, T_new, mu);
         if norm(F) < errors(end), break, end
@@ -2275,11 +2275,11 @@ view(35, 25); xlabel('x'); ylabel('y'); zlabel('z'); title('Dashed: the guess. S
 
 %% Functions
 function [F, DF, arcs] = gaps(X, T, mu)
-% F: end of arc i minus start of arc i + 1. DF: how F depends on the starts and on T
+% F: final state of arc i minus initial state of arc i + 1. DF: derivative of F with respect to the initial states and T
 n = size(X, 2);  F = zeros(6*n, 1);  DF = zeros(6*n, 6*n + 1);  arcs = cell(1, n);
 for i = 1:n
     [s, Phi, arcs{i}] = flow(X(:, i), T/n, mu);
-    k = mod(i, n) + 1;                                    % the last arc ends at the first start
+    k = mod(i, n) + 1;                                    % the last arc ends at the first initial state
     row = 6*i-5:6*i;  col = 6*k-5:6*k;
     F(row) = s - X(:, k);
     DF(row, row) = DF(row, row) + Phi;
@@ -2293,15 +2293,15 @@ end
 
 # ============================================================================ quasi-periodic orbits
 TORUS_PY = '''# <<title>>
-# The torus of quasi-periodic orbits around a periodic orbit: a curve u(theta) that one revolution turns into itself.
+# The torus of quasi-periodic orbits around a periodic orbit: an invariant curve u(theta) of the map over one revolution.
 import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 # 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
-L_km = <<lstar>>     # unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>      # unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>     # unit of length: the distance between the primaries [km]
+T_s = <<tstar>>      # unit of time [s]: the period of the primaries is 2 pi
 
 
 # 2. Equations of motion
@@ -2321,7 +2321,7 @@ def rates(X):
 
 
 def fly(X, time):
-    """End and matrix Phi of many states, all flown for the same time."""
+    """Final state and matrix Phi of many states, all propagated for the same time."""
     n = len(X)
 
     def f(t, y):
@@ -2332,7 +2332,7 @@ def fly(X, time):
     return y[:6 * n].reshape(n, 6), y[6 * n:].reshape(n, 6, 6)
 
 
-# 3. The periodic orbit and the motion around it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
+# 3. The periodic orbit and the linearised motion about it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
 x0 = np.array(<<x0>>)
 T0 = <<T0>>
 C0 = jacobi(x0)
@@ -2340,7 +2340,7 @@ lam, W = np.linalg.eig(flow(x0, T0)[1])
 which = np.argmin(abs(lam - np.exp(1j * <<alpha>>)))
 alpha, w = np.angle(lam[which]), W[:, which]
 
-# 4. The linear curves at the start of <<M>> pieces of the revolution, with <<N>> points each
+# 4. The curves of the linearised motion at the start of <<M>> arcs of the revolution, with <<N>> points each
 N, M = <<N>>, <<M>>
 theta = 2 * np.pi * np.arange(N) / N
 U, x, d = np.zeros((M, N, 6)), x0, w
@@ -2351,17 +2351,17 @@ for j in range(M):
 
 
 def spread(u):
-    """Root of the mean squared distance from the middle of the curve."""
+    """Root mean square distance from the mean point of the curve."""
     return np.sqrt(np.mean(np.sum((u[:, :3] - u[:, :3].mean(0))**2, axis=1)))
 
 
-# 5. Turning a curve by rho, through its Fourier series: u(theta + rho) = Q u(theta)
+# 5. Shift of a curve by the angle rho, by means of its Fourier series: u(theta + rho) = Q u(theta)
 k = np.arange(-(N // 2), N // 2 + 1)
 angle = theta[:, None, None] - theta[None, :, None]
 turn = lambda rho: np.cos(k * (angle + rho)).sum(-1) / N             # Q
 turn_rate = lambda rho: -(k * np.sin(k * (angle + rho))).sum(-1) / N  # dQ/drho, and for rho = 0 the derivative along the curve
 
-# 6. Newton's method, for a torus that grows in <<steps>> steps
+# 6. Newton's method, for a torus whose size is increased in <<steps>> steps
 T, rho, size = T0, alpha, <<size_km>> / L_km
 for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
     middle = U.mean(1, keepdims=True)
@@ -2370,12 +2370,12 @@ for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
     for iteration in range(15):
         end, Phi = fly(U.reshape(-1, 6), T / M)
         speed, Phi = rates(end)[0].reshape(M, N, 6) / M, Phi.reshape(M, N, 6, 6)
-        gap = end.reshape(M, N, 6) - np.concatenate([U[1:], [turn(rho) @ U[0]]])     # each piece ends on the next curve
+        gap = end.reshape(M, N, 6) - np.concatenate([U[1:], [turn(rho) @ U[0]]])     # the final states of each arc lie on the next curve
         largest = abs(gap).max()
         print(f"size {s * L_km:9.1f} km, iteration {iteration}: largest gap {largest * L_km:.3e} km")
         if largest < 1e-10:
             break
-        # the changes of the other curves follow from the first one: dU[j+1] = Phi[j] dU[j] + speed[j] dT + gap[j]
+        # the corrections of the other curves follow from that of the first one: dU[j+1] = Phi[j] dU[j] + speed[j] dT + gap[j]
         A, b, c = np.tile(np.eye(6), (N, 1, 1)), np.zeros((N, 6)), np.zeros((N, 6))
         for j in range(M):
             A = Phi[j] @ A
@@ -2386,7 +2386,7 @@ for s in size * np.arange(1, <<steps>> + 1) / <<steps>>:
             J[6*i:6*i+6, 6*i:6*i+6] = A[i]
         J[:6*N, :6*N] -= np.kron(turn(rho), np.eye(6))
         J[:6*N, -2], J[:6*N, -1] = b.ravel(), -(turn_rate(rho) @ U[0]).ravel()
-        # four conditions: size, Jacobi constant, no shift along the curve, no shift along the flight
+        # four conditions: size, Jacobi constant, no shift along the curve, no shift along the trajectory
         r = U[0][:, :3] - U[0][:, :3].mean(0)
         J[6*N, :6*N] = np.hstack([2 * r / N, 0 * r]).ravel()
         f = rates(U[0])[0]                                            # gradient of C from the equations of motion
@@ -2407,7 +2407,7 @@ print(f"alpha_deg = {np.degrees(alpha):.6f}")
 print(f"rho_deg = {np.degrees(rho):.6f}")
 print(f"size_km = {np.linalg.norm(U[0][:, :3] - U[0][:, :3].mean(0), axis=1).max() * L_km:.4f}")
 
-# 8. The torus, and one orbit on it: after every revolution it starts at an angle larger by rho
+# 8. The torus, and one orbit on it: the angle increases by rho in every revolution
 ax = plt.figure(figsize=(9, 8)).add_subplot(projection="3d")
 for j in range(M):
     ring = np.vstack([U[j], U[j][:1]])
@@ -2420,17 +2420,17 @@ ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z"); ax.set_title("A quas
 plt.show()
 '''
 TORUS_M = '''%% <<title>>
-% The torus of quasi-periodic orbits around a periodic orbit: a curve u(theta) that one revolution turns into itself.
+% The torus of quasi-periodic orbits around a periodic orbit: an invariant curve u(theta) of the map over one revolution.
 clear; close all
 
 %% 1. The system: <<p1>> and <<p2>>
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
-L_km = <<lstar>>;    % unit of length: the distance between the two bodies [km]
-T_s = <<tstar>>;     % unit of time [s]: the two bodies go round once in 2 pi
+L_km = <<lstar>>;    % unit of length: the distance between the primaries [km]
+T_s = <<tstar>>;     % unit of time [s]: the period of the primaries is 2 pi
 
 %% 2. The equations of motion are in the functions cr3bp and rates at the end of the file
 
-%% 3. The periodic orbit and the motion around it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
+%% 3. The periodic orbit and the linearised motion about it: a multiplier exp(i alpha) of the monodromy matrix, and its eigenvector w
 x0 = <<x0>>';
 T0 = <<T0>>;
 C0 = jacobi(x0, mu);
@@ -2439,7 +2439,7 @@ C0 = jacobi(x0, mu);
 [~, which] = min(abs(lam - exp(1i*<<alpha>>)));
 alpha = angle(lam(which));  w = W(:, which);
 
-%% 4. The linear curves at the start of <<M>> pieces of the revolution, with <<N>> points each (columns)
+%% 4. The curves of the linearised motion at the start of <<M>> arcs of the revolution, with <<N>> points each (columns)
 N = <<N>>;  M = <<M>>;
 theta = 2*pi*(0:N-1)/N;
 U = zeros(6, N, M);  x = x0;  d = w;
@@ -2449,13 +2449,13 @@ for j = 1:M
     d = Phi*d;
 end
 
-%% 5. Turning a curve by rho, through its Fourier series: u(theta + rho) = u(theta) Q'
+%% 5. Shift of a curve by the angle rho, by means of its Fourier series: u(theta + rho) = u(theta) Q'
 k = reshape(-(N-1)/2:(N-1)/2, 1, 1, N);
 angles = theta' - theta;
 turn = @(rho) sum(cos(k.*(angles + rho)), 3)/N;           % Q
 turn_rate = @(rho) -sum(k.*sin(k.*(angles + rho)), 3)/N;  % dQ/drho, and for rho = 0 the derivative along the curve
 
-%% 6. Newton's method, for a torus that grows in <<steps>> steps
+%% 6. Newton's method, for a torus whose size is increased in <<steps>> steps
 T = T0;  rho = alpha;  target = <<size_km>>/L_km;
 for s = target*(1:<<steps>>)/<<steps>>
     middle = mean(U, 2);
@@ -2465,11 +2465,11 @@ for s = target*(1:<<steps>>)/<<steps>>
         [last, Phi] = fly(reshape(U, 6, N*M), T/M, mu);
         speed = reshape(rates(last, mu), 6, N, M)/M;  Phi = reshape(Phi, 6, 6, N, M);
         next = cat(3, U(:, :, 2:M), U(:, :, 1)*turn(rho)');
-        gap = reshape(last, 6, N, M) - next;              % each piece ends on the next curve
+        gap = reshape(last, 6, N, M) - next;              % the final states of each arc lie on the next curve
         largest = max(abs(gap(:)));
         fprintf('size %9.1f km, iteration %d: largest gap %.3e km\\n', s*L_km, iteration, largest*L_km);
         if largest < 1e-10, break, end
-        % the changes of the other curves follow from the first one: dU(j+1) = Phi(j) dU(j) + speed(j) dT + gap(j)
+        % the corrections of the other curves follow from that of the first one: dU(j+1) = Phi(j) dU(j) + speed(j) dT + gap(j)
         J = zeros(6*N + 4, 6*N + 2);  c = zeros(6, N);
         for i = 1:N
             A = eye(6);  b = zeros(6, 1);
@@ -2483,7 +2483,7 @@ for s = target*(1:<<steps>>)/<<steps>>
         end
         J(1:6*N, 1:6*N) = J(1:6*N, 1:6*N) - kron(turn(rho), eye(6));
         J(1:6*N, end) = -reshape(U(:, :, 1)*turn_rate(rho)', [], 1);
-        % four conditions: size, Jacobi constant, no shift along the curve, no shift along the flight
+        % four conditions: size, Jacobi constant, no shift along the curve, no shift along the trajectory
         u = U(:, :, 1);  r = u(1:3, :) - mean(u(1:3, :), 2);  f = rates(u, mu);
         J(6*N+1, 1:6*N) = reshape([2*r/N; 0*r], 1, []);
         J(6*N+2, 1:6*N) = reshape([2*f(4, :) - 4*u(5, :); 2*f(5, :) + 4*u(4, :); 2*f(6, :); -2*u(4:6, :)], 1, [])/N;   % gradient of C
@@ -2509,7 +2509,7 @@ fprintf('alpha_deg = %.6f\\n', rad2deg(alpha));
 fprintf('rho_deg = %.6f\\n', rad2deg(rho));
 fprintf('size_km = %.4f\\n', max(vecnorm(u - mean(u, 2)))*L_km);
 
-%% 8. The torus, and one orbit on it: after every revolution it starts at an angle larger by rho
+%% 8. The torus, and one orbit on it: the angle increases by rho in every revolution
 figure; hold on; grid on; axis equal
 for j = 1:M
     ring = U(1:3, [1:N 1], j);
@@ -2526,7 +2526,7 @@ view(35, 25); xlabel('x'); ylabel('y'); zlabel('z'); title('A quasi-periodic orb
 
 %% Functions
 function s = spread(u)
-% Root of the mean squared distance from the middle of the curve
+% Root mean square distance from the mean point of the curve
 r = u(1:3, :) - mean(u(1:3, :), 2);
 s = sqrt(mean(sum(r.^2, 1)));
 end
@@ -2545,7 +2545,7 @@ end
 end
 
 function [last, Phi] = fly(X, time, mu)
-% End and matrix Phi of many states (columns), all flown for the same time
+% Final state and matrix Phi of many states (columns), all propagated for the same time
 n = size(X, 2);
 y0 = [X(:); reshape(repmat(eye(6), 1, 1, n), [], 1)];
 [~, Y] = ode89(@(t, y) both(y, n, mu), [0 time], y0, odeset('RelTol', 1e-12, 'AbsTol', 1e-13));
@@ -2561,19 +2561,19 @@ end
 
 
 POINCARE_PY = r'''# <<title>>
-# Points of one orbit on a section at a fixed Jacobi constant, among other orbits of the same energy.
+# Points of one orbit on a section at a fixed Jacobi constant, among other orbits with the same Jacobi constant.
 import numpy as np
 from scipy.integrate import solve_ivp
 
-mu = <<mu>>                   # mass of the smaller body / total mass
+mu = <<mu>>                   # mass of the smaller primary / total mass
 day = <<day>>                 # unit of time in days
 C = <<C>>                     # Jacobi constant
-section = "<<section>>"       # "periapsis": closest points to the larger body; "up" or "down": the line y = 0
+section = "<<section>>"       # "periapsis": periapses relative to the larger primary; "up" or "down": the line y = 0
 x0 = np.array(<<x0>>)         # x, y, vx, vy of the orbit
 T = <<period>>                # its period, 0 if it is not a periodic orbit
 
 
-# 1. Equations of motion in the plane, with the matrix Phi of small deviations when the state has 20 numbers
+# 1. Equations of motion in the plane, with the state transition matrix Phi if the state has 20 components
 def f(t, s):
     x, y, vx, vy = s[:4]
     r1, r2 = np.hypot(x + mu, y), np.hypot(x - 1 + mu, y)
@@ -2589,7 +2589,7 @@ def f(t, s):
     return np.concatenate([ds, (A @ s[4:].reshape(4, 4)).ravel()])
 
 
-# 2. The section
+# 2. The surface of section
 def g(t, s):
     return (s[0] + mu)*s[2] + s[1]*s[3] if section == "periapsis" else s[1]
 
@@ -2601,14 +2601,14 @@ def coordinates(s):
     x, y, vx, vy = s[:4]
     if section != "periapsis":
         return x, vx
-    v2 = (vx - y)**2 + (vy + x + mu)**2                       # speed along axes that do not turn
+    v2 = (vx - y)**2 + (vy + x + mu)**2                       # speed in nonrotating axes
     a = 1/(2/np.hypot(x + mu, y) - v2/(1 - mu))
     return np.degrees(np.arctan2(y, x + mu)), a
 
 
 def points(s0, t_end):
     r = solve_ivp(f, (0, t_end), s0, method="DOP853", rtol=1e-12, atol=1e-12, events=g)
-    keep = r.t_events[0] > 1e-3                               # the start itself is not counted
+    keep = r.t_events[0] > 1e-3                               # the initial state itself is excluded
     return np.array([coordinates(s) for s in r.y_events[0][keep]]).reshape(-1, 2), r.t_events[0][keep]
 
 
@@ -2623,7 +2623,7 @@ if T > 0:
     print(f"distance_after_one_period = {np.linalg.norm(s[:4] - x0):.1e}")
     print(f"stability_index = {nu:.8f}")
 
-# 4. Other orbits with the same C, started at a right angle to the line through the two bodies
+# 4. Other orbits with the same C, with an initial velocity perpendicular to the line through the primaries
 others = []
 for x in np.linspace(0.1, 0.8, 15):
     v2 = x*x + 2*(1 - mu)/(x + mu) + 2*mu/abs(x - 1 + mu) - C
@@ -2635,7 +2635,7 @@ try:
     for q in others:
         plt.plot(q[:, 0], q[:, 1], ".", ms=2)
     plt.plot(P[:, 0], P[:, 1], "k.", ms=5)
-    plt.xlabel("direction of the closest point [deg]" if section == "periapsis" else "x [LU]")
+    plt.xlabel("longitude of the periapsis [deg]" if section == "periapsis" else "x [LU]")
     plt.ylabel("semi-major axis [LU]" if section == "periapsis" else "vx [LU/TU]")
     if section == "periapsis":
         plt.ylim(0.2, 1)
@@ -2645,12 +2645,12 @@ except ImportError:
 '''
 
 POINCARE_M = r'''%% <<title>>
-% Points of one orbit on a section at a fixed Jacobi constant, among other orbits of the same energy.
+% Points of one orbit on a section at a fixed Jacobi constant, among other orbits with the same Jacobi constant.
 clear; close all
-mu = <<mu>>;                  % mass of the smaller body / total mass
+mu = <<mu>>;                  % mass of the smaller primary / total mass
 day = <<day>>;                % unit of time in days
 C = <<C>>;                    % Jacobi constant
-section = '<<section>>';      % 'periapsis': closest points to the larger body; 'up' or 'down': the line y = 0
+section = '<<section>>';      % 'periapsis': periapses relative to the larger primary; 'up' or 'down': the line y = 0
 x0 = <<x0>>';                 % x, y, vx, vy of the orbit
 T = <<period>>;               % its period, 0 if it is not a periodic orbit
 
@@ -2678,7 +2678,7 @@ for x = linspace(0.1, 0.8, 15)
 end
 plot(P(:, 1), P(:, 2), 'k.', 'MarkerSize', 9)
 if strcmp(section, 'periapsis')
-    xlabel('direction of the closest point [deg]'); ylabel('semi-major axis [LU]'); ylim([0.2 1])
+    xlabel('longitude of the periapsis [deg]'); ylabel('semi-major axis [LU]'); ylim([0.2 1])
 else
     xlabel('x [LU]'); ylabel('vx [LU/TU]')
 end
@@ -2702,10 +2702,10 @@ end
 function P = points(s0, t_end, mu, section)
 o = odeset('RelTol', 1e-12, 'AbsTol', 1e-12, 'Events', @(t, s) crossing(s, mu, section));
 [~, ~, te, se] = ode89(@(t, s) motion(s, mu), [0 t_end], s0, o);
-se = se(te > 1e-3, :);                                        % the start itself is not counted
+se = se(te > 1e-3, :);                                        % the initial state itself is excluded
 x = se(:, 1);  y = se(:, 2);
 if strcmp(section, 'periapsis')
-    v2 = (se(:, 3) - y).^2 + (se(:, 4) + x + mu).^2;          % speed along axes that do not turn
+    v2 = (se(:, 3) - y).^2 + (se(:, 4) + x + mu).^2;          % speed in nonrotating axes
     P = [atan2d(y, x + mu), 1./(2./hypot(x + mu, y) - v2/(1 - mu))];
 else
     P = [x, se(:, 3)];
@@ -2724,15 +2724,15 @@ end
 '''
 
 BURN_PY = r'''# <<title>>
-# The smallest burn that gives an orbit another semi-major axis, found with steepest descent.
+# The manoeuvre of minimum magnitude that changes the semi-major axis to a given value, by steepest descent.
 import numpy as np
 
 GM = 398600.4418                                   # km^3/s^2, Earth
 a, e = <<a>>, <<e>>                                # first orbit: semi-major axis [km], eccentricity
 inc, raan, argp, nu0 = <<i>>, <<raan>>, <<argp>>, <<nu>>      # angles [rad], true anomaly at the time zero
-a2 = <<a2>>                                        # semi-major axis after the burn [km]
-free = <<free>>                                    # True: search the direction too; False: burn along the x axis
-x = np.array(<<start>>)                            # first guess: time in periods (and angle in quarter turns)
+a2 = <<a2>>                                        # semi-major axis after the manoeuvre [km]
+free = <<free>>                                    # True: the direction is optimised as well; False: manoeuvre along the x axis
+x = np.array(<<start>>)                            # initial guess: time in periods (and angle in units of 90 degrees)
 
 
 # 1. State on the first orbit after tau periods
@@ -2743,7 +2743,7 @@ def state(tau):
     for _ in range(50):                            # Kepler's equation with Newton's method
         E = E - (E - e*np.sin(E) - M)/(1 - e*np.cos(E))
     cO, sO, ci, si, co, so = np.cos(raan), np.sin(raan), np.cos(inc), np.sin(inc), np.cos(argp), np.sin(argp)
-    P = np.array([cO*co - sO*so*ci, sO*co + cO*so*ci, so*si])      # to the closest point
+    P = np.array([cO*co - sO*so*ci, sO*co + cO*so*ci, so*si])      # to the periapsis
     Q = np.array([-cO*so - sO*co*ci, -sO*so + cO*co*ci, co*si])    # 90 degrees ahead
     b = np.sqrt(1 - e*e)
     r = a*((np.cos(E) - e)*P + b*np.sin(E)*Q)
@@ -2751,7 +2751,7 @@ def state(tau):
     return r, v
 
 
-# 2. Burn needed: the smaller root of |v + dv u| = v2
+# 2. Required manoeuvre: the smaller root of |v + dv u| = v2
 def delta_v(x):
     r, v = state(x[0])
     u = np.array([1.0, 0, 0])
@@ -2760,7 +2760,7 @@ def delta_v(x):
         h = np.cross(r, v)
         out = np.cross(along, h/np.linalg.norm(h))
         u = np.cos(x[1]*np.pi/2)*along + np.sin(x[1]*np.pi/2)*out
-    v2 = GM*(2/np.linalg.norm(r) - 1/a2)           # square of the speed after the burn
+    v2 = GM*(2/np.linalg.norm(r) - 1/a2)           # square of the speed after the manoeuvre
     root = np.sqrt((v @ u)**2 + v2 - v @ v)
     return -(v @ u) + root if v @ u >= 0 else -(v @ u) - root
 
@@ -2769,7 +2769,7 @@ def cost(x):
     return abs(delta_v(x))
 
 
-# 3. Steepest descent: against the slope, with a step that is halved until the cost falls
+# 3. Steepest descent: step along the negative gradient, halved until the cost decreases
 step, h = 0.05, 1e-5
 for k in range(60):
     slope = np.array([(cost(x + d) - cost(x - d))/(2*h) for d in h*np.eye(len(x))])
@@ -2806,14 +2806,14 @@ except ImportError:
 '''
 
 BURN_M = r'''%% <<title>>
-% The smallest burn that gives an orbit another semi-major axis, found with steepest descent.
+% The manoeuvre of minimum magnitude that changes the semi-major axis to a given value, by steepest descent.
 clear; close all
 p.GM = 398600.4418;                                % km^3/s^2, Earth
 p.a = <<a>>;  p.e = <<e>>;                         % first orbit: semi-major axis [km], eccentricity
 p.inc = <<i>>;  p.raan = <<raan>>;  p.argp = <<argp>>;  p.nu0 = <<nu>>;      % angles [rad], true anomaly at the time zero
-p.a2 = <<a2>>;                                     % semi-major axis after the burn [km]
-p.free = <<free>>;                                 % true: search the direction too; false: burn along the x axis
-x = <<start>>';                                    % first guess: time in periods (and angle in quarter turns)
+p.a2 = <<a2>>;                                     % semi-major axis after the manoeuvre [km]
+p.free = <<free>>;                                 % true: the direction is optimised as well; false: manoeuvre along the x axis
+x = <<start>>';                                    % initial guess: time in periods (and angle in units of 90 degrees)
 cost = @(x) abs(delta_v(x, p));
 
 %% 1. Steepest descent: against the slope, with a step that is halved until the cost falls
@@ -2854,7 +2854,7 @@ for j = 1:50                                       % Kepler's equation with Newt
     E = E - (E - e*sin(E) - M)/(1 - e*cos(E));
 end
 cO = cos(p.raan);  sO = sin(p.raan);  ci = cos(p.inc);  si = sin(p.inc);  co = cos(p.argp);  so = sin(p.argp);
-P = [cO*co - sO*so*ci; sO*co + cO*so*ci; so*si];            % to the closest point
+P = [cO*co - sO*so*ci; sO*co + cO*so*ci; so*si];            % to the periapsis
 Q = [-cO*so - sO*co*ci; -sO*so + cO*co*ci; co*si];          % 90 degrees ahead
 b = sqrt(1 - e^2);
 r = p.a*((cos(E) - e)*P + b*sin(E)*Q);
@@ -2871,7 +2871,7 @@ if p.free
     out = cross(along, n/norm(n));
     u = cos(x(2)*pi/2)*along + sin(x(2)*pi/2)*out;
 end
-v2 = p.GM*(2/norm(r) - 1/p.a2);                    % square of the speed after the burn
+v2 = p.GM*(2/norm(r) - 1/p.a2);                    % square of the speed after the manoeuvre
 root = sqrt((v'*u)^2 + v2 - v'*v);
 if v'*u >= 0, dv = -(v'*u) + root; else, dv = -(v'*u) - root; end
 end

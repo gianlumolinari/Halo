@@ -268,56 +268,57 @@ class Case:
     names: tuple                         # (old axes, new axes)
     vector: tuple                        # an example: components in the old axes
     unit: str = "km"                     # LU: units of the old synodic frame, the velocity in LU/TU
-    velocity: tuple | None = None        # for turning frames, in the old axes [km/s]
+    velocity: tuple | None = None        # for rotating frames, in the old axes [km/s]
     rate: float | None = None            # rate of the last turn [rad/s]
     note: str = ""
 
 
 CASES = [
-    Case("perifocal", "Inertial → orbit plane", "Where is the spacecraft in its own orbit plane, with x towards perigee?",
-         [Turn(3, "Ω", what="about z, until x lies on the line of nodes"), Turn(1, "i", what="about the line of nodes, into the orbit plane"),
-          Turn(3, "ω", what="about the normal of the orbit, until x points to perigee")],
+    Case("perifocal", "Inertial → orbit plane", "Components of a position vector in the perifocal frame of an orbit, with x towards perigee.",
+         [Turn(3, "Ω", what="about z until x coincides with the line of nodes"), Turn(1, "i", what="about the line of nodes into the orbital plane"),
+          Turn(3, "ω", what="about the orbit normal until x points to perigee")],
          [40, 55, 70], [(0, 360), (0, 180), (0, 360)], ("X, Y, Z inertial (J2000)", "P, Q, W: perigee, 90° ahead, normal"),
          (4000.0, 5000.0, 3000.0),
-         note="Its transpose takes an orbit computed in its plane back to inertial axes, the last step from elements to a state."),
-    Case("rsw", "Inertial → radial, along-track, normal", "How far is a neighbour ahead, above or to the side of a satellite?",
-         [Turn(3, "Ω", what="about z, until x lies on the line of nodes"), Turn(1, "i", what="about the line of nodes, into the orbit plane"),
-          Turn(3, "u", what="about the normal of the orbit, until x points to the satellite")],
+         note="The transpose of this matrix transforms a state computed in the orbital plane to the inertial axes. This is the last step in the conversion of orbital elements to a state vector."),
+    Case("rsw", "Inertial → radial, along-track, normal", "Components of a relative position in the radial, along-track and normal directions of a satellite.",
+         [Turn(3, "Ω", what="about z until x coincides with the line of nodes"), Turn(1, "i", what="about the line of nodes into the orbital plane"),
+          Turn(3, "u", what="about the orbit normal until x points to the satellite")],
          [40, 55, 110], [(0, 360), (0, 180), (0, 360)], ("X, Y, Z inertial (J2000)", "R, S, W: radial, along-track, normal"),
          (0.4, -1.1, 0.7),
-         note=r"$u=\omega+\nu$ is the argument of latitude. The axes turn with the satellite; here they are frozen at one instant."),
-    Case("ecliptic", "Equator → ecliptic", "What is the direction of a planet above the plane of the Earth's orbit?",
-         [Turn(1, "ε", what="about x, the direction of the vernal equinox common to both planes")],
+         note=r"The angle $u=\omega+\nu$ is the argument of latitude. The axes rotate with the satellite; the matrix refers to one instant, and only a position vector is transformed here."),
+    Case("ecliptic", "Equator → ecliptic", "Components of a direction vector relative to the plane of the Earth's orbit.",
+         [Turn(1, "ε", what="about x, the direction of the vernal equinox, which lies in both planes")],
          [float(np.degrees(OBLIQUITY))], [(0, 45)], ("X, Y, Z mean equator (J2000)", "x, y, z ecliptic (J2000)"), (0.6, 0.7, 0.3), "AU",
-         note=r"$\varepsilon=84381.448''=23.4393^\circ$ is the obliquity of the ecliptic at J2000, the value SPICE uses for ECLIPJ2000."),
-    Case("earthfixed", "Inertial → Earth-fixed", "Over which point of the ground is a satellite, and how fast does it move there?",
-         [Turn(3, "θ", what="about the axis of the Earth, through the sidereal angle of Greenwich")],
+         note=r"$\varepsilon=84381.448''=23.4393^\circ$ is the obliquity of the ecliptic at J2000 that defines the frame ECLIPJ2000 in SPICE."),
+    Case("earthfixed", "Inertial → Earth-fixed", "Position and velocity of a satellite relative to the rotating Earth.",
+         [Turn(3, "θ", what="about the axis of the Earth until x lies in the meridian plane of Greenwich")],
          [100], [(0, 360)], ("X, Y, Z inertial", "x, y, z fixed to the Earth, x at Greenwich"), (42164.0, 0.0, 0.0), "km",
          (0.0, 3.0747, 0.0), EARTH_RATE,
-         note="Precession, nutation and polar motion are left out; together they move the axes by less than a degree in this century."),
-    Case("enu", "Earth-fixed → east, north, up", "In which direction must a ground station point its antenna?",
-         [Turn(3, "λ", 90, "about the axis of the Earth, until x points east at the station"),
-          Turn(1, "φ", -90, "about east, until z points to the zenith")],
+         note=r"The angle $\theta$ is the sidereal angle of Greenwich. Precession, nutation and polar motion are neglected. The precession of the vernal equinox amounts to about "
+              r"$1.4^\circ$ per century (Curtis, Section 4.2, p. 188)."),
+    Case("enu", "Earth-fixed → east, north, up", "Direction from a ground station to a satellite in the local horizontal axes of the station.",
+         [Turn(3, "λ", 90, "about the axis of the Earth until x points east at the station"),
+          Turn(1, "φ", -90, "about the east axis until z points to the zenith")],
          [12.5, 41.9], [(-180, 180), (-90, 90)], ("x, y, z fixed to the Earth", "E, N, U: east, north, up at the station"),
          (1500.0, 800.0, 1200.0),
-         note=r"$\lambda$ is the longitude and $\varphi$ the latitude of the station. The vector goes from the station to the satellite. $\sin(\mathrm{elevation})=U/|\mathbf{r}|$."),
-    Case("rotating", "Inertial → Earth–Moon, circular", "Why does an ellipse around the Earth become a halo orbit?",
-         [Turn(3, "θ", what="about the normal to the orbit of the Moon, until x points from the Earth to the Moon")],
+         note=r"$\lambda$ is the longitude and $\varphi$ the latitude of the station. The vector is the position of the satellite relative to the station, and the elevation follows from $\sin(\mathrm{elevation})=U/|\mathbf{r}|$."),
+    Case("rotating", "Inertial → Earth–Moon, circular", "State of a spacecraft in the synodic frame of the Earth–Moon circular restricted three-body problem.",
+         [Turn(3, "θ", what="about the normal to the orbit of the Moon until x points from the Earth to the Moon")],
          [35], [(0, 360)], ("X, Y, Z inertial, Earth at the origin, Z normal to the orbit of the Moon", "the Earth–Moon synodic frame, x from the Earth to the Moon"),
          (350000.0, 150000.0, 40000.0), "km", (-0.45, 0.85, 0.05), 1.0 / 382981.289129055,
-         note=r"$\theta=n\,t$ with the constant mean motion $n$ of the circular problem. In this frame both bodies stand still, which is what makes "
-              "libration points and periodic orbits visible. The real Moon has an eccentric and inclined orbit: see “Synodic frames, on a date”."),
-    Case("em_se", "Earth–Moon → Sun–Earth, circular", "Where is a spacecraft near the Moon in the Sun–Earth problem, and how fast does it move there?",
-         [Turn(3, "θ", what="about the normal common to both orbits, from the direction of the Moon back to the direction away from the Sun", sign=-1)],
+         note=r"The angle is $\theta=n\,t$ with the constant mean motion $n$ of the circular restricted three-body problem (CR3BP). Both primaries are at rest in this frame, in which the "
+              "CR3BP has equilibrium points and periodic orbits. The eccentricity and the inclination of the lunar orbit are neglected; they are included in “Synodic frames, on a date”."),
+    Case("em_se", "Earth–Moon → Sun–Earth, circular", "State of a spacecraft near the Moon in the synodic frame of the Sun–Earth circular restricted three-body problem.",
+         [Turn(3, "θ", what="about the common normal of both orbits, from the direction of the Moon back to the direction away from the Sun", sign=-1)],
          [50], [(0, 360)], ("the Earth–Moon synodic frame, x from the Earth to the Moon", "the Sun–Earth synodic frame, x away from the Sun"),
          (1.12, 0.03, -0.05), "LU", (0.01, 0.17, 0.02), 1.0 / 5022642.925476969 - 1.0 / 382981.289129055,
-         note=r"The circles lie in one plane here. The orbit of the real Moon is inclined by about $5.1^\circ$ to that of the Earth, and both distances change: "
-              "“Synodic frames, on a date” does the same with the ephemeris."),
-    Case("euler", "Any three rotations", "What changes with the order of the rotations, and when does a sequence fail?",
+         note=r"The two circular orbits are assumed to be coplanar. The orbital plane of the Moon is inclined by about $5.1^\circ$ to the ecliptic (Curtis, Table A.1), and both distances vary "
+              "with time. The transformation with the positions of the bodies from the ephemeris DE440 is given in “Synodic frames, on a date”."),
+    Case("euler", "Any three rotations", "Dependence of the direction cosine matrix on the sequence of the rotations, and singularity of a sequence.",
          [Turn(3, "α"), Turn(2, "β"), Turn(1, "γ")], [40, 30, 50], [(-180, 180), (-180, 180), (-180, 180)],
          ("x, y, z", "x‴, y‴, z‴"), (1.0, 0.0, 0.0), "",
-         note="Rotations do not commute: the same three angles in another order give another matrix. When the first and the last axis become "
-              "parallel, only the sum or the difference of the two angles counts, and one degree of freedom is lost (gimbal lock)."),
+         note="Rotations do not commute: the same three angles applied in a different sequence yield a different matrix. When the axes of the first and of the last rotation become "
+              "parallel, the matrix depends only on the sum or the difference of the two angles, and one degree of freedom is lost (gimbal lock)."),
 ]
 
 

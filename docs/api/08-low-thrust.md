@@ -1,47 +1,53 @@
-# 8. Flights with low thrust
+# 8. Low-thrust trajectories
 
-An electric engine thrusts for weeks or months, so its effect cannot be written as a single burn. This chapter derives the change of the mass, the cost of a slow spiral between two circular orbits, and the model of a leg with thrust that Halo uses for flights between planets. The module is [`lowthrust`](../../src/halo/lowthrust.py); the spiral is `orbit.edelbaum`. Numbers in square brackets refer to the sources at the end.
+Electric propulsion operates over weeks or months, so that its effect cannot be represented by a single impulsive manoeuvre. This chapter treats the variation of the mass during a thrust phase, the total Δv of a slow transfer between two circular orbits, and the transcription of an interplanetary leg with low thrust into a problem with finitely many variables. The module is [`lowthrust`](../../src/halo/lowthrust.py), and the transfer between circular orbits is evaluated by `orbit.edelbaum`. Numbers in square brackets refer to the sources at the end.
 
 **Contents**
 
-- [8.1 Thrust and mass](#81-thrust-and-mass)
-- [8.2 Spiral between circular orbits](#82-spiral-between-circular-orbits)
-- [8.3 A leg of small burns](#83-a-leg-of-small-burns)
+- [8.1 Thrust and propellant mass](#81-thrust-and-propellant-mass)
+- [8.2 Transfers between circular orbits](#82-transfers-between-circular-orbits)
+- [8.3 The Sims–Flanagan leg](#83-the-simsflanagan-leg)
 - [8.4 Derivatives of the leg](#84-derivatives-of-the-leg)
-- [8.5 A flight with flybys](#85-a-flight-with-flybys)
+- [8.5 Low-thrust trajectories with flybys](#85-low-thrust-trajectories-with-flybys)
 - [8.6 Functions](#86-functions)
 - [Sources](#sources)
 
-## 8.1 Thrust and mass
+## 8.1 Thrust and propellant mass
 
-An engine with the thrust $F$ and the specific impulse $I_{sp}$ throws out propellant with the speed $c = I_{sp}\thinspace g_0$, where $g_0 = 9.80665$ m/s². Conservation of momentum gives $m\thinspace dv = -c\thinspace dm$, so
+The equations of this section relate the thrust of an engine to the variation of the mass and to the motion of the spacecraft. Let $F$ be the thrust, $I_{sp}$ the specific impulse in seconds and $m$ the mass. The effective exhaust velocity is $c = I_{sp}\thinspace g_0$ with $g_0 = 9.80665$ m/s² ([1], equation 11.21). In the absence of external forces the conservation of momentum gives $m\thinspace dv = -c\thinspace dm$, and hence ([1], equations 11.19 and 11.26)
 
 ```math
-F = c\, \lvert \dot m \rvert, \qquad m_1 = m_0\, e^{-\Delta v/c} .
+F = c\, \lvert \dot m \rvert, \qquad m_1 = m_0\, e^{-\Delta v/c} ,
 \qquad\text{(8.1)}
 ```
 
-In space the motion under gravity and thrust is
+where $m_0$ and $m_1$ are the masses before and after a velocity change of the magnitude $\Delta v$. Let $r$ be the position and $g(r)$ the gravitational acceleration. The motion under gravitation and thrust satisfies ([1], equations 6.25 and 6.28; [2], section 4.1)
 
 ```math
-\ddot r = g(r) + \frac{F}{m}\, u, \qquad \dot m = -\frac Fc \lvert u \rvert, \qquad \lvert u \rvert \le 1 ,
+\ddot r = g(r) + \frac{F}{m}\, u, \qquad \dot m = -\frac Fc \lvert u \rvert, \qquad \lvert u \rvert \le 1 .
 \qquad\text{(8.2)}
 ```
 
-with the control $u$, whose direction is the direction of the thrust and whose length is the part of the full thrust that is used.
+Here $F$ is the maximum thrust, and the control $u$ is a vector whose direction is that of the thrust and whose magnitude, the throttle, is the ratio of the applied to the maximum thrust.
 
-## 8.2 Spiral between circular orbits
+## 8.2 Transfers between circular orbits
 
-Let the acceleration $f$ be constant and small, so that the orbit stays nearly circular. The thrust lies in the plane of the local horizon at the yaw angle $\beta$ out of the orbit plane. The size of $\beta$ is constant over one revolution, and its sign changes at the two points where the thrust out of the plane would otherwise turn the plane back.
+This section gives the total Δv of a transfer between two circular orbits of different radius and inclination for a small thrust acceleration. The formula is due to Edelbaum [3]. The assumptions are the following ([4], section 2.1; [5], pp. 1–2).
 
-**Theorem 8.1 (Edelbaum).** *Let $`v_1`$ and $`v_2`$ be the speeds of the two circular orbits and $`\Delta i`$ the angle between their planes. The smallest cost of a transfer of this kind is*
+- The magnitude $f$ of the thrust acceleration is constant and small compared with the gravitational acceleration, so that the orbit remains approximately circular and its elements can be averaged over a revolution.
+- The thrust is perpendicular to the radius vector and forms the angle $\beta$ with the orbital plane, the yaw angle.
+- The magnitude of $\beta$ is constant over one revolution. Its sign changes at the two points at an angular distance of 90° from the line of nodes, the intersection of the initial and the final orbital plane, where the rate of change of the inclination due to a constant out-of-plane thrust changes its sign.
+
+**Theorem 8.1 (Edelbaum).** *Let the assumptions above hold, let $`v_1`$ and $`v_2`$ be the magnitudes of the velocity on the initial and the final circular orbit, and let $`\Delta i`$ be the angle between the orbital planes in radians. The smallest total velocity change of such a transfer is*
 
 ```math
 \Delta v = \sqrt{v_1^2 + v_2^2 - 2 v_1 v_2 \cos\left( \tfrac{\pi}{2} \Delta i \right)} \quad \text{for } \Delta i \le 2 \text{ rad}, \qquad \Delta v = v_1 + v_2 \quad \text{otherwise.}
 \qquad\text{(8.3)}
 ```
 
-*Proof.* The energy of a circular orbit is $-v^2/2$ with $v^2 = \mu/a$, and the thrust along the velocity changes it at the rate $v f \cos\beta$. Hence $\dot v = -f\cos\beta$: the orbit becomes slower as it is raised. The thrust perpendicular to the plane turns it at the rate $f\sin\beta \cos\lambda/v$, where $\lambda$ is the angle from the line about which the plane is turned. The mean of $\lvert\cos\lambda\rvert$ over a revolution is $2/\pi$, so $\dot i = (2/\pi) f\sin\beta/v$. With $\vartheta = \frac\pi2 i$ both equations are
+See [5], equation 24, and [6], equation 6, with the limit of 2 rad.
+
+*Proof.* The energy per unit mass of a circular orbit is $-v^2/2$ with $v^2 = \mu/a$, and the component of the thrust along the velocity changes it at the rate $v f \cos\beta$. This gives $\dot v = -f\cos\beta$. The component perpendicular to the plane changes the inclination at the rate $f\sin\beta \cos\lambda/v$, where $\lambda$ is the angle from the line of nodes. Since the sign of $\beta$ changes with that of $\cos\lambda$, the average over a revolution contains the mean $2/\pi$ of $\lvert\cos\lambda\rvert$, and $\dot i = (2/\pi) f\sin\beta/v$. These are the averaged rates of [4], equation 2. With $\vartheta = \frac\pi2 i$ they are
 
 ```math
 dv = -\cos\beta\; f\,dt, \qquad v\, d\vartheta = \sin\beta\; f\,dt, \qquad
@@ -49,9 +55,9 @@ dv = -\cos\beta\; f\,dt, \qquad v\, d\vartheta = \sin\beta\; f\,dt, \qquad
 \qquad\text{(8.4)}
 ```
 
-The right side is the square of the length element of a plane in the polar coordinates $(v, \vartheta)$. The cost $\int f\thinspace dt$ is therefore the length of a curve in this plane from $(v_1, 0)$ to $(v_2, \frac\pi2\Delta i)$. The shortest one is the straight line, and the cosine rule gives (8.3). If the angle reaches $\pi$, the shortest way leads through the origin, which corresponds to an orbit of infinite size. ∎
+The right side is the square of the line element of a plane in the polar coordinates $(v, \vartheta)$. The total velocity change $\int f\thinspace dt$ is therefore the length of a curve in this plane from $(v_1, 0)$ to $(v_2, \frac\pi2\Delta i)$. For $\frac\pi2\Delta i \le \pi$ the shortest curve is the straight line, and the law of cosines gives (8.3). For larger angles the shortest curve consists of two radial segments through the origin with the length $v_1 + v_2$. The origin $v = 0$ corresponds to a circular orbit of infinite radius. The interpretation of (8.3) as a vector difference with the angle $\frac\pi2\Delta i$ is given in [5], p. 5. There the formula is derived from the first-order conditions of an optimal control problem. ∎
 
-**Steering.** On the straight line the distance from the origin, $v\sin\beta = v_1\sin\beta_0$, is constant, and $v\cos\beta = v_1\cos\beta_0 - ft$. Therefore
+**Steering.** Along the straight line its distance from the origin, $v\sin\beta = v_1\sin\beta_0$, is constant ([5], equation 17), and by (8.4) $v\cos\beta = v_1\cos\beta_0 - ft$. The initial angle $\beta_0$ follows from the triangle with the sides $v_1$, $v_2$ and $\Delta v$ ([5], equation 22). This gives
 
 ```math
 \tan\beta(t) = \frac{v_1\sin\beta_0}{v_1\cos\beta_0 - ft}, \qquad
@@ -59,11 +65,11 @@ The right side is the square of the length element of a plane in the polar coord
 \qquad\text{(8.5)}
 ```
 
-The formula is due to Edelbaum [1]; the proof above is written for this guide. `orbit.edelbaum(r1, r2, di, mu)` computes (8.3).
+The function `orbit.edelbaum(r1, r2, di, mu)` computes (8.3). The result is the optimum for a constant magnitude of $\beta$ within each revolution and not for general steering. For a transfer from a low Earth orbit to the geostationary orbit with a change of inclination of 28.5°, [5], p. 5, gives 5903 m/s for (8.3) and 5768 m/s if $\beta$ also varies within a revolution.
 
-## 8.3 A leg of small burns
+## 8.3 The Sims–Flanagan leg
 
-`lowthrust.SimsFlanaganLeg` describes the flight between two given states with the method of Sims and Flanagan [2]. The parts, the burns in their middle and the bound on the burns are described in [3]; the calculation from both ends is derived below. The duration is divided into $N$ equal parts of length $\tau$. In the middle of each part there is one burn, and between the burns the spacecraft moves on a Kepler orbit ([section 2.4](02-propagation.md#24-two-bodies-in-closed-form)). The burn is limited by what the engine can do in the time $\tau$,
+The class `lowthrust.SimsFlanaganLeg` represents the trajectory between two given states by the transcription of Sims and Flanagan [7], described in [2], section 2, and [8], p. 1. The duration of the leg is divided into $N$ segments of equal length $\tau$. The thrust of each segment is replaced by one impulsive velocity change $\Delta v_i$ at its midpoint, and between these impulses the spacecraft moves on a two-body orbit ([section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form)). The magnitude of an impulse is limited to the velocity change at full thrust during the time $\tau$ ([2], equations 1 and 2),
 
 ```math
 \Delta v_i = \frac{F\tau}{\hat m_i}\, u_i, \qquad \lvert u_i \rvert \le 1, \qquad
@@ -71,65 +77,71 @@ m_i^+ = m_i^- \exp\left( -\frac{\lvert \Delta v_i \rvert}{c} \right),
 \qquad\text{(8.6)}
 ```
 
-with the masses $m_i^-$ before and $m_i^+$ after the burn. In the first half of the parts $\hat m_i = m_i^-$, and in the second half, which is computed from its end, $\hat m_i = m_i^+$.
+where $m_i^-$ and $m_i^+$ are the masses before and after the impulse. The mass $\hat m_i$ is the one that is known when the impulse is computed: $\hat m_i = m_i^-$ in the first half of the segments, and $\hat m_i = m_i^+$ in the second half, which is propagated backwards.
 
-The leg starts at the first state and is computed forwards over the first half of the parts, and from the last state it is computed backwards over the others. In the middle the two must agree:
+From the initial state and mass the leg is propagated forwards over the first half of the segments, and from the final state and mass it is propagated backwards over the others. Let the superscripts $+$ and $-$ denote the results of the forward and of the backward propagation at the match point in the middle. The leg is a solution if the mismatch vanishes ([2], equation 3; [8], equation 1),
 
 ```math
 \Psi = \begin{pmatrix} r^+ - r^- \\ v^+ - v^- \\ m^+ - m^- \end{pmatrix} = 0 .
 \qquad\text{(8.7)}
 ```
 
-These are seven equations for the $3N$ components of the $u_i$ and the final mass. `solve()` maximises the final mass under (8.7) and $\lvert u_i \rvert \le 1$. Computing from both ends keeps the influence of every burn on the equations smaller than computing from one end would. As $N$ grows the leg approaches the solution of (8.2); a test of Halo compares the two for 10 and 20 parts.
+These are seven equations for the $3N$ components of the vectors $u_i$ and the final mass. The method `solve()` maximises the final mass subject to (8.7) and $\lvert u_i \rvert \le 1$. The propagation from both ends reduces the sensitivity of the constraints to the controls compared with a propagation from one end ([8], p. 3).
+
+The transcription approximates the solution of (8.2) with continuous thrust. Its error is examined in a test of the library, in which the controls of a leg with 10 and with 20 segments are applied as continuous thrust. The position error at the final time for 20 segments is less than 0.4 times that for 10 segments. This is numerical evidence for one example and not a general estimate of the error.
 
 ## 8.4 Derivatives of the leg
 
-`mismatch_jacobian` returns the derivatives of $\Psi$ with respect to both states, both masses, all $u_i$ and $\tau$. They follow from the chain rule. Let $J_x$ and $J_m$ be the derivatives of the current state $x$ and the mass $m$ with respect to all variables.
+The function `mismatch_jacobian` returns the derivatives of $\Psi$ with respect to both boundary states, both masses, all $u_i$ and $\tau$. They are obtained by applying the chain rule to (8.6) and to the two-body arcs in the order of the propagation. The same principle is described for a leg with piecewise constant thrust in [8], section III.A. Let $J_x$ and $J_m$ be the derivatives of the current state $x = (r, v)$ and of the current mass $m$ with respect to all variables.
 
-A Kepler orbit over the time $\pm\tau/2$ with the state transition matrix $\Phi$ (section 2.4) gives
+A two-body arc of the duration $\pm\tau/2$ with the state transition matrix $\Phi$ of [section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form) and the gravitational parameter $\mu$ changes $J_x$ according to
 
 ```math
-J_x \leftarrow \Phi J_x \pm \tfrac12 F_x\, \frac{\partial \tau}{\partial(\cdot)}, \qquad F_x = \left( v, -\frac{\mu r}{\lvert r \rvert^3} \right) .
+J_x \leftarrow \Phi J_x \pm \tfrac12 F_x\, \frac{\partial \tau}{\partial(\cdot)}, \qquad F_x = \left( v, -\frac{\mu r}{\lvert r \rvert^3} \right) ,
 \qquad\text{(8.8)}
 ```
 
-A burn changes $v$ by $\Delta v_i = F\tau u_i/m$ in the first half and by $-\Delta v_i$ in the second, with
+where $F_x$ is the time derivative of the state at the end of the arc. The upper sign applies to the first half of the segments and the lower sign to the second half. An impulse changes $v$ by $\Delta v_i = F\tau u_i/m$ in the first half and by $-\Delta v_i$ in the second half. The differential of (8.6) is
 
 ```math
-d(\Delta v_i) = \frac{F\tau}{m}\, du_i + \frac{\Delta v_i}{\tau}\, d\tau - \frac{\Delta v_i}{m}\, dm ,
+d(\Delta v_i) = \frac{F\tau}{m}\, du_i + \frac{\Delta v_i}{\tau}\, d\tau - \frac{\Delta v_i}{m}\, dm .
 \qquad\text{(8.9)}
 ```
 
-and the mass on the other side of the burn, $m' = m e^{\mp\sigma/c}$ with $\sigma = \lvert\Delta v_i\rvert$ and the upper sign in the first half, changes by
+With $\sigma = \lvert\Delta v_i\rvert$ the mass on the other side of the impulse is $m' = m e^{\mp\sigma/c}$ from (8.6), and its differential is
 
 ```math
 dm' = e^{\mp\sigma/c} \left( dm \mp \frac mc\, d\sigma \right), \qquad d\sigma = \frac{\Delta v_i \cdot d(\Delta v_i)}{\sigma} .
 \qquad\text{(8.10)}
 ```
 
-At $u_i = 0$ the length $\sigma$ has no derivative. This matters, because the best solution often has parts without thrust. The class `MGALowThrust(smooth_mass=True)` therefore writes $u_i = w_i d_i$ with $\lvert d_i \rvert = 1$ and $0 \le w_i \le 1$. Then $\sigma = w_i F\tau/m$ is smooth in all variables.
+The magnitude $\sigma$ is not differentiable at $u_i = 0$. This case is relevant, because optimal solutions can contain segments without thrust. The class `MGALowThrust(smooth_mass=True)` therefore uses the form $u_i = w_i d_i$ with a unit vector $d_i$ and a throttle $0 \le w_i \le 1$. Then $\sigma = w_i F\tau/m$ is a smooth function of all variables. A parametrisation of this kind is described in [8], section III.B, with the condition $\lvert d_i \rvert \le 1$ instead of a unit vector.
 
-## 8.5 A flight with flybys
+## 8.5 Low-thrust trajectories with flybys
 
-`lowthrust.MGALowThrust` joins several legs. The unknowns are the launch date, the durations of the legs, the mass at the end of each leg, the velocities $v_\infty$ at the launch, before and after every flyby and, for an arrival without rendezvous, at the target, and all $u_i$. The conditions are
+The class `lowthrust.MGALowThrust` optimises a trajectory that consists of several legs connected by flybys. The variables are the launch epoch, the durations of the legs, the mass at the end of each leg, all controls $u_i$, and the hyperbolic excess velocities $v_\infty$ relative to the planets. The latter are taken at the launch, before and after every flyby and, for an arrival without rendezvous, at the target. A flyby is represented by an instantaneous rotation of the excess velocity: its magnitude is preserved and its turn angle is limited by the smallest admissible periapsis distance ([1], equations 8.52 to 8.54, pp. 426–427, and section 8.9, p. 433). The constraints are
 
 ```math
 \Psi_k = 0, \qquad \lvert v_{\infty,k}^+ \rvert = \lvert v_{\infty,k}^- \rvert, \qquad
 \frac{v_{\infty,k}^- \cdot v_{\infty,k}^+}{\lvert v_{\infty,k}^- \rvert \lvert v_{\infty,k}^+ \rvert} \ge \cos\delta_{\max,k}, \qquad
-\lvert v_{\infty,0} \rvert \le v_{\infty,\max}, \qquad \lvert u_i \rvert \le 1 ,
+\lvert v_{\infty,0} \rvert \le v_{\infty,\max}, \qquad \lvert u_i \rvert \le 1 .
 \qquad\text{(8.11)}
 ```
 
-with $\delta_{\max}$ from (6.17) at the lowest distance allowed. The final mass is maximised with the interior-point program IPOPT, which has to be installed separately; the [installation guide](../INSTALL_GUIDE.md) describes this. `solve_certified` solves the problem twice, first with the $u_i$ and then, from that solution, with the smooth form of section 8.4. If IPOPT reports convergence in the second step, the result satisfies the first-order conditions for a local maximum. Other local maxima may exist.
+The first condition is (8.7) for the leg $k$. The superscripts $-$ and $+$ of $v_{\infty,k}$ denote the values before and after the flyby $k$, and the largest turn angle $\delta_{\max,k}$ follows from (6.16) at the smallest admissible distance. The fourth condition limits the excess velocity at the launch, and the last one is the limit of the thrust from (8.6), in the same form as in [9], equation 5. Constraints of these types for a trajectory with several legs are listed in [8], section II.C.
+
+The final mass is maximised with the interior-point program IPOPT, which has to be installed separately, see the [installation guide](../INSTALL_GUIDE.md). The method `solve_certified` solves the problem twice: first with the controls $u_i$, and then, from this solution, with the smooth form of [section 8.4](#84-derivatives-of-the-leg). If IPOPT reports convergence in the second step, the result satisfies the first-order conditions for a local maximum within the tolerances of the program. Other local maxima with a larger final mass are not excluded.
 
 ## 8.6 Functions
 
 | Name | Meaning |
 | --- | --- |
-| `orbit.edelbaum(r1, r2, di, mu)` | (8.3), km and km/s, `di` in rad |
-| `lowthrust.Spacecraft(mass, thrust, isp)` | kg, N, s; `veff` is $c$ in km/s |
-| `lowthrust.SimsFlanaganLeg(t0, x0, m0, t1, x1, sc, nseg, mu)` | section 8.3; `mismatch(u, m1)`, `mismatch_jacobian(u, m1)`, `solve()`, `to_trajectory(u, m1)` |
-| `lowthrust.MGALowThrust(sequence, t0, tof, sc, …)` | section 8.5; `guess(t0, tofs)`, `guess_from_mga(problem, x)`, `solve(z0)`, `solve_certified(z0)` |
+| `orbit.edelbaum(r1, r2, di, mu)` | total Δv from (8.3) in km/s; radii in km, `di` in rad, `mu` in km³/s² |
+| `lowthrust.Spacecraft(mass, thrust, isp)` | mass in kg, thrust in N, specific impulse in s; `veff` is $c$ in km/s |
+| `lowthrust.SimsFlanaganLeg(t0, x0, m0, t1, x1, sc, nseg, mu)` | the leg of [section 8.3](#83-the-simsflanagan-leg); `mismatch(u, m1)`, `mismatch_jacobian(u, m1)`, `solve()`, `to_trajectory(u, m1)` |
+| `lowthrust.MGALowThrust(sequence, t0, tof, sc, …)` | the problem of [section 8.5](#85-low-thrust-trajectories-with-flybys); `guess(t0, tofs)`, `guess_from_mga(problem, x)`, `solve(z0)`, `solve_certified(z0)` |
+
+The example integrates the averaged rates (8.4) with the steering (8.5) and compares the final velocity and inclination with those prescribed in (8.3). It then compares the derivatives of [section 8.4](#84-derivatives-of-the-leg) with central differences and maximises the final mass of a leg from the Earth to Mars.
 
 ```python
 import numpy as np
@@ -162,8 +174,14 @@ print("final mass [kg]", round(r["m_final"], 2), " feasible:", r["success"])
 
 ## Sources
 
-1. T. N. Edelbaum, *Propulsion requirements for controllable satellites*, ARS Journal 31, 1079–1089 (1961).†
-2. J. A. Sims and S. N. Flanagan, *Preliminary design of low-thrust interplanetary missions*, AAS Paper 99-338 (1999).†
-3. A. E. Petropoulos and J. M. Longuski, *Shape-based algorithm for the automated design of low-thrust, gravity-assist trajectories*, Journal of Spacecraft and Rockets 41, 787–796 (2004). Section on the optimisation procedure in GALLOP.
+1. H. D. Curtis, *Orbital Mechanics for Engineering Students*, 3rd ed., Butterworth-Heinemann (2014).
+2. C. H. Yam, D. Izzo and F. Biscani, *Towards a high fidelity direct transcription method for optimisation of low-thrust trajectories*, arXiv:1004.4539 (2010).
+3. T. N. Edelbaum, *Propulsion requirements for controllable satellites*, ARS Journal 31, 1079–1089 (1961).†
+4. M. Cerf, *Low-thrust transfer between circular orbits using natural precession*, arXiv:1503.00644 (2015).
+5. M. Martinez-Sanchez and P. Lozano, *Space Propulsion*, lecture notes of course 16.522, session 7: *Sub-optimal climb and plane change*, MIT OpenCourseWare (2015).
+6. E. Choi and K. Ho, *Orbital depot location optimization for satellite constellation servicing with low-thrust transfers*, arXiv:2502.15914 (2025).
+7. J. A. Sims and S. N. Flanagan, *Preliminary design of low-thrust interplanetary missions*, AAS Paper 99-338 (1999).†
+8. D. Izzo, H. Holt, G. Acciarini, L. Beauregard and Y. Shimane, *A practical guide to implementing zero-order-hold interplanetary trajectory legs*, arXiv:2605.11043 (2026).
+9. D. Izzo, D. Hennes, L. F. Simões and M. Märtens, *Designing complex interplanetary trajectories for the Global Trajectory Optimization Competitions*, arXiv:1511.00821 (2016).
 
 Works marked † were not available for the check; see the [introduction](README.md#sources).
