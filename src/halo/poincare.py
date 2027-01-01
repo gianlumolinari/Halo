@@ -136,10 +136,12 @@ def follow(model: CR3BP, kind: str, x0, crossings: int, *, t_max: float | None =
 
     With growth=True there is a fifth item: the exponent p of the growth |Φ| ~ tᵖ of the state transition matrix in the
     plane, fitted at STRETCHES moments. On an ordered orbit |Φ| grows in proportion to the time, so p is about 1; on a
-    chaotic one it grows exponentially, and p is large."""
+    chaotic one it grows exponentially, and p is large. With fewer crossings there are fewer moments, two at least."""
     x0 = np.atleast_2d(np.asarray(x0, float))
     n = len(x0)
-    parts = np.diff(np.linspace(0, crossings, STRETCHES + 1).astype(int)).tolist() if growth else [crossings]
+    if growth and crossings < 2:
+        raise ValueError("growth=True needs two crossings or more")
+    parts = np.diff(np.linspace(0, crossings, min(STRETCHES, crossings) + 1).astype(int)).tolist() if growth else [crossings]
     U, V, T = ([[] for _ in range(n)] for _ in range(3))
     end, plane = np.zeros(n, int), np.ix_(range(n), (0, 1, 3, 4), (0, 1, 3, 4))
     x, t, phi, alive = x0.copy(), np.zeros(n), np.tile(np.eye(6), (n, 1, 1)), np.arange(n)

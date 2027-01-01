@@ -258,6 +258,7 @@ class BatchResult:
     ev_index: np.ndarray     # (m, nevmax) zero-based, -1 unused
     ev_t: np.ndarray         # (m, nevmax)
     ev_x: np.ndarray         # (m, nevmax, 6)
+    out_of_bounds: bool = False      # an arc leaves the time span of the ephemeris table
 
     def crossings(self, event_index: int = 0, k: int = 1):
         """States at the k-th occurrence of an event for every arc (NaN if absent)."""
@@ -274,8 +275,8 @@ class BatchResult:
 
 
 def propagate_batch(model: Model, x0, t0, tf, *, stm=False, events=None, rtol=1e-12, atol=1e-12,
-                    hmax=0.0, max_events=8, max_steps=5_000_000) -> BatchResult:
-    """Propagate many independent arcs in one OpenMP call."""
+                    hmax=0.0, max_events=8, max_steps=5_000_000, strict_bounds=False) -> BatchResult:
+    """Propagate many independent arcs in one OpenMP call. At most `max_events` events are kept for each arc."""
     if hasattr(model, "ensure"):
         model.ensure()
     x0 = np.atleast_2d(np.asarray(x0, float))[:, :6]
@@ -286,8 +287,11 @@ def propagate_batch(model: Model, x0, t0, tf, *, stm=False, events=None, rtol=1e
         y0 = np.hstack([x0, np.tile(np.eye(6).ravel(order="F"), (m, 1))])
     else:
         y0 = x0
-    y0 = np.asfortranarray(y0.T)
     evs = list(events or [])
+    if getattr(model, "kernel_id", 0) == 0:
+        return _batch_python(model, x0, t0, tf, stm, evs, rtol, atol, hmax, max(1, max_events))
+    oob = m > 0 and _check_ephem_bounds(model, float(min(t0.min(), tf.min())), float(max(t0.max(), tf.max())), strict=strict_bounds)
+    y0 = np.asfortranarray(y0.T)
     xf, tfin, nevf, ievf, tevf, xevf, status = K.md_propagate_batch(
         model.kernel_id, model.params(), y0, t0, tf, rtol, atol, hmax, max_steps,
         _evdef(evs), max(1, max_events))
@@ -295,7 +299,22 @@ def propagate_batch(model: Model, x0, t0, tf, *, stm=False, events=None, rtol=1e
     if stm:
         phi = np.stack([xf[6:42, i].reshape(6, 6, order="F") for i in range(m)])
     return BatchResult(xf[:6].T.copy(), tfin.copy(), phi, status.copy(), nevf.copy(),
-                       (ievf.T - 1).copy(), tevf.T.copy(), np.transpose(xevf, (2, 1, 0)).copy())
+                       (ievf.T - 1).copy(), tevf.T.copy(), np.transpose(xevf, (2, 1, 0)).copy(), oob)
+
+
+def _batch_python(model, x0, t0, tf, stm, events, rtol, atol, hmax, max_events) -> BatchResult:
+    """propagate_batch for a model written in Python (kernel_id 0), one arc after the other."""
+    n = len(x0)
+    out = BatchResult(np.full((n, 6), np.nan), np.full(n, np.nan), np.full((n, 6, 6), np.nan) if stm else None, np.zeros(n, int),
+                      np.zeros(n, int), np.full((n, max_events), -1), np.full((n, max_events), np.nan), np.full((n, max_events, 6), np.nan))
+    for i in range(n):
+        s = propagate(model, x0[i], t0[i], tf[i], stm=stm, events=events, rtol=rtol, atol=atol, hmax=hmax)
+        out.xf[i], out.tf[i], out.status[i], out.nev[i] = s.xf, s.tf, s.status, min(len(s.events), max_events)
+        if stm:
+            out.stm[i] = s.stm
+        for k, h in enumerate(s.events[:max_events]):
+            out.ev_index[i, k], out.ev_t[i, k], out.ev_x[i, k] = h.index, h.t, h.x[:6]
+    return out
 
 
 def _kepler_split(r0, v0, dt, mu, depth=0, max_depth=8):

@@ -651,12 +651,13 @@ def jacobi_change_dv(moon: Moon, a: float, e: float, dC: float) -> dict:
     """Tangential burn at the far apsis of the planet-centred orbit (a [km],
     e) that changes the Jacobi constant by ``dC``.
 
-    A burn dv along the rotating-frame velocity changes C = 2 Omega - v^2 by
-    -2 v_rot dv, so it is cheapest where the rotating-frame speed is largest:
+    A burn dv along the rotating-frame velocity w changes C = 2 Omega - w^2 by
+    -2 w dv - dv^2, so it is cheapest where the rotating-frame speed is largest:
     at the apsis far from the moon's orbit, where v_rot = |v - r| (inertial
     speed minus the frame's rotation speed, in CR3BP units). This is v_inf
     leveraging written in three-body terms. Returns dv [km/s, signed along
-    the inertial velocity], v_rot [km/s] and the apsis radius [km]."""
+    the inertial velocity], v_rot [km/s] and the apsis radius [km].
+    ValueError if C cannot rise so far there (dC > w^2)."""
     model = moon.cr3bp()
     vstar = model.lstar / model.tstar
     an = a / model.lstar
@@ -664,8 +665,9 @@ def jacobi_change_dv(moon: Moon, a: float, e: float, dC: float) -> dict:
     r = an * (1.0 + e) if an > 1.0 else an * (1.0 - e)
     v = np.sqrt(gm * (2.0 / r - 1.0 / an))
     w = v - r                                   # rotating-frame transverse velocity (signed)
-    # C changes by -2 w dw and dw = dv
-    dv = -dC / (2.0 * w)
+    if dC > w * w:
+        raise ValueError(f"a burn at this apsis raises the Jacobi constant by {w * w:.4g} at most")
+    dv = np.copysign(np.sqrt(w * w - dC), w) - w                   # (w + dv)^2 = w^2 - dC
     return dict(dv=float(dv * vstar), v_rot=float(abs(w) * vstar), r=float(r * model.lstar))
 
 

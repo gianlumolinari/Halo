@@ -196,8 +196,7 @@ def lga_departure(vinf_E, et_dep, *, window_days=6.0, r_leo=C.RADIUS["EARTH"] + 
         best, info = np.inf, None
         for vout in outs:
             vinf_out = vout - vM
-            dv_fb = float(K.md_flyby(3, vinf_in, vinf_out, np.zeros(3), MU_M, 0, 0, rp_min)[1])
-            rp = float(K.md_flyby(3, vinf_in, vinf_out, np.zeros(3), MU_M, 0, 0, rp_min)[2])
+            dv_fb, rp = (float(q) for q in K.md_flyby(3, vinf_in, vinf_out, np.zeros(3), MU_M, 0, 0, rp_min)[1:3])
             if rp < rp_min:
                 dv_fb = float(K.md_flyby(2, vinf_in, vinf_out, np.zeros(3), MU_M, 0, 0, rp_min)[1])
                 rp = rp_min

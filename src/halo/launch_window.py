@@ -194,7 +194,7 @@ def compute_launch_windows(
             ep_win = ep0 + t
             in_corridor = az_range_deg is None or az_range_deg[0] <= az["az_rot_deg"] <= az_range_deg[1]
             out.append(dict(
-                utc=ep_win.iso(0, with_scale=False) + " UTC",
+                utc=ep_win.to_scale("UTC").iso(0, with_scale=False) + " UTC",
                 et=float(ep_win.et),
                 gmst_deg=float(math.degrees(ep_win.gmst()) % 360.0),
                 node=node,

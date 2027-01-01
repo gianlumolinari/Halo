@@ -16,13 +16,17 @@ from typing import Optional
 
 import numpy as np
 
+from .time import LEAP_SECONDS, TT_MINUS_TAI
+
 KERNELS_DIR = Path(__file__).resolve().parent / "data" / "kernels"
 _J2000_UTC = _dt.datetime(2000, 1, 1, 12, 0, 0, tzinfo=_dt.timezone.utc)
 
 
 def et_to_utc_str(et_s: float, seconds: bool = False) -> str:
-    """SPICE TDB seconds past J2000 -> ISO UTC string (69.184 s behind TDB, as since 2017)."""
-    dt = _J2000_UTC + _dt.timedelta(seconds=float(et_s) - 69.184)
+    """SPICE TDB seconds past J2000 -> ISO UTC string, with the leap seconds of its date (TDB is taken as TT: below 2 ms)."""
+    at = 51544.5 + float(et_s) / 86400.0
+    behind = TT_MINUS_TAI + max((s for mjd, s in LEAP_SECONDS if at >= mjd + (s + TT_MINUS_TAI) / 86400.0), default=10.0)
+    dt = _J2000_UTC + _dt.timedelta(seconds=float(et_s) - behind + 0.5)          # to the nearest second: strftime cuts
     return dt.strftime("%Y-%m-%d %H:%M:%S UTC" if seconds else "%Y-%m-%d %H:%M UTC")
 
 

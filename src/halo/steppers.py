@@ -162,7 +162,7 @@ def run(problem: Problem, key: str | Method, revolutions: int = 100, evaluations
     clock = time.perf_counter() - clock
     x, e = x.T, e.copy()
     if status:
-        good = np.flatnonzero(e == 0.0)
+        good = np.flatnonzero(~x.any(axis=1))                           # the records after the failure are empty
         k = int(good[0]) if len(good) else nrec
         x, e = x[:k], e[:k]
     return Run(m, np.arange(1, len(x) + 1) * every / n, x, e / abs(h0), n * m.evaluations, 1.0 / n, clock, bool(status))

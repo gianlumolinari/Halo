@@ -94,6 +94,10 @@ class GravityField:
     wdot: float = 0.0               # rad/s
     slot: int = 1                   # 1 to 8: place in the Fortran table; models used at the same time need different ones
 
+    def __post_init__(self):
+        if self.slot not in range(1, 9):
+            raise ValueError(f"slot must be from 1 to 8, not {self.slot}")
+
     @property
     def degree(self) -> int:
         return len(self.C) - 1

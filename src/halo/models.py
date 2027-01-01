@@ -224,55 +224,6 @@ class ER3BP(Model):
     def params(self):
         return np.array([self.mu, self.e], float)
 
-    def f(self, nu: float, x) -> np.ndarray:
-        px, py, pz, vx, vy, vz = (float(v) for v in np.asarray(x, float)[:6])
-        mu, e = self.mu, self.e
-        dx1 = px + mu
-        dx2 = px - 1.0 + mu
-        r1 = float(np.sqrt(dx1 * dx1 + py * py + pz * pz))
-        r2 = float(np.sqrt(dx2 * dx2 + py * py + pz * pz))
-        r1_3 = max(r1 * r1 * r1, 1e-30)
-        r2_3 = max(r2 * r2 * r2, 1e-30)
-        om_x = px - (1.0 - mu) * dx1 / r1_3 - mu * dx2 / r2_3
-        om_y = py - (1.0 - mu) * py / r1_3 - mu * py / r2_3
-        om_z = -(1.0 - mu) * pz / r1_3 - mu * pz / r2_3
-        ec = e * float(np.cos(nu))
-        fac = 1.0 / (1.0 + ec)
-        return np.array([
-            vx, vy, vz,
-            2.0 * vy + fac * om_x,
-            -2.0 * vx + fac * om_y,
-            fac * (om_z - ec * pz),
-        ], float)
-
-    def A(self, nu: float, x) -> np.ndarray:
-        """Exact analytical 6x6 Jacobian df/dx in pulsating–rotating coordinates."""
-        px, py, pz = (float(v) for v in np.asarray(x, float)[:3])
-        mu, e = self.mu, self.e
-        dx1, dx2 = px + mu, px - 1.0 + mu
-        r1_2 = dx1 * dx1 + py * py + pz * pz
-        r2_2 = dx2 * dx2 + py * py + pz * pz
-        r1 = max(float(np.sqrt(r1_2)), 1e-12)
-        r2 = max(float(np.sqrt(r2_2)), 1e-12)
-        m1_r13, m2_r23 = (1.0 - mu) / (r1_2 * r1), mu / (r2_2 * r2)
-        m1_r15, m2_r25 = 3.0 * m1_r13 / r1_2, 3.0 * m2_r23 / r2_2
-        s3 = m1_r13 + m2_r23
-        oxx = 1.0 - s3 + m1_r15 * dx1 * dx1 + m2_r25 * dx2 * dx2
-        oyy = 1.0 - s3 + (m1_r15 + m2_r25) * py * py
-        ozz = -s3 + (m1_r15 + m2_r25) * pz * pz
-        oxy = (m1_r15 * dx1 + m2_r25 * dx2) * py
-        oxz = (m1_r15 * dx1 + m2_r25 * dx2) * pz
-        oyz = (m1_r15 + m2_r25) * py * pz
-        ec = e * float(np.cos(nu))
-        fac = 1.0 / (1.0 + ec)
-        J = np.zeros((6, 6), float)
-        J[0, 3] = J[1, 4] = J[2, 5] = 1.0
-        J[3, 0], J[3, 1], J[3, 2] = fac * oxx, fac * oxy, fac * oxz
-        J[4, 0], J[4, 1], J[4, 2] = fac * oxy, fac * oyy, fac * oyz
-        J[5, 0], J[5, 1], J[5, 2] = fac * oxz, fac * oyz, fac * (ozz - ec)
-        J[3, 4], J[4, 3] = 2.0, -2.0
-        return J
-
     def scale(self, nu):
         """Instantaneous pulsating scale ``rho(nu) = (1 - e^2) / (1 + e cos nu)``,
         derivative ``d rho / d nu``, and true-anomaly rate ``d nu / d tau`` [rad/TU]."""
@@ -633,12 +584,6 @@ class ER4BP(ER3BP):
     def params(self):
         return np.array([self.mu, self.e, float(self.split), self.m4, self.a4, self.e4, self.n4, self.M4, *self.P4, *self.Q4], float)
 
-    def f(self, nu, x):
-        return Model.f(self, nu, x)
-
-    def A(self, nu, x):
-        return Model.A(self, nu, x)
-
     def fourth_position(self, nu) -> np.ndarray:
         """X4 at the true anomalies nu, in the pulsating-rotating axes."""
         nu = np.asarray(nu, float)
@@ -742,8 +687,12 @@ class EphemerisNBody(Model):
             srp_scale = self.eps if (not self.eps_bodies or "SRP" in self.eps_bodies) else 1.0
             p += [isun, srp_scale * self.srp_k * s if self.srp_k else 0.0]
         if self.j2 or shadow or gslot:
-            k = np.asarray(self.pole, float)
-            p += [self.j2, self.j2_radius / self.lstar, *(k / np.linalg.norm(k)), 1.0 if self.figure else 0.0]
+            j2, j2_radius, k = self.j2, self.j2_radius, np.asarray(self.pole, float)
+            if gslot and not j2 and self.gravity_field.degree >= 2:
+                # the kernel takes the field of the centre from the table; these three give its attraction by the other bodies (figure)
+                g = self.gravity_field
+                j2, j2_radius, k = -np.sqrt(5.0) * float(g.C[2, 0]), g.radius, np.asarray(g.rpole, float)[2]
+            p += [j2, j2_radius / self.lstar, *(k / np.linalg.norm(k)), 1.0 if self.figure else 0.0]
         if shadow or gslot:
             p += [float(shadow), (self.shadow_radius or C.RADIUS[self.center.upper()]) / self.lstar, C.RADIUS["SUN"] / self.lstar, float(gslot)]
         return np.array(p)

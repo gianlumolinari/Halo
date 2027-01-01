@@ -72,7 +72,7 @@ class PythonConsoleDock(QtWidgets.QDockWidget):
         bar = QtWidgets.QHBoxLayout()
         b_run = QtWidgets.QPushButton("Run (⌘↩)")
         b_run.setProperty("role", "primary")
-        b_run.clicked.connect(self.run_script)
+        b_run.clicked.connect(lambda: self.run_script())
         b_open = QtWidgets.QPushButton("Open .py")
         b_open.clicked.connect(self._open_file)
         b_save = QtWidgets.QPushButton("Save .py")

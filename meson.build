@@ -1,5 +1,5 @@
 project('halo', 'c', 'fortran',
-  version : '0.9.0',
+  version : '0.12.0',
   meson_version : '>= 1.1.0',
   default_options : ['warning_level=1', 'buildtype=release', 'optimization=3'])
 

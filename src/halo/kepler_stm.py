@@ -55,7 +55,7 @@ def kepler_stm(r0, v0, dt: float, mu: float) -> tuple[np.ndarray, np.ndarray, np
         chi = sgn * np.sqrt(-a) * np.log(max(abs(arg), 1e-12))
     else:
         h = np.linalg.norm(np.cross(r0, v0))
-        p = h * h / mu
+        p = max(h * h / mu, 1e-12 * r0m)                          # first guess only; 0 on a straight line through the centre
         s = 0.5 * np.arctan(1.0 / max(1e-15, 3.0 * np.sqrt(mu / p**3) * abs(dt)))
         w = np.arctan(np.tan(s) ** (1.0 / 3.0))
         chi = np.sign(dt) * np.sqrt(p) * 2.0 / np.tan(2.0 * w)

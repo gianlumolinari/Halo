@@ -139,7 +139,7 @@ def polyhedron_gravity(r, verts, faces, rho_kgm3: float) -> dict:
     """Werner & Scheeres (1996) exact constant-density polyhedron gravity.
 
     ``r`` and ``verts`` in km; ``rho_kgm3`` in kg/m³ (converted internally to kg/km³).
-    Returns ``{potential, accel, laplacian_omega_f, volume_km3}``.
+    Returns ``{potential, accel, solid_angle_sum, volume_km3}``; the sum of the solid angles is 4 pi inside the body and 0 outside.
     """
     r = np.asarray(r, float).reshape(3)
     V = np.asarray(verts, float)
@@ -225,7 +225,7 @@ def surface_slope_and_geopotential(verts, faces, rho_kgm3: float, omega_vec) -> 
 
 
 def marsden_nongrav_accel(r_km, v_kms, A1: float, A2: float, A3: float = 0.0,
-                          *, r0_au: float = 2.808, alpha: float = 0.111262, m: float = 2.15, n: float = 5.093, k: float = 4.6142) -> np.ndarray:
+                          *, r0_au: float = 2.808, alpha: float = 0.1112620426, m: float = 2.15, n: float = 5.093, k: float = 4.6142) -> np.ndarray:
     """Marsden–Sekanina–Yeomans comet non-gravitational acceleration [km/s²].
     ``A1, A2, A3`` in ``AU/day²`` (radial, transverse, normal)."""
     from .constants import AU, DAY

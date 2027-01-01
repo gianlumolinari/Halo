@@ -439,11 +439,14 @@ def path_to_sequence(path, curves):
 def bplane(vinf_in, vinf_out, mu, k_ref=(0.0, 0.0, 1.0)):
     """B-plane coordinates of a flyby from the incoming and outgoing v_inf
     (planet-relative, km/s). S = incoming asymptote, T = S x k_ref (normalised),
-    R = S x T. Returns dict with |B|, B.T, B.R [km], rp [km] and turn angle."""
+    R = S x T. Returns dict with |B|, B.T, B.R [km], rp [km] and turn angle.
+    T is not defined for an asymptote along k_ref: ValueError."""
     vi, vo = np.asarray(vinf_in, float), np.asarray(vinf_out, float)
     V = 0.5 * (np.linalg.norm(vi) + np.linalg.norm(vo))
     S = vi / np.linalg.norm(vi)
     T = np.cross(S, k_ref)
+    if np.linalg.norm(T) < 1e-12 * np.linalg.norm(k_ref):
+        raise ValueError("the incoming asymptote is along k_ref, which leaves the axis T of the B-plane open: choose another k_ref")
     T /= np.linalg.norm(T)
     R = np.cross(S, T)
     delta = np.arccos(np.clip(S @ (vo / np.linalg.norm(vo)), -1, 1))

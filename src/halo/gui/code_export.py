@@ -236,7 +236,7 @@ def into_ephemeris(page, r, title):
     note = f". The files are on this computer{': ' + note if note else ''}; de440s.bsp is also at\n# naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets"
     extra = [b for b in r["bodies"] if b not in m.primaries]
     flat = r["center"] in E.OBLATENESS
-    kw.update(title=title, x0=r["x0_cr3bp"], period=float(r["period"]), revs=int(r["revs"]), per_rev=int(r["patches_per_rev"]), et0=float(first),
+    kw.update(title=title, tstar=E.time_unit(m), x0=r["x0_cr3bp"], period=float(r["period"]), revs=int(r["revs"]), per_rev=int(r["patches_per_rev"]), et0=float(first),
               date=S_date(r["epoch"]), centre=code[r["center"]], first=code[p1], second=code[p2], gm=float(eph.gm[r["center"]]), mu_real=float(mu_real),
               others_names=", ".join(_name(b) for b in r["bodies"]), samples=int(r["samples"]), base=20001,
               radius1=float(K.RADIUS.get(p1, 0.0)), radius2=float(K.RADIUS.get(p2, 0.0)), centre_name=_name(r["center"]),
@@ -650,6 +650,7 @@ def fidelity(page):
     if not r:
         raise NothingToShow("Press “Compare the models” first.")
     from .. import spice
+    from ..ephemeris_system import time_unit
     from ..models import BCP, CR3BP
     m, ang, res = r["model"], r["angles"], r["results"]
     job = page._jobs["fidelity_compare_job"]["kw"]
@@ -661,7 +662,7 @@ for name, q in out["results"].items():
     b = BCP.system(r["system"], eps=job.get("eps_bcr4bp", 1.0))
     ref = r["reference"] if r["reference"] in ("cr3bp", "er3bp", "bcr4bp") else "cr3bp"
     kw = _model_parts(CR3BP.system(r["system"]))
-    kw.update(title=f"How much the model matters, {kw['p1']}–{kw['p2']}", x0=np.asarray(job["x0_syn"], float), days=r["duration_days"], n=len(r["tau_grid"]),
+    kw.update(title=f"How much the model matters, {kw['p1']}–{kw['p2']}", tstar=time_unit(m), x0=np.asarray(job["x0_syn"], float), days=r["duration_days"], n=len(r["tau_grid"]),
               e=ang["e_used"], nu0=ang["nu0_deg"], th0=ang["theta_s0_deg"], fourth=_name(b.fourth_body) if b.fourth_body != "SUN" else "the Sun",
               ms=b.ms * b.eps, as_=b.a_s, ws=b.omega_s, ref=ref, ref_up=ref.upper(), ref_name=f"the {ref.upper()}")
     note, expect = "", {}

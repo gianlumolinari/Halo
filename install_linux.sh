@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Linux installer for Halo (Ubuntu/Debian, Fedora, Arch)
-# Usage: bash install_linux.sh [--no-system-deps] [--env-name halo]
+# Usage: bash install_linux.sh [--no-system-deps] [--env-name=halo]
 set -euo pipefail
 
 ENV_NAME="halo"

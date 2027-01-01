@@ -27,6 +27,8 @@ DAY = 86400.0
 
 def time_to_radius(c3, rp, r):
     """Time [s] from perigee rp to radius r on the outbound branch of the conic with energy c3/2."""
+    if abs(c3) < 1e-7:                                           # the parabola (Barker's equation); the conics beside it cancel digits
+        return float(np.sqrt(2.0 * (r - rp) / MU_E) * (r + 2.0 * rp) / 3.0)
     a = -MU_E / c3
     e = 1.0 - rp / a
     if c3 < 0:
@@ -46,9 +48,7 @@ def c3_for(rp, r, tof):
     if tof >= time_to_radius(lo, rp, r):
         return None
     f = lambda c: time_to_radius(c, rp, r) - tof                 # noqa: E731
-    if f(-1e-6) < 0:
-        return float(brentq(f, lo, -1e-6, xtol=1e-12))
-    return float(brentq(f, 1e-6, 60.0, xtol=1e-12))
+    return float(brentq(f, lo, 60.0, xtol=1e-12))
 
 
 def _insertion(vinf, rp):
@@ -189,10 +189,10 @@ def integrate(s, tol_km=1.0):
             x = x + step
         F = miss([x])[0] - np.array([side * want, 0.0])
         if abs(F[0]) < 5.0 and (best is None or abs(x[0]) < abs(best[0][0])):
-            best = (x, F)
+            best = (x, F, side)
     if best is None:
         return dict(s, integrated=None)
-    x, F = best
+    x, F, side = best
     x0 = _start(s, x)
     te, y = _perilunes(m, [x0], moon, days)[0]
     d, w = y[:3] - moon(te), y[3:] - moon(te, 1)
@@ -206,4 +206,4 @@ def integrate(s, tol_km=1.0):
     return dict(s, integrated=dict(t=t, path=path, states=X, moon=moon(t), dv_tli=dv1, dv_loi=dv2, total=dv1 + dv2, tof=te,
                                    h_moon=dn - R_M, speed_perilune=wn, vinf=float(np.sqrt(max(wn**2 - 2 * MU_M / dn, 0.0))),
                                    c3=float((np.linalg.norm(s["v0"]) + x[0]) ** 2 - 2 * MU_E / np.linalg.norm(s["r0"])),
-                                   miss_km=float(F[0]), direction="same sense as the transfer" if F[0] + want > 0 else "opposite"))
+                                   miss_km=float(F[0]), direction="same sense as the transfer" if side > 0 else "opposite"))

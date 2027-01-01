@@ -17,7 +17,7 @@ ro = optimise(mga, "jde", gens=400, seed=0)
 print(f"ballistic E-V-M (powered flybys, rendezvous): {ro.f:.3f} km/s")
 lt = MGALowThrust(["EARTH", "VENUS", "MARS"], (t0 - 200, t0 + 200), [(100, 400), (150, 600)],
                   Spacecraft(1500.0, 0.5, 3000.0), nseg=10, vinf_max=2.0)
-r = lt.solve(lt.guess_from_mga(mga, ro.x), maxiter=3000)
+r = lt.solve(lt.guess_from_mga(mga, ro.x), maxiter=1000)
 print(f"low thrust: feasible={r['feasible']}, final mass {r['m_final']:.1f} kg "
       f"(propellant {1500 - r['m_final']:.1f} kg), TOF {np.round(r['tof'])} d, launch v_inf {r['vinf_dep']:.2f} km/s")
 fig, ax = plt.subplots(1, 2, figsize=(12, 5.5))
