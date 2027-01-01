@@ -178,7 +178,7 @@ def correct_symmetric(model: CR3BP, x0, half_period: float, *, sym: str = "xz", 
             return np.append(F, X[k] - val), np.vstack([DF, e])
 
     r = newton(fun, X, tol=tol, maxiter=maxiter)
-    if not r.converged:
+    if not r.converged and not r.residuals[-1] < 1e-10:          # a very unstable orbit cannot be closed to 1e-12 in double precision
         raise RuntimeError(f"symmetric correction did not converge (|F| = {r.residuals[-1]:.2e})")
     xs = np.zeros(6)
     xs[list(spec["free"])] = r.x[:3]
@@ -289,14 +289,56 @@ class OrbitFamily:
         return out or [int(np.argmin(abs(cs-C)))]
 
     def at_jacobi(self, C: float, sym: str | None = None, *, seed_index=None) -> PeriodicOrbit:
-        """Member at Jacobi constant C, re-corrected at fixed energy."""
+        """Member at Jacobi constant C, re-corrected at fixed energy.
+
+        The guess is interpolated between two neighbouring members that have C between them, one of them the nearest member
+        (or `seed_index`), and the result has to be as near to them as they are to each other: where the orbits change fast with C the
+        correction can otherwise end on an orbit of another family."""
         Cs = self.jacobi
         i = int(np.argmin(np.abs(Cs - C))) if seed_index is None else seed_index
         o = self.orbits[i]
-        if (sym or o.symmetry) == "none":
-            return correct_at_jacobi(self.model, o.x0, o.period, C, family=self.name)
-        return correct_symmetric(self.model, o.x0, o.period / 2, sym=sym or o.symmetry, fix="jacobi",
-                                 jacobi=C, family=self.name)
+        sym = sym or o.symmetry
+
+        def correct(x0, period):
+            if sym == "none":
+                return correct_at_jacobi(self.model, x0, period, C, family=self.name)
+            return correct_symmetric(self.model, x0, period / 2, sym=sym, fix="jacobi", jacobi=C, family=self.name)
+        pairs = [self.orbits[j] for j in (i + 1, i - 1) if 0 <= j < len(Cs) and Cs[i] != Cs[j] and (Cs[i] - C) * (Cs[j] - C) <= 0]
+        for q in pairs:
+            s = (C - o.jacobi) / (q.jacobi - o.jacobi)
+            va, vb = np.append(o.x0, o.period), np.append(q.x0, q.period)
+            room = np.linalg.norm(vb - va) + 1e-4
+            guesses = [lambda: ((1 - s) * o.x0 + s * q.x0, (1 - s) * o.period + s * q.period), lambda: (o.x0, o.period)]
+            guesses.append(lambda: self._walk(o, q, C, sym))
+            for guess in guesses:
+                try:
+                    r = correct(*guess())
+                except RuntimeError:
+                    continue
+                if np.linalg.norm(np.append(r.x0, r.period) - 0.5 * (va + vb)) < room:
+                    return r
+        return correct(o.x0, o.period) if not pairs else self._none(C)
+
+    def _none(self, C):
+        raise RuntimeError(f"no member of the family was found at C = {C:.6f} between its neighbours")
+
+    def _walk(self, a, b, C, sym):
+        """A guess at C between two members, reached from the first one in small steps along the family."""
+        if sym == "none":
+            for c in np.linspace(a.jacobi, C, 9)[1:-1]:
+                a = correct_at_jacobi(self.model, a.x0, a.period, c)
+            return a.x0, a.period
+        free = list(_SYM[sym]["free"])
+        va, vb = (np.append(o.x0[free], o.period / 2) for o in (a, b))
+        side, step = np.sign(C - a.jacobi), float(np.linalg.norm(vb - va))
+
+        def passed(X):
+            x0 = np.zeros(6)
+            x0[free] = X[:3]
+            return side * (self.model.jacobi(x0) - C) >= 0
+        near = continue_family(self.model, a, n=200, ds=step / 40, ds_max=step / 10, sym=sym, direction=vb - va, stop=passed).orbits
+        m = min(near, key=lambda o: abs(o.jacobi - C))
+        return m.x0, m.period
 
     def table(self):
         return np.array([[o.jacobi, o.period, o.stability, *o.x0] for o in self.orbits])
@@ -642,7 +684,7 @@ def zero_velocity_surface(model: CR3BP, C: float, *, reach=1.6, depth=None, n=13
 
     def on_edges(A, B):
         """Points of the surface on the edges between the nodes A and B, each edge once: (points, number of each edge)."""
-        lo, hi = np.minimum(A, B), np.maximum(A, B)
+        lo, hi = np.minimum(A, B).astype(np.int64), np.maximum(A, B).astype(np.int64)       # the key needs 64 bits, also in a browser
         key, number = np.unique(lo * g.size + hi, return_inverse=True)
         lo, hi = key // g.size, key % g.size
         swap = ~inside.ravel()[lo]
@@ -739,24 +781,27 @@ class Manifold:
         return self.phases[ok], t[ok], x[ok]
 
     def tubes(self, n_traj=40, n=300, t_max=None):
-        """Dense samples of a subset of manifold arcs for 3D plotting."""
-        sign = -1.0 if self.stable else 1.0
+        """Dense samples of a subset of manifold arcs for 3D plotting, up to `t_max` [TU] from the orbit if it is given."""
         out = []
         for i in np.linspace(0, len(self.seeds) - 1, min(n_traj, len(self.seeds))).astype(int):
             tf = self.result.tf[i]
+            if t_max is not None:
+                tf = float(np.copysign(min(abs(tf), abs(t_max)), tf))
             sol = propagate(self.orbit.model, self.seeds[i], 0.0, tf, t_eval=np.linspace(0, tf, n))
             out.append(sol.x)
-        del sign
         return out
 
 
 def manifold_directions(po: PeriodicOrbit):
-    """Unstable and stable eigenvectors of the monodromy matrix (real)."""
+    """Largest multiplier with the unstable and stable eigenvectors of the monodromy matrix. ValueError for an orbit that is
+    not unstable, and for one whose largest multipliers are complex: it has no single real direction."""
     lam, V = po.eig()
     iu = int(np.argmax(np.abs(lam)))
     is_ = int(np.argmin(np.abs(lam)))
     if abs(lam[iu]) < 1 + 1e-6:
         raise ValueError("orbit is not unstable: no hyperbolic manifolds")
+    if abs(np.imag(lam[iu])) > 1e-6 * abs(lam[iu]):
+        raise ValueError("the largest multipliers of this orbit are complex: its manifolds have no single real direction")
     return np.real(lam[iu]), np.real(V[:, iu]), np.real(V[:, is_])
 
 
@@ -1031,11 +1076,14 @@ def bridge(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, T_guess=None, maxiter=400) 
     """Close a spatial connection whose section traces do not intersect with
     two impulses: start from the closest (y, z) pair of crossings, then
     minimise |dv1| + |dv2| over (tau_a, t_a, tau_b, t_b, T) with Nelder-Mead;
-    the transfer arc is found by single shooting on the departure velocity."""
+    the transfer arc is found by single shooting on the departure velocity.
+    RuntimeError if a manifold does not reach the section or no arc is found."""
     from scipy.optimize import minimize
     m = Wu.orbit.model
     pa, ta, xa = Wu.crossings(k_u)
     pb, tb, xb = Ws.crossings(k_s)
+    if not len(xa) or not len(xb):
+        raise RuntimeError("bridge: a manifold does not reach the section")
     D = np.linalg.norm(xa[:, None, 1:3] - xb[None, :, 1:3], axis=2)
     i, j = np.unravel_index(np.argmin(D), D.shape)
     gap = D[i, j]
@@ -1071,8 +1119,11 @@ def bridge(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, T_guess=None, maxiter=400) 
     p0 = np.array([pa[i], ta[i] - 0.5 * T0, pb[j], tb[j] + 0.5 * T0, T0])
     r = minimize(cost, p0, method="Nelder-Mead",
                  options=dict(maxiter=maxiter, xatol=1e-7, fatol=1e-6, initial_simplex=None))
-    c = cost(r.x)
-    A, v, B = cache[tuple(np.round(r.x, 12))][1]
+    cost(r.x)
+    found = cache.get(tuple(np.round(r.x, 12)), (None, None))[1]
+    if found is None:
+        raise RuntimeError("bridge: no arc between the two manifolds was found")
+    A, v, B = found
     end = propagate(m, np.r_[A[:3], v], 0.0, r.x[4]).xf
     return Bridge(A, v, B, float(r.x[4]), float(np.linalg.norm(v - A[3:]) * m.vstar),
                   float(np.linalg.norm(B[3:] - end[3:]) * m.vstar), r.x)

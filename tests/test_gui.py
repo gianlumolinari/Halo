@@ -418,7 +418,7 @@ def test_family_browser_bifurcation_to_halo_headless(window):
     cr.pin_orbit()
     assert cr.pinned is cr.orbit()
     cr.continue_halo("N")
-    assert "halo" in cr.fam.name.lower() and cr.kind.currentText() == "halo-N"
+    assert "halo" in cr.fam.name.lower() and cr.kind.currentData() == "halo-N"
     import json
     from pathlib import Path
     cat = json.loads((Path(S.__file__).resolve().parent / "data" / "jpl_periodic_subset.json").read_text(encoding="utf-8"))
@@ -430,8 +430,8 @@ def test_family_browser_bifurcation_to_halo_headless(window):
     assert c is not None and c["key"] == "halo-1-N" and c["dx0"] < 1e-8 and c["dT"] < 1e-8
     assert abs(c["stability"] - c["stability_catalogue"]) / c["stability_catalogue"] < 1e-6
     assert "Catalogue (halo-1-N)" in cr.stab_info.text()
-    cr.kind.setCurrentText("dro")
-    assert not cr.point.isEnabled()
+    cr.kind.setCurrentText("dro")                            # a family about the Moon
+    assert cr.point.currentText() == "Moon" and cr.kind.currentData() == "dro"
 
 
 def test_lunar_flyby_timeline_order():

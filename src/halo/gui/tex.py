@@ -392,6 +392,7 @@ class LiveText(QtCore.QObject):
         super().__init__(parent)
         self.first = lesson                                # before the general equations of the page
         self._source, self.lesson, self.diagram = "", lesson, diagram      # diagram: instead of the one of the page
+        self.title = ""                                    # a section of its own, above the general equations
 
     def set_math(self, source):
         """The text, or a function that writes it: it is called when the text is looked at for the first time."""

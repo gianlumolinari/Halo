@@ -1,4 +1,4 @@
-"""The stored spatial families, the quasi-periodic orbits and the numbers used to compare orbits."""
+"""The stored families, the quasi-periodic orbits and the numbers used to compare orbits."""
 import json
 from pathlib import Path
 
@@ -10,7 +10,8 @@ from halo import constants as K
 from halo import orbit_metrics, special_orbits as SO
 
 M = SO.model()
-PERIODIC = list(SO.periodic_names().values())
+PERIODIC = SO.names(periodic=True)
+PLANAR = {"short4", "long4", "short5", "long5", "dpo", "lpo_east", "lpo_west"}
 TORI = [k for k in SO.load() if k not in PERIODIC]
 JPL = json.loads((Path(__file__).parent / "data" / "jpl_special_orbits.json").read_text(encoding="utf-8"))
 
@@ -32,17 +33,19 @@ def test_units_are_those_of_the_jpl_catalogue():
 
 @pytest.mark.parametrize("key", PERIODIC)
 def test_orbits_close_with_another_integrator(key):
-    """First, shown and last member with scipy's DOP853: back at the start, clear of both bodies, out of the plane."""
+    """First, shown and last member with scipy's DOP853: back at the start, clear of both bodies, in the plane or out of it."""
     fam = SO.family(key)
     for i in sorted({0, SO.load()[key]["show"], len(fam) - 1}):
         o = fam[i]
         s = flow(o.x0, o.period, t_eval=np.linspace(0, o.period, 4000))
         grow = max(1.0, float(np.max(np.abs(np.linalg.eigvals(o.monodromy)))))
-        assert np.linalg.norm(s.y[:, -1] - o.x0) < 1e-10 * grow + 1e-9, (key, i)
         earth, moon = M.min_altitudes_km(s.y.T)
+        low = 30 if moon < 300 else 1                         # a low pass over the Moon enlarges the differences of the integrators
+        assert np.linalg.norm(s.y[:, -1] - o.x0) < low * (1e-10 * grow + 1e-9), (key, i)
         assert earth > 100 and moon > 20, (key, i)
         # a family can start or end on a planar one; the member shown first is well out of the plane
-        assert np.abs(s.y[2]).max() > (0.02 if i == SO.load()[key]["show"] else 1e-5), (key, i)
+        z = np.abs(s.y[2]).max()
+        assert z < 1e-9 if key in PLANAR else z > (0.02 if i == SO.load()[key]["show"] else 1e-5), (key, i)
 
 
 @pytest.mark.parametrize("key", PERIODIC)
@@ -50,10 +53,20 @@ def test_member_between_two_stored_ones(key):
     fam, i = SO.family(key), SO.load()[key]["show"]
     j = i + 1 if i + 1 < len(fam) else i - 1
     C = 0.5 * (fam.jacobi[i] + fam.jacobi[j])
-    o = fam.at_jacobi(C)
+    o = fam.at_jacobi(C, seed_index=i)
     assert abs(o.jacobi - C) < 1e-10
     lo, hi = sorted((fam.period[i], fam.period[j]))
     assert lo - 1e-2 < o.period < hi + 1e-2
+
+
+def test_member_at_a_jacobi_constant_stays_in_the_family():
+    """Where the orbits change fast with C, the correction from the nearest member alone fails or ends on another family."""
+    for key, i in (("dpo", 7), ("lpo_west", 0), ("lpo_west", 5), ("p2ho2", 22), ("p6dro", 0), ("axial3", 22), ("axial4", 24)):
+        fam = SO.family(key)
+        C = 0.5 * (fam.jacobi[i] + fam.jacobi[i + 1])
+        o = fam.at_jacobi(C, seed_index=i)
+        lo, hi = sorted(fam.period[i:i + 2])
+        assert abs(o.jacobi - C) < 1e-9 and lo - 1e-2 < o.period < hi + 1e-2, (key, i)
 
 
 @pytest.mark.parametrize("key", list(JPL["families"]))
@@ -62,13 +75,78 @@ def test_against_the_jpl_catalogue(key):
     fam = SO.family(key)
     for row in JPL["families"][key]["rows"]:
         x0, C, T, nu = np.array(row[:6]), row[6], row[7], row[8]
-        o = fam.at_jacobi(C)
-        assert abs(o.period - T) < 1e-8 and abs(o.stability - nu) < 1e-6 * nu + 1e-6
+        between = (fam.jacobi[:-1] - C) * (fam.jacobi[1:] - C) <= 0                 # C can belong to two members: the one with this period
+        off = np.abs(fam.period[:-1] + (C - fam.jacobi[:-1]) * np.diff(fam.period) / np.diff(fam.jacobi) - T)
+        o = fam.at_jacobi(C, seed_index=int(np.argmin(np.where(between, off, np.inf))) if between.any() else None)
+        # a start low over the Moon makes the entries of the monodromy matrix large, and the index loses digits with them
+        assert abs(o.period - T) < 1e-8 and abs(o.stability - nu) < 1e-6 * nu + 1e-6 + 1e-9 * np.linalg.norm(o.monodromy, 2)
         t = np.linspace(0, T, 6000)
         theirs, mine = flow(x0, T, t_eval=t).y[:3].T, o.states(6000).x[:, :3]
         moon = np.array([1 - M.mu, 0, 0])
         for q in (lambda X: np.linalg.norm(X - moon, axis=1).max(), lambda X: np.abs(X[:, 2]).max()):
             assert abs(q(theirs) - q(mine)) < 2e-6
+
+
+def test_every_family_belongs_to_one_point():
+    """The selector offers only the families about the selected point, each of them under one point."""
+    from halo import workflows as S
+    places = S.family_places("earth-moon")
+    assert places == ["L1", "L2", "L3", "L4", "L5", "Moon"] and S.family_places("jupiter-europa") == ["L1", "L2", "L3", "Europa"]
+    choices = {p: S.family_choices("earth-moon", p) for p in places}
+    stored = [k for p in places for k in choices[p] if k in SO.load()]
+    assert sorted(stored) == sorted(PERIODIC)
+    assert set(choices["L4"]) == {"short4", "long4", "vertical4", "axial4"} and "axial4" not in choices["L1"]
+    assert set(choices["L1"]) == {"lyapunov", "halo-N", "halo-S", "vertical", "axial1"}
+    for p in places:
+        assert len(set(choices[p].values())) == len(choices[p])
+    for system in ("sun-earth", "jupiter-europa"):
+        assert set(S.family_choices(system, "L2")) == {"lyapunov", "halo-N", "halo-S", "vertical"}
+
+
+def _parent(origin):
+    """Member of the original family from its Jacobi constant and period, computed again."""
+    from halo import cr3bp
+    C, T = origin["C"], origin["T"]
+    if origin["family"] == "halo":
+        fam = cr3bp.halo_family(M, origin["point"], branch="N", n=150)
+    elif origin["family"] == "dro":
+        fam = cr3bp.continue_family(M, cr3bp.dro_seed(M), n=60)
+    else:
+        fam = cr3bp.continue_family(M, cr3bp.vertical_seed(M, origin["point"]), n=150)
+    return fam.at_jacobi(C, seed_index=int(np.argmin(np.hypot(fam.jacobi - C, fam.period - T))))
+
+
+@pytest.mark.parametrize("key", [k for k, e in SO.load().items() if e.get("origin")])
+def test_the_name_states_the_family_it_branches_from(key):
+    """At the stored origin an index of the original orbit is cos(2 pi/q), and the branch has q times the period there."""
+    o, fam = SO.load()[key]["origin"], SO.family(key)
+    q, p = o["multiple"], _parent(o)
+    assert abs(p.period - o["T"]) < 1e-3
+    assert min(abs(np.real(nu) - np.cos(2 * np.pi / q)) for nu in p.stability_indices()) < 2e-3
+    near = int(np.argmin(np.abs(fam.period - q * o["T"]) + np.abs(fam.jacobi - o["C"])))
+    assert min(near, len(fam) - 1 - near) < 4 and abs(fam.period[near] - q * o["T"]) < 0.02 * q * o["T"] and abs(fam.jacobi[near] - o["C"]) < 0.02
+    if "(P" in SO.load()[key]["name"]:
+        assert f"(P{q}" in SO.load()[key]["name"]
+
+
+def test_period_doublings_are_numbered_by_the_perilune_radius():
+    r = [_parent(SO.load()[k]["origin"]).min_altitudes_km()[1] for k in ("butterfly", "p2ho2")]
+    s = [_parent(SO.load()[k]["origin"]).min_altitudes_km()[1] for k in ("p4ho1", "p4ho2")]
+    assert r[0] < r[1] and s[0] < s[1]
+
+
+@pytest.mark.parametrize("key", ["short", "long", "vertical", "axial"])
+def test_families_of_l5_are_the_mirror_images_of_those_of_l4(key):
+    a, b = SO.family(key + "4"), SO.family(key + "5")
+    i = SO.load()[key + "4"]["show"]
+    assert np.allclose(a[i].x0 * [1, -1, 1, -1, 1, -1], b[i].x0, atol=1e-9) and abs(a[i].stability - b[i].stability) < 1e-6 * a[i].stability
+    assert SO.load()[key + "5"]["point"] == "L5" and "L4" not in SO.load()[key + "5"]["note"]
+
+
+def test_keys_of_an_earlier_version():
+    assert SO.orbit("cage6")["key"] == "p6dro"
+    with pytest.raises(KeyError, match="There is no family"):
+        SO.orbit("crown")
 
 
 @pytest.mark.parametrize("key", TORI)

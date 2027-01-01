@@ -43,9 +43,7 @@ def _zimovan(p):
 
 
 def _broucke(p):
-    _combo(p.system, "earth-moon")
-    _combo(p.point, "L1")
-    _combo(p.kind, "lyapunov")
+    p.choose("earth-moon", "L1", "lyapunov")
     p.compute_family()
 
 

@@ -23,53 +23,58 @@ from halo.solvers import continuation, newton
 OUT = Path(__file__).resolve().parents[1] / "src" / "halo" / "data" / "special_orbits.json"
 M = CR3BP.system("earth-moon")
 FREE = {"xz": [0, 2, 4], "x-axis": [0, 4, 5]}
-FLOWERS, CAGES, LARGE, POINTS, QUASI = ("Loops over a pole of the Moon", "Around the Moon", "Around the Earth and the Moon",
-                                        "About a libration point", "Quasi-periodic")
-
-# key, group, name, how (see make), member shown first (0 to 1), note
+# Names: the JPL catalogue and Doedel et al. (2007); for families that leave another family where its period is multiplied,
+# the convention Pm[originating family]n of Zimovan-Spreen, Howell and Davis (2020): m times the period, n counts such
+# bifurcations of the halo family in the order of the perilune radius.
+# key, point, name, how (see make), member shown first (0 to 1), note
+MOON = "Moon"
 ENTRIES = [
-    ("butterfly", FLOWERS, "Butterfly", dict(jpl=("butterfly", None, "N"), T=(2.0, 9.0)), 0.75,
-     "Two wings, two low passes over the Moon per period. It branches from the L2 halo family where the period doubles."),
-    ("dragonfly", FLOWERS, "Dragonfly", dict(jpl=("dragonfly", None, "N"), T=(5.5, 7.2)), 0.5,
-     "A family of the JPL catalogue with high loops on one side of the Moon."),
-    ("fan5", FLOWERS, "Fan of five", dict(parent="halo_L1", q=5, p=1, C=2.94120, side="a", sign=-1), 0.7,
-     "Five loops spread like a hand, one low pass over the Moon after each."),
-    ("fan6", FLOWERS, "Fan of six", dict(parent="halo_L2", q=6, p=1, C=3.03399, side="b", sign=-1), 0.75,
-     "Branches from the L2 halo family at six times its period."),
-    ("crown", FLOWERS, "Crown", dict(parent="halo_L1", q=5, p=1, C=2.93126, side="a", sign=-1, skip=17), 0.9,
-     "Eight loops stand in a ring over one side of the Moon."),
-    ("trefoil", CAGES, "Trefoil", dict(parent="lyap_L1", q=6, p=1, C=2.98693, side="a", sign=-1), 0.3,
-     "Three broad loops. Along the family they close around the Moon."),
-    ("cage6", CAGES, "Cage, six turns", dict(parent="dro", q=6, p=1, C=3.02344, side="b", sign=1), 0.95,
-     "Branches from the distant retrograde orbits at six times their period. The first members are nearly flat; the last ones "
-     "wrap the Moon on all sides."),
-    ("cage7", CAGES, "Cage, seven turns", dict(parent="dro", q=7, p=1, C=3.04985, side="b", sign=1), 0.95,
-     "The same kind of branch at seven times the period of the distant retrograde orbit."),
-    ("cage8", CAGES, "Cage, eight turns", dict(parent="dro", q=8, p=1, C=3.07336, side="a", sign=1), 0.95,
-     "The same kind of branch at eight times the period of the distant retrograde orbit."),
-    ("knot", CAGES, "Knot", dict(parent="halo_L2", q=7, p=3, C=3.01716, side="a", sign=-1), 0.7,
-     "Turns in many planes about the Moon in one orbit."),
-    ("spiral", LARGE, "Spiral", dict(parent="halo_L1", q=6, p=1, C=3.11308, side="a", sign=1), 0.97,
-     "Winds down from the Earth-Moon plane and back, in the rotating frame. The members have periods of three months."),
-    ("bowl", LARGE, "Bowl", dict(parent="halo_L2", q=8, p=1, C=3.11293, side="a", sign=1), 0.97,
-     "Many turns about the Earth and the Moon that draw the shape of a bowl in the rotating frame."),
-    ("rings", LARGE, "Stacked rings", dict(parent="vert_L3", q=8, p=1, C=-1.28954, side="a", sign=1), 0.97,
-     "Branches from the vertical family of L3 at eight times its period."),
-    ("shell", LARGE, "Shell", dict(parent="vert_L3", q=8, p=1, C=-1.28954, side="a", sign=-1, skip=53), 0.8,
-     "Turns wound on a surface shaped like a shell, through the Earth-Moon plane and back."),
-    ("axial2", POINTS, "Axial, L2", dict(jpl=("axial", 2, None), T=(0, 99)), 0.6,
-     "Joins the planar Lyapunov orbits of L2 to its vertical orbits. It is symmetric about the x axis."),
-    ("axial4", POINTS, "Axial, L4", dict(jpl=("axial", 4, None), T=(0, 99)), 0.45,
-     "An orbit about L4 without the symmetries of the other families."),
-    ("vertical4", POINTS, "Vertical, L4", dict(jpl=("vertical", 4, None), T=(0, 99)), 0.35,
-     "A figure of eight across the Earth-Moon plane at L4, 60° ahead of the Moon."),
-    ("quasihalo", QUASI, "Quasi-halo, L2", dict(torus="halo", L="L2"), 1.0,
-     "Never closes: it winds on a torus around a halo orbit."),
-    ("lissajous1", QUASI, "Lissajous, L1", dict(torus="vertical", L="L1"), 1.0,
-     "Never closes: it winds on a torus around a vertical orbit of L1."),
-    ("lissajous2", QUASI, "Lissajous, L2", dict(torus="vertical", L="L2"), 1.0,
-     "Never closes: it winds on a torus around a vertical orbit of L2. Gaia and Planck flew orbits of this kind about L2 of "
-     "the Sun and the Earth."),
+    ("axial1", "L1", "Axial", dict(jpl=("axial", 1, None)), 0.5,
+     "Connects the planar Lyapunov family of L1 to the vertical family of L1."),
+    ("axial2", "L2", "Axial", dict(jpl=("axial", 2, None)), 0.6,
+     "Connects the planar Lyapunov family of L2 to the vertical family of L2."),
+    ("axial3", "L3", "Axial", dict(jpl=("axial", 3, None)), 0.5,
+     "Connects the planar Lyapunov family of L3 to the vertical family of L3."),
+    ("butterfly", "L2", "Butterfly (P2HO1)", dict(jpl=("butterfly", None, "N"), T=(2.0, 9.0), origin=("halo", "L2", 2, 3.05802, 1.3743)), 0.75,
+     "Leaves the halo family of L2 at a period doubling. Two lobes, one on each side of the Moon."),
+    ("p4ho1", "L2", "Period-4 halo (P4HO1)", dict(parent="halo_L2", q=4, p=1, C=3.01902, side="b", sign=-1, n=160), 0.6,
+     "Leaves the halo family of L2 where the period is multiplied by four."),
+    ("p2ho2", "L2", "Period-2 halo (P2HO2)", dict(parent="halo_L2", q=2, p=1, C=3.01714, side="a", sign=-1, n=500), 0.6,
+     "Leaves the halo family of L2 at its second period doubling, in the order of the perilune radius."),
+    ("p4ho2", "L2", "Period-4 halo (P4HO2)", dict(parent="halo_L2", q=4, p=1, C=3.01590, side="b", sign=-1, n=160), 0.6,
+     "Leaves the halo family of L2 where the period is multiplied by four, at a larger perilune radius than P4HO1."),
+    ("p6ho1", "L2", "Period-6 halo (P6HO1)", dict(parent="halo_L2", q=6, p=1, C=3.03399, side="b", sign=-1), 0.75,
+     "Leaves the halo family of L2 where the period is multiplied by six."),
+    ("dragonfly", "L2", "Dragonfly", dict(jpl=("dragonfly", None, "N"), T=(5.4, 7.2), origin=("halo", "L2", 2, 3.02313, 2.7581)), 0.5,
+     "A family of the JPL catalogue. Leaves the halo family of L2 at a period doubling."),
+    ("p8v", "L3", "Period-8 vertical (P8V)", dict(parent="vert_L3", q=8, p=1, C=-1.28954, side="a", sign=1), 0.97,
+     "Leaves the vertical family of L3 where the period is multiplied by eight."),
+    ("short4", "L4", "Short-period", dict(jpl=("short", 4, None)), 0.25,
+     "Planar orbits about L4 that approach the linear motion of the shorter period at the libration point."),
+    ("long4", "L4", "Long-period", dict(jpl=("longp", 4, None)), 0.3,
+     "Planar orbits about L4 that approach the linear motion of the longer period at the libration point."),
+    ("vertical4", "L4", "Vertical", dict(jpl=("vertical", 4, None)), 0.35,
+     "Emanates from L4 perpendicular to the plane of the primaries."),
+    ("axial4", "L4", "Axial (W4)", dict(jpl=("axial", 4, None)), 0.45,
+     "Axial in the JPL catalogue, W4 in Doedel et al. (2007). Connects the vertical family of L4 to the halo family of L1."),
+    ("dpo", MOON, "Distant prograde (DPO)", dict(jpl=("dpo", None, None), T=(0.6, 99)), 0.45,
+     "Planar prograde orbits about the Moon."),
+    ("lpo_east", MOON, "Low prograde, eastern (LoPO)", dict(jpl=("lpo", None, "E")), 0.5,
+     "Planar prograde orbits about the Moon, eastern branch of the JPL catalogue."),
+    ("lpo_west", MOON, "Low prograde, western (LoPO)", dict(jpl=("lpo", None, "W"), T=(0.5, 99)), 0.4,
+     "Planar prograde orbits about the Moon, western branch of the JPL catalogue."),
+    ("p6dro", MOON, "Period-6 DRO (P6DRO)", dict(parent="dro", q=6, p=1, C=3.02344, side="b", sign=1), 0.95,
+     "Leaves the distant retrograde orbits where the period is multiplied by six."),
+    ("p7dro", MOON, "Period-7 DRO (P7DRO)", dict(parent="dro", q=7, p=1, C=3.04985, side="b", sign=1), 0.95,
+     "Leaves the distant retrograde orbits where the period is multiplied by seven."),
+    ("p8dro", MOON, "Period-8 DRO (P8DRO)", dict(parent="dro", q=8, p=1, C=3.07336, side="a", sign=1), 0.95,
+     "Leaves the distant retrograde orbits where the period is multiplied by eight."),
+    ("quasihalo", "L2", "Quasi-halo", dict(torus="halo", L="L2"), 1.0,
+     "Quasi-periodic orbits on tori about a halo orbit of L2."),
+    ("lissajous1", "L1", "Lissajous", dict(torus="vertical", L="L1"), 1.0,
+     "Quasi-periodic orbits on tori about a vertical orbit of L1."),
+    ("lissajous2", "L2", "Lissajous", dict(torus="vertical", L="L2"), 1.0,
+     "Quasi-periodic orbits on tori about a vertical orbit of L2."),
 ]
 
 
@@ -97,8 +102,8 @@ def _other_crossing(po, sym):
     return cr3bp.PeriodicOrbit(M, _start(x[FREE[sym]], sym), po.period, symmetry=sym)
 
 
-def branch(parent, q, p, C, side, sign, n=70, skip=0):
-    """Members of the family that leaves `parent` at Jacobi constant C with q times its period."""
+def branch(parent, q, p, C, side, sign, n=70):
+    """Members of the family that leaves `parent` at Jacobi constant C with q times its period, and the orbit it leaves."""
     fam = parent_family(parent)
     sym, nu, target = fam[0].symmetry, fam.indices(), np.cos(2 * np.pi * p / q)
     f0 = f1 = None
@@ -137,18 +142,27 @@ def branch(parent, q, p, C, side, sign, n=70, skip=0):
         F, D = cr3bp._sym_residual(M, Y, sym)
         return np.append(F, out @ (Y - X) - sign * 2e-3), np.vstack([D, out])
     r = newton(step, X + sign * 2e-3 * out, tol=1e-11, maxiter=20)
-    if not r.converged:
+    if not r.converged or np.linalg.norm(r.x - X) > 0.01:     # a distant solution belongs to another family
         raise RuntimeError(f"{parent} {q}:{p}: the first step on the branch did not converge")
     mem = continuation(lambda Y: cr3bp._sym_residual(M, Y, sym), r.x, n=n, ds=3e-3, ds_max=0.03, direction=sign * out).members
-    return [(_start(Y, sym), 2 * Y[3]) for Y in mem][skip:]
+    return [(_start(Y, sym), 2 * Y[3]) for Y in mem], po
 
 
 # ------------------------------------------------------------------ JPL
 def catalogue(query, T):
     fam = cr3bp.from_catalogue(M, "earth-moon", query[0], libr=query[1], branch=query[2])
     rows = [o for o in fam.orbits if T[0] <= o.period <= T[1]]
+    rows = rows[::max(1, len(rows) // 400)]
+    # the catalogue lists the members by Jacobi constant, which has extrema along a family: follow the curve in (C, T) instead
+    P = np.array([[float(o.catalogue["jacobi"]), o.period] for o in rows])
+    P = (P - P.min(0)) / np.ptp(P, axis=0)
+    left, k, order = np.ones(len(rows), bool), 0, []
+    while left.any():
+        left[k] = False
+        order.append(rows[k])
+        k = int(np.argmin(np.where(left, np.linalg.norm(P - P[k], axis=1), np.inf)))
     out = []
-    for o in rows[::max(1, len(rows) // 240)]:
+    for o in order:
         try:
             out.append(_periodic(o.x0, o.period))
         except RuntimeError:
@@ -162,6 +176,9 @@ def _periodic(x0, T):
     x = po.x0.copy()
     if abs(x[2]) < 1e-9 and x[5] < 0:                          # the catalogue mixes an orbit with its mirror image
         x[[2, 5]] *= -1
+    h = propagate(M, x, 0.0, po.period / 2).xf
+    if max(np.abs(x[1:4]).max(), np.abs(h[1:4]).max()) < 1e-9 and h[0] < x[0]:
+        x = np.array([h[0], 0.0, 0.0, 0.0, h[4], abs(h[5])])    # of the two crossings of the x axis the one at the smaller x
     return x, po.period
 
 
@@ -238,19 +255,32 @@ def check(members, keep=26):
 
 
 def make(entry):
-    key, group, name, how, show, note = entry
+    key, point, name, how, show, note = entry
+    out = dict(key=key, point=point, name=name, note=note, kind="periodic", source="computed with Halo")
     if "torus" in how:
         mem = torus(how["torus"], how["L"])
-        kind, info = "torus", f"{len(mem)} tori"
+        out.update(kind="torus", turns=26)
+        info = f"{len(mem)} tori"
     else:
-        raw = catalogue(how["jpl"], how["T"]) if "jpl" in how else branch(**how)
+        if "jpl" in how:
+            raw = catalogue(how["jpl"], how.get("T", (0, 99)))
+            out["source"] = "JPL three-body periodic orbit catalogue"
+            if "origin" in how:
+                kind, L, q, C, T = how["origin"]
+                fam = parent_family(f"{kind}_{L}")
+                po = fam.at_jacobi(C, seed_index=int(np.argmin(np.abs(fam.jacobi - C) + np.abs(fam.period - T))))
+                out["origin"] = dict(family=kind, point=L, multiple=q, C=po.jacobi, T=po.period)
+        else:
+            raw, po = branch(**how)
+            kind, _, L = how["parent"].partition("_")
+            out["origin"] = dict(family={"vert": "vertical"}.get(kind, kind), point=L or MOON, multiple=how["q"], C=po.jacobi, T=po.period)
         mem, jump, left = check(raw)
         mem = [dict(x0=[float(v) for v in x], T=float(T)) for x, T in mem]
-        kind, info = "periodic", f"{len(mem)} members, {left} left out, largest step {jump:.3f}"
+        C = [float(M.jacobi(np.array(q["x0"]))) for q in mem]
+        info = (f"{len(mem)} members, {left} left out, largest step {jump:.3f}, C {C[0]:.4f} to {C[-1]:.4f}, T {mem[0]['T']:.3f} to {mem[-1]['T']:.3f}, "
+                f"origin {out.get('origin')}")
     print(f"{key}: {info}", flush=True)
-    src = "JPL three-body periodic orbit catalogue" if "jpl" in how else "computed with Halo"
-    return dict(key=key, group=group, name=name, note=note, kind=kind, source=src, show=round(show * (len(mem) - 1)),
-                **({"turns": 26} if kind == "torus" else {}), members=mem)
+    return dict(out, show=round(show * (len(mem) - 1)), members=mem)
 
 
 def main():
@@ -258,6 +288,7 @@ def main():
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args()
     todo = [e for e in ENTRIES if not a.only or e[0] in a.only]
+    print(f"{len(todo)} of {len(ENTRIES)} families", flush=True)
     with ProcessPoolExecutor(max_workers=8) as ex:
         jobs = {e[0]: ex.submit(make, e) for e in todo}
         done, bad = {}, []

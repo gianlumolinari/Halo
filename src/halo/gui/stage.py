@@ -173,6 +173,7 @@ class Stage(QtWidgets.QWidget):
         if self.facts.rows and (scenes or not inputs):
             fw = max(210, self.facts.sizeHint().width())
             self.facts.setGeometry(W - fw - GAP, top, fw, fh)
+            fh = self.facts.height()
         elif self.facts.rows:
             room = max(room - fh - GAP, 160)
         if inputs:
@@ -184,7 +185,14 @@ class Stage(QtWidgets.QWidget):
                 self.facts.setGeometry(GAP, top + h + GAP, w, fh)
         self.facts.raise_()
         for s in scenes:
-            s.set_insets(left, 0, fw + GAP if fw else 0)
+            # the scene goes beside the results, or in a narrow window under them, where more room is left
+            beside = (W - left - fw - GAP, s.height())
+            low = top + fh + GAP - s.mapTo(self, QtCore.QPoint(0, 0)).y()
+            under = (W - left, s.height() - low)
+            if fw and min(under) > 1.25 * min(beside):
+                s.set_insets(left, low, 0)
+            else:
+                s.set_insets(left, 0, fw + GAP if fw else 0)
         shown = tabs.shown()
         for place in ("_place_overlay", "_place"):                                               # the time bar of a player
             if hasattr(shown, place) and hasattr(shown, "time_bar"):

@@ -68,8 +68,21 @@ def _esc_amp(text: str) -> str:
     return re.sub(r"(?<!&)&(?!&)", "&&", str(text))
 
 
+class _Group(QtWidgets.QGroupBox):
+    """The layout keeps the row heights of the width it was made with; the wrapped texts need them for the width it has."""
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self.layout().invalidate()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if e.size().width() != e.oldSize().width():
+            self.layout().invalidate()
+
+
 def _group(title, rows):
-    g = QtWidgets.QGroupBox(_esc_amp(title))
+    g = _Group(_esc_amp(title))
     f = QtWidgets.QFormLayout(g)
     f.setLabelAlignment(QtCore.Qt.AlignRight)
     f.setFieldGrowthPolicy(QtWidgets.QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)

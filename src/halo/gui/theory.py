@@ -245,11 +245,11 @@ THEORY: dict[str, Theory] = {
             (r"Quasi-periodic orbits: the closed curve $\mathbf{v}(\theta)$ is invariant under the flow $\varphi_T$ over the time $T$ and is rotated by the angle $\rho$ (Gómez and Mondelo, eqs. 7 and 8)",
              r"\varphi_T(\mathbf{v}(\theta))=\mathbf{v}(\theta+\rho)"),
         ),
-        steps=("Choose the system, the libration point and the family, and press Compute family.",
+        steps=("Choose the system, the libration point or the smaller primary, and one of the families about it, and press Compute family.",
                "Select one orbit with the member slider, or by a click on a point in the Family tab.",
                "Compute its manifolds, add it to the tab Compare, or press Correct in the ephemeris model; the page Differential correction, under Learn, displays the computation of such an orbit.",
                "In the tab Station-keeping, set the navigation errors and the manoeuvre execution errors and press Compute the cost to run a Monte Carlo simulation.",
-               "In the tab Tori, choose a size and press Compute the torus to compute quasi-periodic orbits about the selected orbit."),
+               "In the tab Quasi-periodic orbits, choose a size and press Compute the torus to compute the invariant torus about the selected orbit."),
         read=("Orbits that intersect the surface of a primary are omitted unless Omit orbits that intersect a primary is cleared, under More options.",
               r"The cost of station-keeping is the mean total $\Delta v$ of the simulated trajectories in the CR3BP. Solar radiation pressure and the differences between the CR3BP and the ephemeris model are not included and "
               "are additional contributions."),
@@ -258,7 +258,7 @@ THEORY: dict[str, Theory] = {
                  f"{_PARKER}, eqs. (2.1)–(2.8) and (2.38)–(2.43)",
                  f"{_PAVLAK}, eqs. (3.12) and (3.66)",
                  "Muralidharan, PhD thesis, Purdue University (2021), eq. (4.1) and Chapter 5, and Parker and Anderson (2013), Section 6.6, for stability and station-keeping",
-                 "Gómez and Mondelo, Physica D 157 (2001) 283, and Olikara, PhD thesis, University of Colorado Boulder (2016), for tori; further sources are given in the theory of the tab Tori"),
+                 "Gómez and Mondelo, Physica D 157 (2001) 283, and Olikara, PhD thesis, University of Colorado Boulder (2016), for tori; further sources are given in the theory of the tab Quasi-periodic orbits"),
     ),
     "OrbitTransferPage": Theory(
         diagram="transfer",
@@ -492,7 +492,7 @@ THEORY: dict[str, Theory] = {
         steps=("Choose the orbit, the initial epoch and the duration.",
                "Press Compare the models and examine the distance between the trajectories.",
                "Under More options, choose Corrected in each model to correct the trajectory by multiple shooting in every model without manoeuvres; the distance from the CR3BP trajectory is then the displacement that this "
-               "correction requires."),
+               "correction requires. If the correction in the ephemeris model does not converge, the masses of the bodies other than the primaries are increased from zero in four steps."),
         read=(r"On an unstable periodic orbit a small difference between two models is multiplied by the largest Floquet multiplier $\lambda$ in every period, in the linear approximation. A large final distance therefore reflects "
               "the sensitivity of the orbit to its initial conditions rather than the difference between the models.",),
         sources=("Szebehely, Theory of Orbits (1967), Section 10.3, eqs. (50′) and (50″), for the elliptic problem",
@@ -522,7 +522,7 @@ THEORY: dict[str, Theory] = {
 }
 
 
-def theory_html(cls_name: str, live: str = "", lesson: bool = False, diagram: str | None = None) -> str:
+def theory_html(cls_name: str, live: str = "", lesson: bool = False, diagram: str | None = None, title: str = "") -> str:
     """Text of the panel for tex.MathView: formulas between dollar signs. `live` is the part with the numbers of the page;
     in a lesson it comes first and the general part is folded."""
     t = THEORY.get(cls_name)
@@ -534,8 +534,11 @@ def theory_html(cls_name: str, live: str = "", lesson: bool = False, diagram: st
     if lesson:
         out = [picture, live, section("General equations", True), f"<p>{t.what}</p>", general]
     else:
-        out = [f"<p>{t.what}</p>", picture, section("Governing equations"), general]
-        if live:
+        out = [f"<p>{t.what}</p>", picture]
+        if title:
+            out += [section(title), live]
+        out += [section("Governing equations"), general]
+        if live and not title:
             out += [section("Numerical values for the current inputs"), live]
     if cls_name == "CorrectionPage":
         from .correction_page import mathematics_html
@@ -604,7 +607,8 @@ class TheoryDrawer(QtWidgets.QFrame):
         live = self.page.current_live() if self.page is not None else None
         top = live is not self._from
         self._from = live
-        self.view.set_math(theory_html(self.cls_name, live.source() if live else "", bool(live and live.first), live.diagram if live else None))
+        self.view.set_math(theory_html(self.cls_name, live.source() if live else "", bool(live and live.first), live.diagram if live else None,
+                                       live.title if live else ""))
         self._name()
         if top:
             self.view.verticalScrollBar().setValue(0)

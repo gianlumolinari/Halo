@@ -75,6 +75,29 @@ ORBIT = (255, 157, 72)                       # the selected orbit
 from .family_tools import FamilyTools, columns
 
 
+class FamilyBox(QtWidgets.QComboBox):
+    """The families about one point. A key, or a name of an earlier version in a saved session, selects its family, also at another point."""
+    OLD = {"Butterfly": "butterfly", "Dragonfly": "dragonfly", "Fan of six": "fan6", "Cage, six turns": "cage6", "Cage, seven turns": "cage7",
+           "Cage, eight turns": "cage8", "Stacked rings": "rings", "Axial, L2": "axial2", "Axial, L4": "axial4", "Vertical, L4": "vertical4"}
+
+    def __init__(self, page):
+        super().__init__()
+        self._page = page
+
+    def findText(self, text, *a):
+        i = super().findText(text, *a)
+        if i < 0:
+            try:
+                self._page.choose(self._page.system.currentText(), self._page.point.currentText(), self.OLD.get(text, text))
+            except KeyError:
+                pass                                         # a family that no longer exists: the selection stays as it is
+            i = self.currentIndex()
+        return i
+
+    def setCurrentText(self, text):
+        self.setCurrentIndex(self.findText(text))
+
+
 class CR3BPPage(FamilyTools, Page):
     title = "Periodic orbits"
     MORE_INPUTS = ("Family details", "Manifold details")
@@ -86,13 +109,11 @@ class CR3BPPage(FamilyTools, Page):
         self.system = QtWidgets.QComboBox()
         self.system.addItems(SYSTEMS)
         self.point = QtWidgets.QComboBox()
-        self.point.addItems(["L1", "L2", "L3"])
-        self.kind = QtWidgets.QComboBox()
-        self.kind.addItems(["lyapunov", "halo-N", "halo-S", "vertical", "dro"])
-        from ..special_orbits import periodic_names
-        self.stored = periodic_names()                       # families kept with Halo, for the Earth-Moon system
-        self.kind.insertSeparator(self.kind.count())
-        self.kind.addItems(list(self.stored))
+        self.point.setToolTip("A libration point, or the smaller of the two primaries")
+        self.kind = FamilyBox(self)                          # the families about `point`: the name, and the key of S.family
+        from ..special_orbits import names
+        self.stored = set(names(periodic=True))              # families kept with Halo, for the Earth-Moon system
+        self._fill_places()
         self.n = _ispin(60, 10, 400, 10)
         self.chk_clearance = QtWidgets.QCheckBox("Omit orbits that intersect a primary")
         self.chk_clearance.setChecked(True)
@@ -103,7 +124,7 @@ class CR3BPPage(FamilyTools, Page):
         self.chk_clearance.toggled.connect(self._reapply_clearance)
         go = _button("Compute family", primary=True)
         go.clicked.connect(self.compute_family)
-        self.form.addWidget(_group("Family of periodic orbits", [("System", self.system), ("Libration point", self.point),
+        self.form.addWidget(_group("Family of periodic orbits", [("System", self.system), ("Orbits about", self.point),
                                                                  ("Family", self.kind), go]))
         self.form.addWidget(_group("Family details", [("Members", self.n), self.chk_clearance]))
         self.member = QtWidgets.QSlider(QtCore.Qt.Horizontal)
@@ -131,7 +152,7 @@ class CR3BPPage(FamilyTools, Page):
         self.tmax = _spin(4.0, 0.5, 30.0, 0.5, 1, "TU")
         self.pin_btn = _button("Pin this orbit as reference")
         self.pin_btn.clicked.connect(self.pin_orbit)
-        self.halo_n, self.halo_s = _button("Continue halo N from the bifurcation"), _button("… halo S")
+        self.halo_n, self.halo_s = _button("Northern halo from the bifurcation"), _button("Southern halo")
         self.halo_n.clicked.connect(lambda: self.continue_halo("N"))
         self.halo_s.clicked.connect(lambda: self.continue_halo("S"))
         for b_ in (self.halo_n, self.halo_s):
@@ -196,7 +217,7 @@ class CR3BPPage(FamilyTools, Page):
         self.tabs.addTab(self.station_tab, "Station-keeping")
         from .torus_tab import TorusTab
         self.torus_tab = TorusTab(self)
-        self.tabs.addTab(self.torus_tab, "Tori")
+        self.tabs.addTab(self.torus_tab, "Quasi-periodic orbits")
         self.tabs.addTab(self.compare_tab, "Compare")
         self.tabs.addTab(self.special_tab, "More families")
         self.tabs.addTab(self.eph, "Ephemeris")
@@ -206,10 +227,16 @@ class CR3BPPage(FamilyTools, Page):
         self._tab_shown()
         self.tubes = []
         self._labels = {}
-        self.system.currentTextChanged.connect(self.preview)
-        self.point.currentTextChanged.connect(self._family_inputs_changed)
-        self.kind.currentTextChanged.connect(self._family_inputs_changed)
-        self.kind.currentTextChanged.connect(self._kind_changed)
+        from .family_theory import family_html
+        self._family_html = family_html
+        self.stored_text = self.live_text(self.special_tab)
+        self.special_tab.fam_cb.currentIndexChanged.connect(self._stored_theory)
+        self._stored_theory()
+        self.family_text = self.live_text()                  # last: for the tabs without a text of their own
+        self.system.currentTextChanged.connect(self._system_changed)
+        self.point.currentTextChanged.connect(self._fill_kinds)
+        self.kind.currentIndexChanged.connect(self._kind_changed)
+        self._kind_changed()
         self.preview()
 
     def theme_changed(self):
@@ -220,29 +247,75 @@ class CR3BPPage(FamilyTools, Page):
         w = self.tabs.shown()
         self.controls_scroll.setVisible(w is not self.special_tab)
 
-    def _kind_changed(self, k):
-        self.point.setEnabled(k != "dro" and k not in self.stored)
-        self.n.setEnabled(k not in self.stored)
-        if k in self.stored and self.system.currentText() != "earth-moon":
-            self.system.setCurrentText("earth-moon")
+    def _fill_places(self):
+        """The libration points and the smaller primary of the system."""
+        places, old = S.family_places(self.system.currentText()), self.point.currentText()
+        self.point.blockSignals(True)
+        self.point.clear()
+        self.point.addItems(places)
+        self.point.setCurrentText(old if old in places else places[-1] if old and old[0] != "L" else places[0])
+        self.point.blockSignals(False)
+        self._fill_kinds()
+
+    def _fill_kinds(self, *_):
+        """The families about the selected point or body; the kind of family stays the same where it exists."""
+        old, was = self.kind.currentData(), self.kind.currentText()
+        self.kind.blockSignals(True)
+        self.kind.clear()
+        for key, name in S.family_choices(self.system.currentText(), self.point.currentText()).items():
+            self.kind.addItem(name, key)
+        i = self.kind.findData(old)
+        self.kind.setCurrentIndex(max(0, i if i >= 0 else QtWidgets.QComboBox.findText(self.kind, was)))
+        self.kind.blockSignals(False)
+        self.kind.currentIndexChanged.emit(self.kind.currentIndex())
+
+    def _system_changed(self, *_):
+        self._fill_places()
+        self.preview()
+
+    def _kind_changed(self, *_):
+        self._family_theory()
+        self._family_inputs_changed()
+
+    def _stored_theory(self, *_):
+        from ..special_orbits import entry, title
+        key = self.special_tab.key()
+        self.stored_text.title = f"Selected family: {title(key)}"
+        self.stored_text.set_math(self._family_html("earth-moon", entry(key)["point"], key))
+
+    def _family_theory(self):
+        system, point, key = self.system.currentText(), self.point.currentText(), self.kind.currentData()
+        self.n.setEnabled(key not in self.stored)
+        self.family_text.title = f"Selected family: {S.family_title(system, point, key)}"
+        self.family_text.set_math(self._family_html(system, point, key))
+
+    def choose(self, system, point, kind):
+        """Set the selectors to a family. A family that is not about `point` brings its own point."""
+        from ..special_orbits import RENAMED
+        kind = RENAMED.get(kind, kind)
+        if kind in self.stored:
+            system = "earth-moon"
+        self.system.setCurrentText(system)
+        if kind not in S.family_choices(system, point):
+            point = next((p for p in S.family_places(system) if kind in S.family_choices(system, p)), None)
+            if point is None:
+                raise KeyError(kind)
+        self.point.setCurrentText(point)
+        self.kind.setCurrentIndex(self.kind.findData(kind))
 
     def open_stored(self, key, member):
         """A family of `special_orbits` as the family of the page, with this member selected."""
-        from ..special_orbits import load
-        for box, text in ((self.system, "earth-moon"), (self.kind, load()[key]["name"])):
-            box.setCurrentText(text)
+        self.choose("earth-moon", None, key)
 
         def done(fam):
             self.compute_done(fam)
             self.member.setValue(member)
             self.tabs.setCurrentWidget(self.scene)
-        self.run("family", done, guard=self.family_key, system="earth-moon", point=self.point.currentText(),
-                 kind=self.kind.currentText(), n=self.n.value())
+        self.run("family", done, guard=self.family_key, system="earth-moon", point=self.point.currentText(), kind=key, n=self.n.value())
 
     def open_orbit(self, po, system, point, kind):
         """An orbit from another page, with the family it belongs to."""
-        for box, text in ((self.system, system), (self.point, point), (self.kind, kind)):
-            box.setCurrentText(text)
+        self.choose(system, point, kind)
 
         def done(r):
             self.compute_done(r["family"])
@@ -251,7 +324,7 @@ class CR3BPPage(FamilyTools, Page):
         self.run("family_through", done, guard=self.family_key, po=po, n=self.n.value())
 
     def family_key(self):
-        return (self.system.currentText(), self.point.currentText(), self.kind.currentText(), self.n.value())
+        return (self.system.currentText(), self.point.currentText(), self.kind.currentData(), self.n.value())
 
     def orbit_key(self):
         return (self.family_key(), id(self.fam), id(self._po))
@@ -281,7 +354,7 @@ class CR3BPPage(FamilyTools, Page):
 
     def compute_family(self):
         self.run("family", self.compute_done, guard=self.family_key, system=self.system.currentText(),
-                 point=self.point.currentText(), kind=self.kind.currentText(), n=self.n.value())
+                 point=self.point.currentText(), kind=self.kind.currentData(), n=self.n.value())
 
     def compute_done(self, fam):
         self._raw_fam = fam
@@ -294,7 +367,7 @@ class CR3BPPage(FamilyTools, Page):
     def _apply_family(self, raw_fam):
         fam = raw_fam
         dropped = 0
-        stored = raw_fam.name in self.stored         # its members are clear of the bodies already
+        stored = getattr(raw_fam, "key", None) in self.stored            # its members are clear of the bodies already
         if getattr(self, "chk_clearance", None) is not None and self.chk_clearance.isChecked() and not stored:
             filtered = raw_fam.filter_non_impacting(min_alt_km=0.0, n=120)
             if len(filtered) >= 1:
@@ -369,8 +442,9 @@ class CR3BPPage(FamilyTools, Page):
         """Halo family from the refined tangent bifurcation of the shown Lyapunov family (worker job)."""
         def done(fam):
             self.kind.blockSignals(True)
-            self.kind.setCurrentText(f"halo-{branch}")
+            self.kind.setCurrentIndex(self.kind.findData(f"halo-{branch}"))
             self.kind.blockSignals(False)
+            self._family_theory()
             self.fam = None
             self.compute_done(fam)
         self.run("family", done, guard=self.family_key, system=self.system.currentText(),
@@ -514,7 +588,7 @@ class CR3BPPage(FamilyTools, Page):
         lim = 1.15 * span
         draw_zvc(self.top, m, po.jacobi, (cen[0] - 3 * lim, cen[0] + 3 * lim), (cen[1] - 3 * lim, cen[1] + 3 * lim))
         draw_system(self.scene, self.top, m, span, curves=[X[:, :3]])
-        legend = [(ORBIT, f"{po.family or 'periodic'} orbit, C = {po.jacobi:.4f}")]
+        legend = [(ORBIT, f"{(po.family or 'periodic').replace('halo N', 'northern halo').replace('halo S', 'southern halo')} orbit, C = {po.jacobi:.4f}")]
         if family:
             for i,curve in zip(self._anim_members,family):
                 rgb = self._colors[i]

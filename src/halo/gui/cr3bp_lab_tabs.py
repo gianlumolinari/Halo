@@ -1,4 +1,4 @@
-"""Two tabs of the periodic-orbit page: spatial families away from the main ones, and orbits side by side."""
+"""Two tabs of the periodic-orbit page: the families that are stored with Halo, and orbits side by side."""
 from __future__ import annotations
 
 import numpy as np
@@ -31,7 +31,7 @@ def _pair(lbl: str, w: QtWidgets.QWidget) -> QtWidgets.QWidget:
 
 
 # ==============================================================================
-# 1. Spatial orbits outside the main families
+# 1. Families stored with Halo
 # ==============================================================================
 def along(n, stops=((72, 209, 255), (150, 120, 255), (255, 110, 190), (255, 190, 90))):
     """Colours that follow the motion: n rows (r, g, b), back to the first colour at the end."""
@@ -41,7 +41,7 @@ def along(n, stops=((72, 209, 255), (150, 120, 255), (255, 110, 190), (255, 190,
 
 
 class SpecialOrbitsTab(QtWidgets.QWidget):
-    """Spatial families away from the main ones, and quasi-periodic orbits, in the Earth-Moon problem."""
+    """Families of the Earth-Moon problem that are stored with their initial states, and quasi-periodic orbits."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -53,13 +53,12 @@ class SpecialOrbitsTab(QtWidgets.QWidget):
         bar = QtWidgets.QWidget()
         fl = FlowLayout(bar, margin=2, hspacing=8, vspacing=4)
         self.fam_cb = QtWidgets.QComboBox()
-        group = None
-        for key, e in SO.load().items():
-            if e["group"] != group:
-                group = e["group"]
-                self.fam_cb.addItem(group)
-                self.fam_cb.model().item(self.fam_cb.count() - 1).setEnabled(False)
-            self.fam_cb.addItem("   " + e["name"], key)
+        groups = [(f"About {'the ' if p == 'Moon' else ''}{p}", SO.names(p, periodic=True)) for p in SO.PLACES]
+        for group, keys in groups + [("Quasi-periodic orbits", [k for k, e in SO.load().items() if e["kind"] == "torus"])]:
+            self.fam_cb.addItem(group)
+            self.fam_cb.model().item(self.fam_cb.count() - 1).setEnabled(False)
+            for key in keys:
+                self.fam_cb.addItem("   " + SO.title(key), key)
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.slider.setMinimumWidth(240)
         self.slider.setToolTip("Another orbit of the same family")
@@ -149,8 +148,11 @@ class SpecialOrbitsTab(QtWidgets.QWidget):
         self._dot = self.scene.points(X[:1], (255, 255, 255), 11)
         self.scene.fit(np.vstack([X] + near), margin=1.05)
 
+        planar = float(np.abs(X[:, 2]).max()) < 1e-9
+        self.p_xz.setTitle("Top view" if planar else "Side view")
+        self.p_xz.setLabel("left", "y [LU]" if planar else "z [LU]")
         self.p_xz.clear()
-        self.p_xz.plot(X[:, 0], X[:, 2], pen=pen(CYAN, 1.6))
+        self.p_xz.plot(X[:, 0], X[:, 1 if planar else 2], pen=pen(CYAN, 1.6))
         for c, col in zip(m.primary_positions(), ((80, 150, 255), (205, 209, 218))):
             if any(c is q for q in near):
                 self.p_xz.plot([c[0]], [0.0], pen=None, symbol="o", symbolSize=9, symbolBrush=col, symbolPen=None)
@@ -171,7 +173,7 @@ class SpecialOrbitsTab(QtWidgets.QWidget):
             ("Minimum altitude, Moon", f"{moon:,.0f} km"),
         ])
         self.b_open.setEnabled(not quasi)
-        x = ", ".join(f"{v:.8f}".rstrip("0").rstrip(".") if v else "0" for v in r["x0"])
+        x = ", ".join(f"{v:.8f}".rstrip("0").rstrip(".") if abs(v) > 5e-9 else "0" for v in r["x0"])
         self.info.setText(f"{r['note']} Member {k + 1} of {r['n_members']}, {SO.load()[key]['source']}.\n"
                           f"x₀ = ({x}) LU and LU/TU, {'one turn' if quasi else 'T'} = {r['period_tu']:.8f} TU, μ = {m.mu:.10f}")
 

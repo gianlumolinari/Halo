@@ -452,14 +452,40 @@ def cr3bp_model(system: str):
     return CR3BP.system(system)
 
 
+COLLINEAR = {"lyapunov": "Planar Lyapunov", "halo-N": "Northern halo", "halo-S": "Southern halo", "vertical": "Vertical"}
+
+
+def family_places(system):
+    """What the periodic orbits of a system are about: the libration points and the smaller primary."""
+    points = ["L1", "L2", "L3"] + (["L4", "L5"] if system == "earth-moon" else [])
+    return points + [cr3bp_model(system).primaries[1].title()]
+
+
+def family_choices(system, place):
+    """{kind: name} of the families about one of `family_places`; `kind` is the input of `family`."""
+    from . import special_orbits
+    out = dict(COLLINEAR) if place in ("L1", "L2", "L3") else {} if place in ("L4", "L5") else {"dro": "Distant retrograde (DRO)"}
+    if system == "earth-moon":
+        out.update({k: special_orbits.entry(k)["name"] for k in special_orbits.names(place, periodic=True)})
+    return out
+
+
+def family_title(system, place, kind):
+    """Name of a family with its point: “L2 southern halo”, “Distant retrograde (DRO)”."""
+    from . import special_orbits
+    if kind in special_orbits.load():
+        return special_orbits.title(kind)
+    name = {"lyapunov": "planar Lyapunov", "halo-N": "northern halo", "halo-S": "southern halo", "vertical": "vertical"}.get(kind)
+    return f"{place} {name}" if name else family_choices(system, place)[kind]
+
+
 def family(system, point="L1", kind="lyapunov", n=60, progress=print):
-    """Periodic-orbit family: lyapunov, halo-N, halo-S, vertical, dro, or a name of `special_orbits`."""
+    """Periodic-orbit family: lyapunov, halo-N, halo-S, vertical, dro, or a key of `special_orbits`, which belongs to one point."""
     from . import cr3bp, special_orbits
-    stored = special_orbits.periodic_names().get(kind)
-    if stored:
+    if kind in special_orbits.load() or kind in special_orbits.RENAMED:
         if system != "earth-moon":
             raise ValueError(f"The family “{kind}” is stored for the Earth–Moon system only.")
-        return special_orbits.family(stored)
+        return special_orbits.family(kind)
     m = cr3bp_model(system)
     progress(f"{system} {point} {kind}: continuing {n} members")
     if kind == "lyapunov":
@@ -1133,12 +1159,12 @@ def refine_transfer(spec: MGASpec, bodies: BodySet, x, *, mode="feasibility", pe
 def _into_ephemeris(m, x0, T, system, revs, mjd, patches_per_rev, progress=print):
     """One start date: the corrected path (halo.shooting.transition), and how it was reached; None when there is none."""
     from . import ephemeris_system as E
-    from .shooting import transition
+    from .shooting import HOMOTOPY, transition
     et0 = float(spice.mjd2000_to_et(mjd))
-    days = revs * T * m.tstar / 86400.0
+    days = revs * T * E.time_unit(m) / 86400.0
     eph = E.model(system, m, et0, days)
     last = None
-    for steps in (None, [0.0, 0.25, 0.5, 0.75, 1.0]):
+    for steps in (None, HOMOTOPY):
         eph.eps = 1.0
         try:
             res = transition(m, x0, T, int(revs), et0, eph=eph, patches_per_rev=int(patches_per_rev), homotopy=steps)
@@ -1195,7 +1221,7 @@ def ephemeris_orbit(po, system, *, revs=4, epoch_mjd=10000.0, patches_per_rev=8,
         raise ValueError(f"no ephemeris model for {system}")
     m = po.model
     et0 = float(spice.mjd2000_to_et(epoch_mjd))
-    E.prepare(system, et0 - 2 * C.DAY, et0 + revs * po.period * m.tstar + 0.1 * revs * po.period * m.tstar + 3 * C.DAY, progress)
+    E.prepare(system, et0 - 2 * C.DAY, et0 + 1.1 * revs * po.period * E.time_unit(m) + 3 * C.DAY, progress)
     progress(f"{system}: {revs} revolutions, {revs * patches_per_rev} patch points, epoch {mjd2000_to_date(epoch_mjd)}")
     fine = po.states(20001).x                                # for the distance from it; every tenth point is drawn
     base = fine[::10]
@@ -1239,7 +1265,7 @@ def cycler_ephemeris_job(model, x0, period, system, *, revs=3, epoch_mjd=10000.0
     cfg = E.SYSTEMS[system]
     m, x0, T = model, np.asarray(x0, float), float(period)
     month = 29.530589 if system == "earth-moon" else 2 * np.pi * m.tstar / 86400.0
-    days = int(revs) * T * m.tstar / 86400.0
+    days = int(revs) * T * E.time_unit(m) / 86400.0
     first = float(spice.mjd2000_to_et(epoch_mjd))
     E.prepare(system, first - 0.03 * days * C.DAY - 2 * C.DAY, first + (month + 1.06 * days + 3) * C.DAY, progress)
     fine = propagate(m, x0, 0.0, T, t_eval=np.linspace(0.0, T, 20001)).x      # for the distance from it; every fifth point is drawn

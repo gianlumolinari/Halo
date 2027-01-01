@@ -462,9 +462,7 @@ class MissionsPage(Page):
         if self._key in LAGRANGE:
             sysm, point, kind = LAGRANGE[self._key]
             p = self.win.page["CR3BPPage"]
-            for box, value in ((p.system, sysm), (p.point, point), (p.kind, kind)):
-                i = box.findData(value)
-                box.setCurrentIndex(i if i >= 0 else box.findText(value))
+            p.choose(sysm, point, kind)
             self.win.show_page(p)
             p.compute_family()
             return

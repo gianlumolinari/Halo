@@ -294,10 +294,23 @@ class Scene3D(gl.GLViewWidget):
         return M * P
 
     def _place_all(self):
-        self._legend.move(12 + self.insets[0], 12 + self.insets[1])
+        self._place_legend()
         self._place_earth_btn()
         self._place_view_bar()
         self._place_hud()
+
+    def _place_legend(self):
+        """Top left of the free part; a line that is longer than it goes on in the next one."""
+        lg, room = self._legend, max(140, self.width() - self.insets[0] - self.insets[2] - 24)
+        lg.setMinimumSize(0, 0)
+        lg.setMaximumSize(16777215, 16777215)
+        lg.setWordWrap(False)
+        lg.adjustSize()
+        if lg.width() > room:
+            lg.setWordWrap(True)
+            lg.setFixedWidth(room)
+            lg.setFixedHeight(lg.heightForWidth(room))
+        lg.move(12 + self.insets[0], 12 + self.insets[1])
 
     def set_view_bar_visible(self, visible: bool):
         self._view_bar_enabled = bool(visible)
@@ -398,7 +411,7 @@ class Scene3D(gl.GLViewWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._refit()
-        self._legend.move(12 + self.insets[0], 12 + self.insets[1])
+        self._place_legend()
         if getattr(self, "_label_overlay", None) is not None:
             self._label_overlay.setGeometry(self.rect())
         self._place_earth_btn()
@@ -442,7 +455,7 @@ class Scene3D(gl.GLViewWidget):
             return
         self._legend.setText("<br>".join(f"<span style='color: rgb{tuple(c)}'>&#9632;</span>&nbsp;{t}"
                                          for c, t in items))
-        self._legend.adjustSize()
+        self._place_legend()
         self._legend.show()
         self._legend.raise_()
 

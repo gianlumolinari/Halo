@@ -63,9 +63,7 @@ def _mars(page, first, last, compute):
 
 # ---- 3
 def _nrho(page, jacobi=None):
-    _combo(page.system, "earth-moon")
-    _combo(page.point, "L2")
-    _combo(page.kind, "halo-S")
+    page.choose("earth-moon", "L2", "halo-S")
     page.n.setValue(150)
     if jacobi is None:
         return

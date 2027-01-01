@@ -140,7 +140,7 @@ def test_orbit_opens_in_periodic_orbits_with_its_family(page, window, family):
     assert window.current_page() is q and len(q.fam) > 15
     assert abs(q._po.jacobi - po.jacobi) < 1e-7 and abs(q._po.period - po.period) < 1e-6
     kind = page.family.currentData()
-    assert q.kind.currentText().startswith("halo" if "halo" in kind else kind.rpartition("_")[2])
+    assert q.kind.currentData().startswith("halo" if "halo" in kind else kind.rpartition("_")[2])
     assert "_" not in kind or q.point.currentText() == kind[:2]
 
 

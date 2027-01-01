@@ -300,7 +300,7 @@ def sc_orbits(r, w):
     r.shot(120, spin(p.scene, 0.5), "Invariant manifolds of a halo orbit", "Stable tubes in green, unstable tubes in red and orange")
     tab(p, "More families")
     q = p.special_tab
-    for key in ("butterfly", "crown"):
+    for key in ("butterfly", "dragonfly"):
         q.show_family(key)
         r.pump(0.8)
         r.shot(80, spin(q.scene, 0.9), "Less common families: " + q.fam_cb.currentText().strip().lower(), q.result["note"].split(". ")[0].rstrip("."))
