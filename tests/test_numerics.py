@@ -118,7 +118,7 @@ def test_trajectory_roundtrip(tmp_path):
 def test_taylor_integrator_against_heyoka():
     hy = pytest.importorskip("heyoka")
     from halo.propagate import propagate_taylor
-    # two-body, 100 orbits: same accuracy class as heyoka (double-precision floor)
+    # two-body, 100 orbits: back at the start, and where heyoka is
     m = TwoBody(mu=1.0)
     for x0 in (np.array([1.0, 0, 0, 0, 1.0, 0]), np.array([1.0, 0, 0, 0, 1.2, 0.1])):
         P = _period(x0)
@@ -127,8 +127,8 @@ def test_taylor_integrator_against_heyoka():
                                 list(x0), tol=1e-16)
         ta.propagate_until(100 * P)
         e_md = np.linalg.norm(xf - x0) / np.linalg.norm(x0)
-        e_hy = np.linalg.norm(np.array(ta.state) - x0) / np.linalg.norm(x0)
         assert e_md < 1e-10      # absolute: the last digits differ between compilers and platforms
+        assert np.linalg.norm(xf - np.array(ta.state)) < 1e-10
     # CR3BP: heyoka uses primaries at (mu, 0, 0), (mu - 1, 0, 0) and canonical momenta
     xf, _ = propagate_taylor(EM, X_L1, 0, 10.0)
 

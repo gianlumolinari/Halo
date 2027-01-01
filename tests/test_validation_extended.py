@@ -1,22 +1,10 @@
-"""Extended Quantitative Cross-Library & Literature Validation Suite for Halo.
+"""Halo against heyoka, against pykep and against a published table of cyclers.
 
-Independently validates Halo's v4 astrodynamics models against:
-  1. heyoka (symbolic Taylor integrator, tol=1e-15):
-     - ER3BP pulsating-rotating dynamics (Earth–Moon & Sun–Mars)
-     - BCR4BP 4-body Fortran kernel (Earth–Moon+Sun & Jupiter–Europa+Sun)
-     - 110-day Ballistic Lunar Transfer (WSB/BLT) 4-body manifold arc
-     - Nonlinear 1:1 co-orbital Tadpole orbit in CR3BP
-  2. NAIF SPICE (spiceypy):
-     - CR3BP Synodic 6×6 pulsating state transformation & DCM orthogonality
-     - J2000 ↔ ITRF93 / ITRF2000 Earth-fixed frame DCMs
-  3. ESA ACT pykep:
-     - Multi-rev Lambert solver & Kepler Lagrangian propagation
-  4. Published Astrodynamics Literature:
-     - Ross & Roberts-Tsoukkas (AAS 25-621 Table 3) linearly stable cyclers
-     - Murray & Dermott (1999) MMRs & 1:1 Trojan libration frequency
-     - Kozai (1962) / Lidov (1962) critical inclination 39.2315° & Θ_K integral
-     - Vallado §6.6 launch azimuths & KSC → ISS daily launch windows
-     - CR3BP continuous low-thrust closed-loop DOP853 EOM verification
+heyoka: the equations of the elliptic restricted problem and of the bicircular problem are written below as symbols, and heyoka
+integrates them with its Taylor method (tolerance 1e-15), because its library has no model of these two problems. The circular
+problem and the two-body problem are compared with the models of heyoka itself in test_numerics.py.
+pykep: one Lambert problem and the propagation of a Kepler orbit.
+Ross and Roberts-Tsoukkas (AAS 25-621), table 3: the cyclers are periodic and linearly stable.
 """
 from __future__ import annotations
 
@@ -28,11 +16,14 @@ from halo import discovery as D
 from halo import propagate as P
 from halo.models import BCP, ER3BP
 
-hy = pytest.importorskip("heyoka")
+
+@pytest.fixture(scope="module")
+def hy():
+    return pytest.importorskip("heyoka")
 
 
 # ------------------------------------------------------------------ heyoka ER3BP
-def _heyoka_er3bp_propagate(mu: float, e: float, x0: np.ndarray, nu0: float, nuf: float) -> np.ndarray:
+def _heyoka_er3bp_propagate(hy, mu: float, e: float, x0: np.ndarray, nu0: float, nuf: float) -> np.ndarray:
     """Independent symbolic heyoka Taylor integrator for pulsating-rotating ER3BP."""
     x, y, z, vx, vy, vz = hy.make_vars("x", "y", "z", "vx", "vy", "vz")
     nu = hy.time
@@ -55,7 +46,7 @@ def _heyoka_er3bp_propagate(mu: float, e: float, x0: np.ndarray, nu0: float, nuf
     return np.array(ta.state, float)
 
 
-def _heyoka_bcp_propagate(bcp: BCP, x0: np.ndarray, t0: float, tf: float) -> np.ndarray:
+def _heyoka_bcp_propagate(hy, bcp: BCP, x0: np.ndarray, t0: float, tf: float) -> np.ndarray:
     """Independent symbolic heyoka Taylor integrator for Bicircular 4-Body Problem (BCP)."""
     mu, ms, as_, ws, th0, eps = bcp.mu, bcp.ms, bcp.a_s, bcp.omega_s, bcp.theta_s0, bcp.eps
     x, y, z, vx, vy, vz = hy.make_vars("x", "y", "z", "vx", "vy", "vz")
@@ -85,13 +76,13 @@ def _heyoka_bcp_propagate(bcp: BCP, x0: np.ndarray, t0: float, tf: float) -> np.
     ("earth-moon", 0.0549, 0.35),
     ("sun-mars", 0.0934, 1.10),
 ])
-def test_er3bp_vs_heyoka_symbolic(sys_key, e_val, nu0):
-    """Halo ER3BP pulsating-rotating propagation matches heyoka Taylor (tol=1e-15) to < 1e-11 LU."""
+def test_er3bp_vs_heyoka_symbolic(hy, sys_key, e_val, nu0):
+    """Halo ER3BP pulsating-rotating propagation matches heyoka Taylor (tol=1e-15) to < 1e-10 LU."""
     er = ER3BP.system(sys_key, e=e_val, nu0=nu0)
     x0 = np.array([1.0220215, 0.0, -0.1820968, 0.0, -0.1032563, 0.0]) if sys_key == "earth-moon" else np.array([0.85, 0.05, 0.02, -0.02, 0.14, 0.01])
     nuf = nu0 + 3.2
     sol_h = P.propagate(er, x0, nu0, nuf, rtol=1e-13, atol=1e-13)
-    xf_hy = _heyoka_er3bp_propagate(er.mu, er.e, x0, nu0, nuf)
+    xf_hy = _heyoka_er3bp_propagate(hy, er.mu, er.e, x0, nu0, nuf)
     pos_err = float(np.linalg.norm(sol_h.xf[:3] - xf_hy[:3]))
     vel_err = float(np.linalg.norm(sol_h.xf[3:6] - xf_hy[3:6]))
     assert pos_err < 1e-10, f"ER3BP {sys_key} pos err vs heyoka: {pos_err:.3e} LU"
@@ -102,13 +93,13 @@ def test_er3bp_vs_heyoka_symbolic(sys_key, e_val, nu0):
     ("earth-moon", 0.785),
     ("jupiter-europa", 2.15),
 ])
-def test_bcr4bp_fortran_vs_heyoka_symbolic(sys_key, theta_s0):
+def test_bcr4bp_fortran_vs_heyoka_symbolic(hy, sys_key, theta_s0):
     """Halo Fortran BCP 4-body kernel matches independent symbolic heyoka Taylor to < 1e-10 LU."""
     bcp = BCP.system(sys_key, theta_s0=theta_s0, eps=1.0)
     x0 = np.array([1.0220215, 0.0, -0.1820968, 0.0, -0.1032563, 0.0]) if sys_key == "earth-moon" else np.array([0.96, 0.02, 0.01, 0.0, 0.08, 0.0])
     tf = 4.5
     sol_h = P.propagate(bcp, x0, 0.0, tf, rtol=1e-13, atol=1e-13)
-    xf_hy = _heyoka_bcp_propagate(bcp, x0, 0.0, tf)
+    xf_hy = _heyoka_bcp_propagate(hy, bcp, x0, 0.0, tf)
     pos_err = float(np.linalg.norm(sol_h.xf[:3] - xf_hy[:3]))
     vel_err = float(np.linalg.norm(sol_h.xf[3:6] - xf_hy[3:6]))
     assert pos_err < 1e-10, f"BCR4BP {sys_key} pos err vs heyoka: {pos_err:.3e} LU"
