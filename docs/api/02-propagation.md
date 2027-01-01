@@ -1,6 +1,6 @@
 # 2. Propagation, derivatives and events
 
-This chapter describes the numerical propagation of a state, the derivatives of the propagated state with respect to the initial state, and the location of events along a trajectory. It also covers the closed-form solution of the two-body problem, integration by Taylor series, symplectic integrators and the propagation of uncertainty. The modules are [`propagate`](../../src/halo/propagate.py), [`kepler_stm`](../../src/halo/kepler_stm.py), [`steppers`](../../src/halo/steppers.py), [`integrators`](../../src/halo/integrators.py) and [`analysis`](../../src/halo/analysis.py). The numbers in square brackets refer to the sources at the end.
+Almost every method of this guide relies on three operations: the computation of the state at a later time from the state at an initial time, the computation of its derivatives with respect to the initial state, and the location of the instant at which a trajectory satisfies a given condition. This chapter describes these operations, which are called propagation, variation and event location. It also covers the closed-form solution of the two-body problem, integration by Taylor series, symplectic integrators and the propagation of uncertainty. The modules are [`propagate`](../../src/halo/propagate.py), [`kepler_stm`](../../src/halo/kepler_stm.py), [`steppers`](../../src/halo/steppers.py), [`integrators`](../../src/halo/integrators.py) and [`analysis`](../../src/halo/analysis.py). The numbers in square brackets refer to the sources at the end.
 
 **Contents**
 
@@ -16,7 +16,7 @@ This chapter describes the numerical propagation of a state, the derivatives of 
 
 ## 2.1 Numerical integration of one and of many trajectories
 
-The motion in every model of [chapter 1](01-models.md) is described by a first-order differential equation $\dot x = f(t, x)$, where $x = (r, v)$ is the state, consisting of position and velocity, and $f$ is the vector field of the model. `propagate(model, x0, t0, tf)` integrates this equation numerically from the initial state $x_0$ at the initial epoch $t_0$ to the final epoch $t_f$, which may be later or earlier than $t_0$. All quantities are expressed in the units of the model.
+The motion in every model of [chapter 1](01-models.md) is described by a first-order differential equation $\dot x = f(t, x)$, where $x = (r, v)$ is the state, consisting of position and velocity, and $f$ is the vector field of the model. Together with an initial state it defines an initial value problem. The function `propagate(model, x0, t0, tf)` solves this problem numerically from the initial state $x_0$ at the initial epoch $t_0$ to the final epoch $t_f$, which may be later or earlier than $t_0$. All quantities are expressed in the units of the model.
 
 The integrator is the explicit Runge–Kutta method of order 8 of Dormand and Prince, which has twelve stages. In the general form of explicit Runge–Kutta methods ([3], equations 1.101, 1.102 and 1.104), one step of length $h$ from the state $x$ at the epoch $t$ is
 
@@ -52,7 +52,7 @@ The coefficients, the error measure and the safety factor 0.9 are those of the F
 
 The function returns a `Solution` with the epochs `t` and the states `x` (one state per row), the final epoch and state `tf` and `xf`, the matrix `stm`, the list `events`, and an integer `status`. The status is 0 if $t_f$ was reached, 1 if a terminal event ended the propagation, and negative if the integration failed.
 
-`propagate_batch(model, X0, t0, tf)` propagates many independent initial states in parallel on all processor cores. It returns only the final states, the state transition matrices and the events. The computation of maps, manifolds and searches is based on this function.
+**Many trajectories.** The function `propagate_batch(model, X0, t0, tf)` propagates many independent initial states in parallel on all processor cores. It returns only the final states, the state transition matrices and the events. The computation of maps, manifolds and searches is based on this function.
 
 ```python
 import numpy as np
@@ -174,7 +174,7 @@ for e in s.events[:5]:
 
 ## 2.4 Two-body propagation in closed form
 
-`propagate.kepler(r0, v0, dt, mu)` evaluates the solution of the two-body problem without numerical integration. The formulation with universal variables applies to elliptic, parabolic and hyperbolic orbits alike. It follows sections 4.5 and 4.6 of Battin [6], with $\mu_0$ for the gravitational parameter of the central body, $\vec r$ and $\vec v$ for the position and velocity vectors, and $r = \lvert \vec r\thinspace \rvert$.
+For the two-body problem the integration over many steps can be replaced by the solution of one scalar equation, which has no truncation error. The formulation with universal variables, which is implemented in `propagate.kepler(r0, v0, dt, mu)`, applies to elliptic, parabolic and hyperbolic orbits alike. It follows sections 4.5 and 4.6 of Battin [6], with $\mu_0$ for the gravitational parameter of the central body, $\vec r$ and $\vec v$ for the position and velocity vectors, and $r = \lvert \vec r\thinspace \rvert$.
 
 **The universal variable.** The time is replaced by the universal variable $\chi$, defined by $d\chi/dt = \sqrt{\mu_0}/r$, and a prime denotes the derivative $d/d\chi$. Let $\alpha = 2/r - \lvert \vec v\thinspace \rvert^2/\mu_0$, which is the inverse of the semi-major axis and is constant by (1.3), and let $\sigma = \vec r \cdot \vec v/\sqrt{\mu_0}$. Then ([6], equations 4.71 to 4.73)
 
@@ -251,7 +251,7 @@ print("relative difference of the matrices", abs(Phi - s.stm).max() / abs(Phi).m
 
 ## 2.5 Taylor-series integration
 
-`propagate_taylor(model, x0, t0, tf, eps=1e-16, stm=False)` integrates the two-body problem and the CR3BP with Taylor series of high order. It provides a reference that is independent of the Runge–Kutta method of section 2.1 and has a smaller error on long arcs. In tests with Earth–Moon arcs its computing time was at most about that of section 2.1 for the state alone, and about one and a half times as long with `stm=True`.
+The accuracy of a numerical solution can be assessed by comparison with a method of a different kind. For this purpose the function `propagate_taylor(model, x0, t0, tf, eps=1e-16, stm=False)` integrates the two-body problem and the CR3BP with Taylor series of high order. The method is independent of the Runge–Kutta method of section 2.1 and has a smaller error on long arcs. In tests with Earth–Moon arcs its computing time was at most about that of section 2.1 for the state alone, and about one and a half times as long with `stm=True`.
 
 **The coefficients.** Within a step the solution is represented by the series $`x(t + h) = \sum x_k h^k`$. Its coefficients follow from the differential equation by the recursion $`x_{k+1} = [f(x)]_k/(k + 1)`$, where $`[\thinspace \cdot\thinspace ]_k`$ denotes the coefficient of $`h^k`$. The coefficients of $`f`$ are obtained from two rules of automatic differentiation ([7], proposition 2.1). A product $`u = pq`$ has the coefficients $`u_k = \sum_{j=0}^{k} p_j q_{k-j}`$. A power $`u = s^\gamma`$ has the coefficients
 
@@ -327,7 +327,7 @@ The coefficients of `yoshida6` are those of solution A in Table 1 of [9]. The co
 
 The method `wisdom_holman` is the symplectic map of Wisdom and Holman ([12], equations 4 and 18) in its second-order form, called there the generalised leapfrog (section 6). The drift is the Kepler motion about the larger primary. The kick contains the direct attraction of the smaller primary and the indirect term $\mu\thinspace q_x$ of (2.16).
 
-`steppers.run(problem, key, revolutions, evaluations)` integrates a `Problem` with a fixed number of evaluations per revolution. `steppers.position_error` compares the result with a reference solution, which is Kepler's equation for two bodies and the Taylor series of section 2.5 for the CR3BP. `steppers.one_step` evaluates the map of a single step, so that its derivative can be tested against Theorem 2.3.
+**Implementation.** The function `steppers.run(problem, key, revolutions, evaluations)` integrates a `Problem` with a fixed number of evaluations per revolution. `steppers.position_error` compares the result with a reference solution, which is Kepler's equation for two bodies and the Taylor series of section 2.5 for the CR3BP. `steppers.one_step` evaluates the map of a single step, so that its derivative can be tested against Theorem 2.3.
 
 ```python
 from halo import steppers
@@ -340,7 +340,7 @@ for key in ("leapfrog", "yoshida4", "rk4"):
 
 ## 2.7 Further integrators for verification
 
-The integrators of this section are written in Python and accept any function $f(t, x)$ or any model. They are slower than the compiled integrators and serve for the verification of results with independent methods.
+Further methods of integration are available for the verification of results. They are written in Python, accept any function $f(t, x)$ or any model, and are slower than the compiled integrators.
 
 | Name | Method |
 | --- | --- |
@@ -359,7 +359,7 @@ Here $s = (t - t_n)/h$ is the time in units of the step, and $\ell_j$ is the Lag
 
 ## 2.8 Propagation of uncertainty and sensitivity to initial conditions
 
-This section describes two methods for the propagation of the covariance of an initial state, and a scalar measure of the sensitivity to initial conditions.
+The initial state of a spacecraft is known only with a finite accuracy. Its uncertainty is described by a covariance matrix, and the question arises how this uncertainty develops along the trajectory. Two methods for the propagation of the covariance are described, followed by a scalar measure of the sensitivity to initial conditions.
 
 **Linear covariance.** Let the initial state have the covariance matrix $P_0$. In the linear approximation $\delta x = \Phi\thinspace \delta x_0$, the covariance $P = \langle \delta x\thinspace \delta x^{\mathsf T} \rangle$ at the epoch $t$ is ([15], equation 16, without process noise)
 

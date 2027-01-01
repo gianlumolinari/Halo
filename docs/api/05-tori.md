@@ -19,7 +19,7 @@ The circular restricted three-body problem (CR3BP) has trajectories that do not 
 
 ## 5.1 Invariant tori
 
-This section states the definition of a quasi-periodic invariant torus and the partial differential equation that characterises it.
+A periodic orbit is a closed curve on which the motion is described by one angle that increases uniformly with time. If two such angles with incommensurable frequencies are required, the trajectory does not close, and it remains on a surface with the shape of a torus. The following definition expresses this property, and Theorem 5.1 replaces it by a partial differential equation.
 
 Let $f$ be the vector field of the CR3BP in the rotating frame. A state $x$ consists of position and velocity in the units of the model, and $\varphi_t(x)$ denotes the state that is reached from $x$ after the time $t$. Consider a smooth function $u(\theta_0, \theta_1)$ with values in the space of states that is periodic with the period $2\pi$ in each of the two angles. The surface that it describes is an invariant torus with quasi-periodic motion if there are two constant frequencies $\omega_0$ and $\omega_1$, in radians per unit of time, with
 
@@ -100,7 +100,7 @@ The theorem of Kolmogorov, Arnold and Moser states that an analytic Hamiltonian 
 
 ## 5.4 The invariant curve of the stroboscopic map
 
-The methods of sections 5.7 and 5.8 compute a closed curve on the torus instead of the surface. This section defines the curve and shows that it determines the torus completely.
+It is not necessary to compute the torus as a surface. A single closed curve on it is sufficient, because every other point of the torus lies on a trajectory through this curve. The methods of sections 5.7 and 5.8 are based on this reduction.
 
 Fix $\theta_0$ and consider the curve $v(\theta) = u(\theta_0, \theta)$. Define the stroboscopic time $T$ and the rotation number $\rho$ by
 
@@ -162,7 +162,7 @@ These are $6N$ equations for the $6N + 2$ unknowns $v_j$, $T$ and $\rho$. In [1]
 
 ## 5.6 Free parameters of the solution
 
-The solutions of (5.10) are not isolated. This section counts the free parameters, which determines the number of additional conditions, and gives the linearisation that Newton's method requires.
+The solutions of (5.10) are not isolated, and Newton's method requires additional conditions that select one of them. Their number is equal to the number of free parameters of the solution, which is determined first. The linearisation of (5.10) follows after it.
 
 If $v(\theta)$ satisfies (5.10), then $v(\theta + \beta)$ satisfies it for every constant $\beta$; this is the same curve with a different origin of the angle. The curve $\varphi_s(v(\theta))$ satisfies it for every time $s$, because $\varphi_T$ and $\varphi_s$ commute; this is another curve on the same torus. The two parameters $\beta$ and $s$ are called phases. In addition, the tori of the CR3BP form two-parameter families ([1], section 2.2.4; [7], section 2.1.1), which can be described, for example, by the size and the Jacobi constant. The solution of (5.14) thus has four free parameters, and four conditions have to be added ([3], page 163), although the number of unknowns exceeds the number of equations by two only.
 
@@ -179,7 +179,7 @@ where $\Phi(\theta)$ is the derivative of $\varphi_T$ at $v(\theta)$, that is, t
 
 ## 5.7 GMOS with prescribed amplitude and energy
 
-The function `torus_about(po, amplitude)` computes the torus with a prescribed size and Jacobi constant. The method is known as GMOS, after Gómez, Mondelo, Olikara and Scheeres ([1], [2]; the name is used in [3], page 159).
+The four conditions of section 5.6 can be chosen in different ways. The most direct choice prescribes the size of the torus and its Jacobi constant. It is used by the function `torus_about(po, amplitude)`, together with a division of the trajectories into arcs as in [section 3.8](03-periodic-orbits.md#38-multiple-shooting). The method is known as GMOS, after Gómez, Mondelo, Olikara and Scheeres ([1], [2]; the name is used in [3], page 159).
 
 The first two of the following conditions select the torus by its size $s$ and its Jacobi constant $C_0$, and the other two fix the phases:
 
@@ -227,7 +227,7 @@ where $f$ is evaluated at the final state of the arc. Applied $S - 1$ times, thi
 
 ## 5.8 Prescribed frequency, energy and phase
 
-The function `solve_phased(circle, U, w1, C=…, theta=…)` implements the formulation of GMOS by Henry and Scheeres [5]. It computes the state $u(\theta_0^\ast, \theta_1^\ast)$ at two prescribed angles on the torus with a prescribed frequency $\omega_1^\ast$ and Jacobi constant $C_0$. In [5] this formulation is used to compute heteroclinic connections between tori. The torus is selected by
+Instead of the size of the torus, one of its frequencies can be prescribed, and the phases can be fixed by a point with given angles. The formulation of GMOS by Henry and Scheeres [5] has this form and is implemented in the function `solve_phased(circle, U, w1, C=…, theta=…)`. It computes the state $u(\theta_0^\ast, \theta_1^\ast)$ at two prescribed angles on the torus with a prescribed frequency $\omega_1^\ast$ and Jacobi constant $C_0$. In [5] this formulation is used to compute heteroclinic connections between tori. The torus is selected by
 
 ```math
 \frac1N \sum_j C(v_j) - C_0 = 0, \qquad \frac{\rho}{T} - \omega_1^\ast = 0
@@ -276,7 +276,7 @@ The reference torus is computed with `torus_about` for three quarters of the pre
 
 ## 5.9 The partial differential equation of the torus
 
-The function `surface_about(po, amplitude)` solves the partial differential equation (5.3) on a grid that covers both angles. No trajectory is integrated in this solution. The method corresponds to PDE(DFT) of [3]; in [4] the derivatives are approximated by finite differences.
+The methods of the two preceding sections propagate trajectories from the invariant curve. Theorem 5.1 permits an alternative in which no trajectory is integrated: the whole surface is represented on a grid that covers both angles, and the partial differential equation (5.3) is imposed at the points of the grid. This method is implemented in the function `surface_about(po, amplitude)`. The method corresponds to PDE(DFT) of [3]; in [4] the derivatives are approximated by finite differences.
 
 The surface is represented by its states at $N_0 \times N_1$ points $u_{ij} = u(2\pi i/N_0, 2\pi j/N_1)$, and both partial derivatives are products with the matrix $D$ of (5.13). Equation (5.3) at the grid points gives $6N_0N_1$ equations for the states and the two frequencies. The size and the Jacobi constant are prescribed on the curve $i = 0$ by the first two conditions of (5.16), and the phases are fixed by
 
@@ -343,7 +343,7 @@ The function `patched_connection` searches for a connection between two tori on 
 | `tori.at_phase(circle, U, theta0, theta1)` | equation (5.21) |
 | `tori.surface_about(po, amplitude, N1=11)` | section 5.9; returns a `TorusSurface` |
 | `tori.circle_guess(po, amplitude)`, `tori.solve_circle(model, U0, T0, rho0)` | the ellipse (5.4), and the correction without multiple shooting |
-| `tori.torus_family(po, amplitudes)`, `tori.torus_continuation(circle, n=20)` | several tori: for a list of sizes, or by the pseudo-arclength method of section 3.3 at constant Jacobi constant |
+| `tori.torus_family(po, amplitudes)`, `tori.torus_continuation(circle, n=40)` | several tori: for a list of sizes, or by the pseudo-arclength method of section 3.3 at constant Jacobi constant |
 | `tori.circle_stability(circle)`, `tori.hyperbolic_bundle(circle, stable)` | eigenvalues and invariant bundles, section 5.10 |
 | `tori.torus_manifold(circle, stable=…, events=…)`, `tori.patched_connection(A, B, p0, events)` | manifolds of tori and connections between them |
 | `tori.torus_picture(circle, U, revolutions=40)` | points of the surface and of one trajectory for a figure |

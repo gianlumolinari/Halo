@@ -1,6 +1,8 @@
 # Guide to the library
 
-This guide documents the mathematical models and the numerical methods of the library and relates every equation to the function that implements it. The [library guide](../library-guide.md) shows how to use the library with short examples, and the [reference](reference.md) lists all functions with their arguments. All chapters are also available as [one PDF](halo-library-guide.pdf).
+This guide describes the astrodynamics on which the library is based: the equations of motion, the theorems used by the numerical methods, and the methods themselves. Each section introduces a problem, states or derives the equations with their sources, and then names the functions that implement them. Examples in Python accompany the theory and can be run with an installed library.
+
+The [library guide](../library-guide.md) is shorter and shows how to use the library, and the [reference](reference.md) lists all functions with their arguments. All chapters are also available as [one PDF](halo-library-guide.pdf).
 
 ## Contents
 
@@ -8,7 +10,7 @@ This guide documents the mathematical models and the numerical methods of the li
 | --- | --- | --- |
 | [1. Models](01-models.md) | equations of motion of the two-body, circular, elliptic, bicircular, Hill, four-body and ephemeris models; Jacobi constant; equilibrium points; zonal harmonics, gravity fields and solar radiation pressure | `models`, `gravity`, `fidelity` |
 | [2. Propagation](02-propagation.md) | state transition matrix, closed-form two-body propagation, Runge–Kutta, multistep, Taylor and symplectic methods, event location, propagation of uncertainty | `propagate`, `kepler_stm`, `steppers`, `integrators`, `analysis` |
-| [3. Periodic orbits](03-periodic-orbits.md) | symmetry, differential correction, continuation, linear stability, Poincaré maps, multiple shooting, station-keeping, transition between models | `cr3bp`, `cr3bp_advanced`, `solvers`, `discovery`, `poincare`, `shooting`, `station_keeping`, `model_change` |
+| [3. Periodic orbits](03-periodic-orbits.md) | symmetry, differential correction, continuation, linear stability, Poincaré maps, multiple shooting, transition from the CR3BP to the ephemeris model with homotopy and a sweep of the initial epoch, station-keeping, refinement in another model | `cr3bp`, `cr3bp_advanced`, `solvers`, `discovery`, `poincare`, `shooting`, `station_keeping`, `model_change` |
 | [4. Invariant manifolds](04-manifolds.md) | stable and unstable manifolds, homoclinic and heteroclinic connections | `cr3bp`, `manifold_links`, `manifold_steps`, `oterma` |
 | [5. Tori](05-tori.md) | quasi-periodic invariant tori, their computation, stability and connections | `tori` |
 | [6. Interplanetary trajectories](06-interplanetary.md) | patched conics, Lambert's problem, gravity assists, multiple-gravity-assist trajectories, optimisation, search for flyby sequences | `mga`, `star`, `flyby_steps`, `optimise` |
@@ -18,7 +20,7 @@ This guide documents the mathematical models and the numerical methods of the li
 | [10. Frames and time](10-frames-and-time.md) | rotations, synodic frames from ephemerides, tabulated ephemerides, rotation of the Earth, time scales | `rotations`, `synodic`, `spice`, `earth`, `time` |
 | [11. Transfers](11-transfers.md) | transfers to periodic orbits and to the Moon, lunar flybys, refinement in the ephemeris model, launch | `burn_search`, `orbit_transfer`, `moon_transfer`, `departure`, `refine`, `launch_window`, `launch_vehicles`, `cislunar` |
 
-The chapters can be read separately. Chapters 1 and 2 are the basis of the others.
+Chapters 1 and 2 are the basis of the others. Chapters 3 to 5 treat the circular restricted three-body problem, chapters 6 to 8 interplanetary trajectories, tours of the moons of a planet and low thrust, and chapter 9 the motion about a single body. Chapter 10 defines the frames and time scales, and chapter 11 combines the methods in the design of transfers. The chapters can be read separately.
 
 ## Conventions
 

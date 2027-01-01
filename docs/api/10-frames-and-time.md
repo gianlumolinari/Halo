@@ -1,6 +1,6 @@
 # 10. Frames and time
 
-This chapter defines the coordinate frames and time scales of the library and the transformations between them. It covers rotation matrices, the synodic frame of two bodies whose positions are taken from an ephemeris, the interpolation of tabulated ephemerides, the orientation of the Earth, and the relations between the time scales. The corresponding modules are [`rotations`](../../src/halo/rotations.py), [`synodic`](../../src/halo/synodic.py), [`spice`](../../src/halo/spice.py), [`earth`](../../src/halo/earth.py) and [`time`](../../src/halo/time.py). Numbers in square brackets refer to the sources at the end of the chapter.
+The components of a position and a velocity have a meaning only in a specified coordinate frame, and an epoch has one only in a specified time scale. This chapter defines the coordinate frames and time scales of the library and the transformations between them. It covers rotation matrices, the synodic frame of two bodies whose positions are taken from an ephemeris, the interpolation of tabulated ephemerides, the orientation of the Earth, and the relations between the time scales. The corresponding modules are [`rotations`](../../src/halo/rotations.py), [`synodic`](../../src/halo/synodic.py), [`spice`](../../src/halo/spice.py), [`earth`](../../src/halo/earth.py) and [`time`](../../src/halo/time.py). Numbers in square brackets refer to the sources at the end of the chapter.
 
 **Contents**
 
@@ -15,7 +15,7 @@ This chapter defines the coordinate frames and time scales of the library and th
 
 ## 10.1 Rotations
 
-This section states the convention for rotation matrices and relates them to the axis and angle of a rotation and to the Euler parameters.
+The orientation of one frame relative to another is described by a rotation matrix, by the axis and the angle of a rotation or by the Euler parameters. The three descriptions are equivalent, and their relation depends on the convention for the direction of the rotation, which is stated first.
 
 In this chapter a matrix $C$ transforms the components of a vector in the old axes to the components of the same vector in the new axes. The rows of $C$ are the unit vectors of the new axes, expressed in the old ones, and therefore $C^{-1} = C^{\mathsf T}$ ([2], equations 3.5 to 3.11). A rotation of the axes by the angle $\alpha$ about the first, second or third axis has the matrix
 
@@ -51,7 +51,7 @@ The four numbers $(q_0, q)$ are called Euler parameters or a quaternion ([2], eq
 
 for $k = 1, 2, 3$ ([2], equation 3.94), and the sums and differences of the off-diagonal elements give the products $4q_0q_k$ and $4q_jq_k$ ([2], equation 3.95). The function `rotations.quaternion` computes the largest of the four squares first and divides the products by the corresponding number. This is the method of Stanley, described in the same section of [2], and it avoids a division by a number close to zero.
 
-The class `rotations.Sequence` multiplies the matrices of a sequence of rotations, numerically and in symbolic form. The function `rotations.euler_angles(C, axes)` returns the three angles of a prescribed sequence. For sequences in which the first and the third axis are the same, the angles are singular if the second angle is 0° or 180°, and for sequences of three different axes if it is ±90° ([2], section 3.2). In this case only the sum or the difference of the first and the third angle is defined. The function then sets the third angle to zero and reports the singularity.
+**Implementation.** The class `rotations.Sequence` multiplies the matrices of a sequence of rotations, numerically and in symbolic form. The function `rotations.euler_angles(C, axes)` returns the three angles of a prescribed sequence. For sequences in which the first and the third axis are the same, the angles are singular if the second angle is 0° or 180°, and for sequences of three different axes if it is ±90° ([2], section 3.2). In this case only the sum or the difference of the first and the third angle is defined. The function then sets the third angle to zero and reports the singularity.
 
 **Rotating axes.** Let the new axes rotate with the angular velocity $\omega$, expressed in the new axes. The matrix $C$ then satisfies $\dot C = -[\omega]_\times C$ ([2], equation 3.27). Differentiation of $r' = Cr$ with respect to time yields
 
@@ -99,7 +99,7 @@ Here $q$ and $\dot q$ are the position and velocity in the rotating frame in km 
 
 The definition of $\xi$ in (10.7) is that of equations 2 and 17 of [4] and of equations 1 to 3 of [3]. The sources differ in the unit of time. In [4] it is $\sqrt{L^3/(Gm_1 + Gm_2)}$ with the instantaneous distance (equation 16) or a constant (equation 15), and in [3] it is a constant that belongs to the mean distance (equation 4). The unit $1/\omega_z$ is equal to the instantaneous one of [4] for a circular orbit. The dimensionless velocities of two such definitions differ by the ratio of the units of time.
 
-The function `synodic.convert(state, et, old, new)` evaluates (10.7) and its inverse. The vectors $R$ and $V$ are taken from the ephemeris, and $A$ is the central difference of $V$ over ±60 s. The function `synodic.conversion` returns all intermediate quantities. In `spice.synodic_to_inertial` and `spice.inertial_to_synodic` the derivative of $C$ is computed by a central difference instead of (10.6).
+**Implementation.** The function `synodic.convert(state, et, old, new)` evaluates (10.7) and its inverse. The vectors $R$ and $V$ are taken from the ephemeris, and $A$ is the central difference of $V$ over ±60 s. The function `synodic.conversion` returns all intermediate quantities. In `spice.synodic_to_inertial` and `spice.inertial_to_synodic` the derivative of $C$ is computed by a central difference instead of (10.6).
 
 Because the unit of time varies, the dimensionless time is defined by an integral. The angle
 
@@ -112,7 +112,7 @@ with $\omega_z$ from (10.6) is the time since the initial epoch $t_0$ in these u
 
 ## 10.3 Transformation between rotating frames
 
-This section describes the transformation between the synodic frames of two pairs of bodies, first with positions from the ephemeris and then for the circular orbits of the bicircular model.
+A trajectory that connects two systems, for example the Earth–Moon and the Sun–Earth system, has to be expressed in the synodic frames of both. The transformation between the two frames is described first with positions from the ephemeris and then for the circular orbits of the bicircular model.
 
 With positions from the ephemeris, the state is transformed to an inertial frame by the inverse of (10.7) for the first pair and then to the second frame by (10.7) for the second pair. The function `synodic.convert` accepts the following names:
 
@@ -172,9 +172,9 @@ The function `EphemerisTable.fit_error` compares the interpolated positions with
 
 ## 10.5 Rotation of the Earth
 
-This section describes the transformation from the inertial frame J2000 to a frame fixed to the Earth. It consists of precession, nutation, the rotation about the axis and polar motion.
+The position of a station on the surface is constant only in a frame fixed to the Earth. The transformation from the inertial frame J2000 to this frame consists of precession, nutation, the rotation about the axis and polar motion.
 
-The function `earth.earth_fixed(et)` returns the matrix
+The function `earth.earth_fixed(et)` combines these rotations in the matrix
 
 ```math
 C = W\, R_3(\theta_G)\; \left[ R_1(-\varepsilon - \Delta\varepsilon)\, R_3(-\Delta\psi)\, R_1(\varepsilon) \right]\; \left[ R_3(-z)\, R_2(\vartheta)\, R_3(-\zeta) \right] .
@@ -203,9 +203,9 @@ For other bodies the function `earth.body_fixed(body, et)` returns the body-fixe
 
 ## 10.6 Time scales
 
-This section lists the time scales and the relations by which they are converted. Epochs are expressed in seconds of Barycentric Dynamical Time (TDB) since 1 January 2000, 12:00 TDB, which is called ephemeris time (ET) in SPICE ([13], *Time*).
+Dates are usually given in Coordinated Universal Time (UTC), whereas the ephemerides and the equations of motion require a uniform time scale. In the library epochs are expressed in seconds of Barycentric Dynamical Time (TDB) since 1 January 2000, 12:00 TDB, which is called ephemeris time (ET) in SPICE ([13], *Time*).
 
-The functions `spice.utc2et` and `spice.et2utc` convert dates. The class `time.Epoch` stores the day and the seconds of the day as two numbers, so that the rounding error of an epoch is much smaller than for a single number of seconds.
+**Implementation.** The functions `spice.utc2et` and `spice.et2utc` convert dates. The class `time.Epoch` stores the day and the seconds of the day as two numbers, so that the rounding error of an epoch is much smaller than for a single number of seconds.
 
 | Scale | Relation |
 | --- | --- |

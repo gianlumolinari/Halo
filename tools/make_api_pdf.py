@@ -30,6 +30,7 @@ HEAD = r"""\documentclass[10pt,a4paper,oneside]{book}
 \setmathfont{STIXTwoMath-Regular.otf}
 \setmonofont{DejaVuSansMono}[Extension=.ttf, UprightFont=*, BoldFont=*-Bold, ItalicFont=*-Oblique, BoldItalicFont=*-BoldOblique, Scale=0.82]
 \usepackage[margin=24mm,headheight=14pt]{geometry}
+\usepackage[export]{adjustbox}
 \usepackage{microtype,xcolor,longtable,booktabs,array,fancyvrb,fvextra,titlesec,fancyhdr,enumitem,xurl}
 \definecolor{navy}{HTML}{12356B}
 \usepackage[colorlinks,allcolors=navy,bookmarksnumbered]{hyperref}
@@ -161,6 +162,11 @@ def convert(path: Path) -> str:
                 j += 1
             out.append(table(lines[k:j], page))
             k = j
+        elif m := re.match(r"!\[[^\]]*\]\(([^)]+)\.svg\)$", s):               # a figure; the next paragraph is its caption
+            caption = inline(lines[k + 2], page)
+            out.append(rf"\begin{{figure}}[htbp]\centering\includegraphics[max width=\linewidth]{{{API / m[1]}.pdf}}\par\vspace{{1mm}}"
+                       rf"\parbox{{0.94\linewidth}}{{\small {caption}}}\end{{figure}}")
+            k += 3
         elif m := re.match(r"(- |\d+\. )", s):
             kind = "itemize" if m[1] == "- " else "enumerate"
             pattern, items = (r"- (.*)" if kind == "itemize" else r"\d+\. (.*)"), []

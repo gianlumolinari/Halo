@@ -33,7 +33,7 @@ These are run by the test suite, against stored results or against the other lib
 | The flybys of the lesson on gravity assists | the trajectories of the missions, from NAIF and JPL Horizons | `tests/test_flyby_lesson.py` |
 | Multiple shooting and quasi-periodic orbits: the orbit closes, and a flight stays on the torus | SciPy's DOP853 | `tests/test_correction_page.py`, `tests/test_tori.py` |
 | The GMAT scripts that 15 results in the application export, flown in GMAT | NASA GMAT R2026a, where it is installed | `tests/test_gmat.py` |
-| Period, stability and size of five of the 20 less common families (butterfly, dragonfly, two axial, one vertical). The others are not in the catalogue: they are only checked to close, or to stay on their torus, with another integrator | JPL's orbit catalogue; SciPy's DOP853 | `tests/test_special_orbits.py` |
+| Period, stability and size of the stored families that are in the catalogue: axial about L1, L2, L3 and L4, butterfly, dragonfly, short-period, long-period and vertical about L4, distant and low prograde. The others are checked to close, or to stay on their torus, with another integrator, and the orbit at which a branch begins is computed again | JPL's orbit catalogue; SciPy's DOP853 | `tests/test_special_orbits.py` |
 | Rotation matrices, all twelve sequences of Euler angles, and launch times into an orbital plane | NAIF SPICE | `tests/test_rotations.py`, `tests/test_halo_v4_research.py` |
 | Eclipses of the Sun and the Moon, 2026 to 2030 | NASA Five Millennium catalogue | `tests/test_orbit.py` |
 | The flybys of the JUICE reference trajectory | ESA SPICE kernels, CReMA 5.2 | `tests/test_tours_juice.py` |

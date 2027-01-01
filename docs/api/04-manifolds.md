@@ -22,7 +22,7 @@ The Jacobi constant $C$ restricts the region of space that a spacecraft can reac
 \qquad\text{(4.1)}
 ```
 
-This region is called Hill's region ([1], section 2.4; [2], equations 2.6 to 2.8; [3], section 4.4). Its boundary $2\Omega = C$ is the zero-velocity surface, and the part of space with $2\Omega < C$ is the forbidden region.
+This region is called Hill's region ([1], section 2.4; [2], equations 2.6 to 2.8; [3], section 4.4). Its boundary $2\Omega = C$ is the zero-velocity surface, and the part of space with $2\Omega < C$ is the forbidden region. Condition (4.1) is necessary for a motion between two places but not sufficient: it excludes transfers through the forbidden region, whereas a passage that is open may still not be used by a given trajectory.
 
 The topology of the region changes only at the values of $C$ for which the zero-velocity surface contains a critical point of $\Omega$. The critical points are the five equilibrium points. As $C$ decreases, the region changes as follows ([1], section 2.4, where the energy increases as $C$ decreases):
 
@@ -31,7 +31,7 @@ The topology of the region changes only at the values of $C$ for which the zero-
 3. at $C(L_3)$ a passage opens from the neighbourhood of the larger primary to the exterior region, on the side opposite to the smaller primary,
 4. at $C(L_4) = C(L_5)$ the forbidden region disappears from the plane $z = 0$.
 
-`cr3bp.zero_velocity_grid(m, C)` evaluates $2\Omega - C$ on a grid of the plane $z = 0$, and `cr3bp.zero_velocity_surface(m, C)` computes a triangular mesh of the surface in space.
+**Implementation.** The function `cr3bp.zero_velocity_grid(m, C)` evaluates $2\Omega - C$ on a grid of the plane $z = 0$, and `cr3bp.zero_velocity_surface(m, C)` computes a triangular mesh of the surface in space.
 
 ```python
 import numpy as np
@@ -47,7 +47,7 @@ print("mesh with", len(s["vertices"]), "points and", len(s["faces"]), "triangles
 
 ## 4.2 The manifolds of a periodic orbit
 
-This section defines the invariant manifolds of a periodic orbit and states the properties on which their computation is based. Let $x(t)$ be a periodic orbit of the CR3BP with the period $T$, and let its monodromy matrix $M = \Phi(T, 0)$ have a real eigenvalue $\lambda_u$ with $\lvert\lambda_u\rvert > 1$. By Theorem 3.6, $\lambda_s = 1/\lambda_u$ is also an eigenvalue. The corresponding eigenvectors are denoted by $w_u$ and $w_s$.
+A small deviation from an unstable periodic orbit has a component that grows and one that decays from one revolution to the next. The trajectories that leave or approach the orbit along these two directions form its invariant manifolds. Let $x(t)$ be a periodic orbit of the CR3BP with the period $T$, and let its monodromy matrix $M = \Phi(T, 0)$ have a real eigenvalue $\lambda_u$ with $\lvert\lambda_u\rvert > 1$. By Theorem 3.6, $\lambda_s = 1/\lambda_u$ is also an eigenvalue. The corresponding eigenvectors are denoted by $w_u$ and $w_s$.
 
 **Theorem 4.1.** *Let $`w_u(t) = \Phi(t, 0)\thinspace w_u`$. Then $`w_u(t)`$ is an eigenvector, for the same eigenvalue $`\lambda_u`$, of the monodromy matrix $`M_t = \Phi(t + T, t)`$ of the orbit with the initial state $`x(t)`$, and $`w_u(t + T) = \lambda_u w_u(t)`$. The same holds for $`w_s`$ and $`\lambda_s`$.*
 
@@ -110,7 +110,7 @@ print(len(t), "of 60 trajectories reach the Moon's x; largest difference of C fr
 
 ## 4.4 Dimension of the intersections of manifolds
 
-This section determines, by counting dimensions, in which cases connections between two orbits can be expected. A trajectory that lies on the unstable manifold of an orbit A and on the stable manifold of an orbit B departs asymptotically from A and approaches B without a manoeuvre. It is called **heteroclinic**, or **homoclinic** if A and B are the same orbit ([1], section 3.2).
+The unstable manifold of one orbit can intersect the stable manifold of another, and every common point belongs to a trajectory that connects the two orbits. In which cases such connections can be expected follows from the dimensions of the manifolds. A trajectory that lies on the unstable manifold of an orbit A and on the stable manifold of an orbit B departs asymptotically from A and approaches B without a manoeuvre. It is called **heteroclinic**, or **homoclinic** if A and B are the same orbit ([1], section 3.2).
 
 Two smooth surfaces of dimensions $p$ and $q$ in a space of dimension $n$ are transversal at a common point if their tangent spaces at this point together span the whole space ([5], definition 12.2.1). Their intersection then has the dimension $p + q - n$ ([5], equation 12.2.2), and it persists under sufficiently small perturbations. If this number is negative, the surfaces cannot intersect transversally, and a common point can be removed by an arbitrarily small perturbation. An intersection of two invariant manifolds consists of complete trajectories, so its dimension must be at least 1. The following counts for periodic orbits and tori agree with those of [8], section 1.
 
@@ -130,7 +130,7 @@ If the two orbits have different Jacobi constants $C_A$ and $C_B$, an impulsive 
 
 ## 4.5 Connections in one system
 
-`manifold_links.connect(A, B)` computes the connections between two orbits A and B of the same system. The unstable manifold of A and the stable manifold of B are propagated to a common Poincaré section and compared there. The section is $x = 1 - \mu$ for connections in the region of the smaller primary and $y = 0$ for the other regions.
+To find the connections from an orbit A to an orbit B of the same system, it is sufficient to compare the two manifolds on a surface that both of them cross. The function `manifold_links.connect(A, B)` propagates the unstable manifold of A and the stable manifold of B to a common Poincaré section and determines their common points there. The section is $x = 1 - \mu$ for connections in the region of the smaller primary and $y = 0$ for the other regions.
 
 **Planar orbits with the same $C$.** On the section $x = 1 - \mu$ the state is determined by $(y, \dot y)$, because $\dot x$ follows from $C$ up to its sign ([1], equation 4.4.4). Each manifold is represented by a closed curve in this plane. Every intersection of the two curves at which $\dot x$ has the same sign corresponds to a connection. The construction follows Koon, Lo, Marsden and Ross ([9], section 3.5; [1], section 3.5).
 
@@ -148,7 +148,7 @@ x_A = 1 - \mu, \qquad x_B = 1 - \mu, \qquad y_A = y_B, \qquad \dot y_A = \dot y_
 | Name | Meaning |
 | --- | --- |
 | `manifold_links.family(m, "L1", kind)` | the unstable members of a family along which the Jacobi constant varies monotonically; `kind` from `manifold_links.FAMILIES` |
-| `manifold_links.connect(A, B=None, realm="secondary", max_crossings=2, n=240)` | all connections found, as a dictionary with `connections`, both manifolds and their intersections with the section; without `B` the homoclinic connections of A |
+| `manifold_links.connect(po_a, po_b=None, realm="secondary", max_crossings=2, n=240)` | all connections found, as a dictionary with `connections`, both manifolds and their intersections with the section; without `po_b` the homoclinic connections of `po_a` |
 | `manifold_links.scan_energy(family_a, family_b, steps=10)` | the smallest $\Delta v$ as a function of the Jacobi constant |
 | `manifold_links.natural(family_a, family_b, start)` | a connection without a manoeuvre near a given connection |
 | `manifold_links.search(system, orbit_a, orbit_b, size)` | the complete calculation from names such as `"L2 halo (north)"` |

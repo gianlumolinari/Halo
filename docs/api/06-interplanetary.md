@@ -1,6 +1,6 @@
 # 6. Interplanetary trajectories
 
-This chapter presents the equations for trajectories that lead from planet to planet: the orbit between two positions in a given time, the flyby of a planet, the quantity that a flyby conserves, and the total $\Delta v$ of a trajectory with several flybys. The equations are implemented in the modules [`mga`](../../src/halo/mga.py), [`flyby_steps`](../../src/halo/flyby_steps.py), [`star`](../../src/halo/star.py) and [`optimise`](../../src/halo/optimise.py). Kepler orbits about the Sun are treated in [section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form). Numbers in square brackets refer to the sources at the end of the chapter, and equation numbers after them are those of the cited work.
+On the way from one planet to another, a spacecraft is subject mainly to the attraction of the Sun and only during short encounters to that of a planet. In the method of patched conics the two regimes are separated, and every part of the trajectory becomes a two-body orbit. This chapter presents the equations for such trajectories: the orbit between two positions in a given time, the flyby of a planet, the quantity that a flyby conserves, and the total $\Delta v$ of a trajectory with several flybys. The equations are implemented in the modules [`mga`](../../src/halo/mga.py), [`flyby_steps`](../../src/halo/flyby_steps.py), [`star`](../../src/halo/star.py) and [`optimise`](../../src/halo/optimise.py). Kepler orbits about the Sun are treated in [section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form). Numbers in square brackets refer to the sources at the end of the chapter, and equation numbers after them are those of the cited work.
 
 **Contents**
 
@@ -155,17 +155,17 @@ v_{t2} &= \frac{\gamma\sigma}{\lvert r_2 \rvert} (y + \lambda x) .
 
 These are equations 23 to 26 of Gooding [3], with $q$ and $z$ in place of $\lambda$ and $y$, and they form the last part of Algorithm 1 of Izzo [2]. Neither work contains a proof of the formulas. Battin derives the velocity at the first point in a different form ([4], equations 7.33 to 7.36).
 
-The function `propagate.lambert(r1, r2, tof, mu, maxrev=0, cw=False)` returns the velocities of all solutions with at most `maxrev` complete revolutions. For $\theta = \pi$ the plane of the orbit is not determined by the two positions ([3], section 2). In this case, and for $\theta = 0$, the function raises a `ValueError`.
+**Implementation.** The function `propagate.lambert(r1, r2, tof, mu, maxrev=0, cw=False)` returns the velocities of all solutions with at most `maxrev` complete revolutions. For $\theta = \pi$ the plane of the orbit is not determined by the two positions ([3], section 2). In this case, and for $\theta = 0$, the function raises a `ValueError`.
 
 ## 6.3 Launch windows
 
-The function `mga.porkchop(dep, arr, dates, tof_days)` evaluates a transfer between two planets on a grid of launch dates $t_1$ and times of flight $t_2 - t_1$. Lambert's problem is solved at every grid point with the positions of the two planets at $t_1$ and $t_2$, and the hyperbolic excess velocities are $V(t_1) - V_{P1}(t_1)$ and $V(t_2) - V_{P2}(t_2)$. Of the $2M + 1$ solutions, the one with the smallest value of $w_1 v_{\infty,1} + w_2 v_{\infty,2}$ is retained, where the weights $w_1$ and $w_2$ are the argument `w`.
+The cost of a transfer between two planets depends on the launch date and on the time of flight, because both determine the positions between which the spacecraft travels. Favourable combinations of the two form launch windows. They are found by evaluating the transfer on a grid of launch dates $t_1$ and times of flight $t_2 - t_1$ with the function `mga.porkchop(dep, arr, dates, tof_days)`. Lambert's problem is solved at every grid point with the positions of the two planets at $t_1$ and $t_2$, and the hyperbolic excess velocities are $V(t_1) - V_{P1}(t_1)$ and $V(t_2) - V_{P2}(t_2)$. Of the $2M + 1$ solutions, the one with the smallest value of $w_1 v_{\infty,1} + w_2 v_{\infty,2}$ is retained, where the weights $w_1$ and $w_2$ are the argument `w`.
 
 The result `dv_total` is the sum of the two hyperbolic excess speeds. If the radius `r_park` of a circular departure orbit is specified, the first term is replaced by (6.2) with the gravitational parameter `mu_dep`, whose default value is that of the Earth. The selection among the solutions is not affected by this replacement.
 
 ## 6.4 Gravity assists
 
-In the frame of the planet, the trajectory during an encounter is a hyperbola. Its semi-major axis is taken as negative, so that the energy is $\frac12 v_\infty^2 = -\mu/2a$, and the periapsis distance is $r_p = a(1 - e)$. These two relations yield ([5], equation 18.66, for $a$; [1], equation 8.38, for $e$)
+An encounter with a planet changes the heliocentric velocity of a spacecraft without the use of propellant. In the frame of the planet only the direction of the velocity changes, whereas in the heliocentric frame its magnitude changes in general as well. To quantify this effect, consider the trajectory during an encounter, which is a hyperbola in the frame of the planet. Its semi-major axis is taken as negative, so that the energy is $\frac12 v_\infty^2 = -\mu/2a$, and the periapsis distance is $r_p = a(1 - e)$. These two relations yield ([5], equation 18.66, for $a$; [1], equation 8.38, for $e$)
 
 ```math
 a = -\frac{\mu}{v_\infty^2}, \qquad e = 1 + \frac{r_p v_\infty^2}{\mu} .
@@ -232,7 +232,7 @@ so that the velocity is deflected towards the centre of the planet, against $B$ 
 
 For a given periapsis distance and excess speed, the first term is fixed, and the increase of the energy is largest when $\hat B$ is opposite to the projection of $V_P$ onto the B-plane. The spacecraft then passes behind the planet with respect to its direction of motion, in agreement with [5], p. 482. The effect of a small aiming error $db$ on the periapsis distance follows from differentiation of (6.17), $dr_p = b\thinspace db/(r_p + \mu/v_\infty^2)$.
 
-The function `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` determines $B$ from the two hyperbolic excess velocities.
+**Implementation.** The function `flyby_steps.build` returns all of these quantities for one flyby, and `mga.bplane(vinf_in, vinf_out, mu)` determines $B$ from the two hyperbolic excess velocities.
 
 ## 6.6 Tisserand's parameter
 
@@ -248,7 +248,7 @@ v_\infty^2 = v_P^2 \left( 3 - 𝒯 \right), \qquad
 
 *Proof* ([7], equations A18 to A22, in units with $a_P = v_P = 1$). By definition, $v_\infty^2 = V^2 + v_P^2 - 2\thinspace V \cdot V_P$. At the distance $a_P$ from the Sun, the vis-viva equation gives $V^2 = \mu(2/a_P - 1/a)$. The scalar product $V \cdot V_P$ is $v_P$ times the component of $V$ along the motion of the planet, which is $h\cos i/a_P$ with the angular momentum $h = \sqrt{\mu a(1 - e^2)}$. Collecting the terms with the factor $\mu/a_P = v_P^2$ yields (6.23). ∎
 
-The parameter $𝒯$ is equation 1 of [6], equation 18.76 of [5] and equation 9.5 of [4]. Since a flyby conserves $v_\infty$, it also conserves $𝒯$. For planar orbits, all orbits that are attainable by flybys of one planet with one value of $v_\infty$ form a curve in the plane of perihelion and aphelion distance ([6], pp. 10–11). The curve is parametrised by the pump angle $\alpha$ between $v_\infty$ and $V_P$. With the transverse and radial components $V_t$ and $V_r$ of the heliocentric velocity ([1], equations 8.88 to 8.90; [8], equations 4.3.9 to 4.3.13),
+The parameter $𝒯$ is equation 1 of [6], equation 18.76 of [5] and equation 9.5 of [4]. Since a flyby conserves $v_\infty$, it also conserves $𝒯$, although it changes $a$, $e$ and $i$ individually. For planar orbits, all orbits that are attainable by flybys of one planet with one value of $v_\infty$ form a curve in the plane of perihelion and aphelion distance ([6], pp. 10–11). The curve is parametrised by the pump angle $\alpha$ between $v_\infty$ and $V_P$. With the transverse and radial components $V_t$ and $V_r$ of the heliocentric velocity ([1], equations 8.88 to 8.90; [8], equations 4.3.9 to 4.3.13),
 
 ```math
 V_t = v_P + v_\infty \cos\alpha, \qquad V_r = v_\infty \sin\alpha, \qquad
@@ -269,7 +269,7 @@ The crank angle, which describes the rotation of $v_\infty$ about $V_P$, remains
 
 ## 6.7 Cost function of a flyby sequence
 
-The class `mga.MGAProblem(sequence, t0=…, tof=…)` evaluates the total $\Delta v$ of a trajectory with a prescribed sequence of planets as a function of the epochs of the encounters. Two transcriptions are available. They differ in the location of the impulsive manoeuvres.
+A trajectory with several flybys is described by the sequence of planets and by the epochs of the encounters. For a prescribed sequence its total $\Delta v$ is a function of finitely many variables, which can be minimised numerically. This function is evaluated by the class `mga.MGAProblem(sequence, t0=…, tof=…)`. Two transcriptions are available. They differ in the location of the impulsive manoeuvres.
 
 **Manoeuvres at the planets** (`encoding="mga"`). The variables are the launch date and the duration of each leg, and every leg is a solution of Lambert's problem. At a planet, the incoming and outgoing velocities $v^-$ and $v^+$ relative to it differ in general in magnitude, and they enclose an angle $\alpha$ that the flyby must provide. Two models of the manoeuvre are implemented.
 
@@ -344,7 +344,7 @@ The complete search is repeated independently by `optimise.search`. Agreement be
 
 ## 6.9 Search for the flyby sequence
 
-The function `star.star_search(spec)` determines the sequence of flybys as part of the solution. The decomposition of a trajectory into encounters, legs and flybys is that of the Star search of Landau, Campagnola and Pellegrini [18], as described by Iijima, Oguri and Kuwahara ([17], section III.B). The implementation in Halo is separate from theirs.
+In the two preceding sections the sequence of planets is prescribed. If it is unknown, it has to be determined together with the epochs, which leads to a discrete search over sequences and dates. The function `star.star_search(spec)` performs such a search. The decomposition of a trajectory into encounters, legs and flybys is that of the Star search of Landau, Campagnola and Pellegrini [18], as described by Iijima, Oguri and Kuwahara ([17], section III.B). The implementation in Halo is separate from theirs.
 
 Each encounter is a point of a grid that consists of a planet and an epoch. All orbits between two grid points are computed once by solving Lambert's problem. For two consecutive encounters with the same planet, the resonant returns of (6.25) and returns with one manoeuvre near aphelion are added.
 

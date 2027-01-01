@@ -1,6 +1,6 @@
 # The library
 
-The library is everything in `halo` except `halo.gui`, which is the application. It needs neither Qt nor a screen; installing it alone is in the [installation guide](INSTALL_GUIDE.md#option-c-the-python-library-alone). Everything the application computes can be called from Python, and each page of the application has a **Code** button that gives its last result as a script using the library.
+The library is everything in `halo` except `halo.gui`, which is the application. It needs neither Qt nor a screen; installing it alone is in the [installation guide](INSTALL_GUIDE.md#the-python-library-alone). Everything the application computes can be called from Python, and each page of the application has a **Code** button that gives its last result as a script using the library.
 
 The equations behind the functions, with derivations and sources, are in the [guide to the library](api/README.md). All functions with their arguments are in the [reference](api/reference.md).
 
@@ -36,13 +36,13 @@ path = orbit.states(1000)                                # path.t, path.x
 
 Other families: `lyapunov_family`, `from_catalogue` (the JPL catalogue), and `continue_family` from any corrected orbit. `correct_periodic` closes an orbit from a guess.
 
-The less common families that the application shows are computed ones, stored with their starting states:
+Further families of the Earth–Moon problem are stored with their initial states, sorted by the libration point they belong to or the Moon:
 
 ```python
 from halo import special_orbits
 
-for name in special_orbits.names()[:5]:
-    r = special_orbits.orbit(name)
+for key in special_orbits.names("L2"):
+    r = special_orbits.orbit(key)
     print(r["name"], round(r["period_days"], 2), "days")
 ```
 
@@ -196,6 +196,8 @@ A table without a header has the columns time, x, y, z, vx, vy, vz. `OWN.read_ta
 
 ## From the three-body problem to the DE440 ephemeris
 
+Several revolutions of a periodic orbit are corrected together by multiple shooting, with the states, durations and epochs of all arcs as unknowns. The method, the homotopy for cases in which the direct correction fails and the sweep of the initial epoch are explained in [section 3.9 of the guide](api/03-periodic-orbits.md#39-transition-from-the-cr3bp-to-the-ephemeris-model).
+
 ```python
 from halo import cislunar, spice
 from halo.shooting import transition
@@ -204,6 +206,16 @@ orbit = cislunar.get_catalog_orbit("NRHO L2 S 9:2")
 r = transition(orbit.model, orbit.x0, orbit.period, 5, spice.utc2et("2028-10-01T00:00:00"), bodies=("MOON", "SUN"))
 print("converged", r.converged, "in", r.iterations, "iterations")
 print("largest velocity jump [m/s]", r.dv.max() * r.model.vstar * 1000)
+```
+
+The initial epoch fixes the phases of the Moon and of the Sun. `workflows.cycler_ephemeris_job` repeats the computation for initial epochs in one synodic month, for any periodic orbit, and returns the trajectory that remains closest to it.
+
+```python
+from halo import cislunar, workflows
+
+orbit = cislunar.get_catalog_orbit("L2 Halo S (medium)")
+r = workflows.cycler_ephemeris_job(orbit.model, orbit.x0, orbit.period, "earth-moon", epoch_mjd=10300.0, dates=6, patches_per_rev=8)
+print("largest distance from the periodic orbit [km]", r["max_dev_km"])
 ```
 
 ## A gravity field, sunlight and shadow

@@ -1,6 +1,6 @@
 # 1. Models and equations of motion
 
-This chapter derives the equations of motion of every dynamical model in [`halo.models`](../../src/halo/models.py) from Newton's law of gravitation. It also establishes the properties on which the later chapters rely: the Jacobi constant, the five libration points, the linearised motion about them, and the perturbing accelerations of the ephemeris model. Numbers in square brackets refer to the [sources](#sources) at the end of the chapter; the notation is explained in the [introduction](README.md).
+The analysis of a trajectory begins with the choice of a dynamical model. A simple model permits general statements, for example on first integrals, equilibrium points and symmetries, whereas a detailed model is required to predict the motion of a spacecraft on a given date. The library therefore contains a sequence of models, from the attraction of a single point mass to that of bodies with positions from an ephemeris. This chapter derives the equations of motion of every dynamical model in [`halo.models`](../../src/halo/models.py) from Newton's law of gravitation. It also establishes the properties on which the later chapters rely: the Jacobi constant, the five libration points, the linearised motion about them, and the perturbing accelerations of the ephemeris model. Numbers in square brackets refer to the [sources](#sources) at the end of the chapter; the notation is explained in the [introduction](README.md).
 
 **Contents**
 
@@ -63,7 +63,7 @@ print("largest difference between A and finite differences", abs(A - m.A(0, x)).
 
 ## 1.2 The two-body problem
 
-`TwoBody(mu, lstar=1, tstar=1)` describes the motion of a spacecraft of negligible mass about one point mass with the gravitational parameter $\mu_0$, the product of the gravitational constant and the mass of the body. The acceleration ([6], equation 2.22) and its gradient ([8], equation 4.28) are
+The simplest model is the motion of a spacecraft of negligible mass about one point mass. It is the basis of the orbital elements of [chapter 9](09-orbits-about-a-body.md) and of the patched conics of [chapter 6](06-interplanetary.md), and it approximates every other model of this chapter close to one of the attracting bodies. The body has the gravitational parameter $\mu_0$, the product of the gravitational constant and its mass. The acceleration ([6], equation 2.22) and its gradient ([8], equation 4.28) are
 
 ```math
 \ddot r = -\mu_0 \frac{r}{\lvert r \rvert^3},
@@ -72,7 +72,7 @@ G = \mu_0 \left( \frac{3\, r r^{\mathsf T}}{\lvert r \rvert^5} - \frac{I}{\lvert
 \qquad\text{(1.2)}
 ```
 
-The gradient $G$ follows from $\partial \lvert r \rvert^{-3} / \partial r = -3 r^{\mathsf T} \lvert r \rvert^{-5}$. The specific energy
+The gradient $G$ follows from $\partial \lvert r \rvert^{-3} / \partial r = -3 r^{\mathsf T} \lvert r \rvert^{-5}$. In the library this model is `TwoBody(mu, lstar=1, tstar=1)`. The specific energy
 
 ```math
 E = \tfrac12 \lvert v \rvert^2 - \frac{\mu_0}{\lvert r \rvert}
@@ -229,7 +229,7 @@ The proof follows equations 3.26 to 3.29 of [3]; the same integral is equation 4
 
 Several authors add $\mu(1 - \mu)$ to $2\Omega$, so that $C = 3$ at L4 and L5 for every $\mu$ ([1], section 4.5). This convention is used in equation 2.3.14 of [2] and in equation 2.5 of [11]. The library omits the constant, in agreement with [3] and with the values listed in the JPL catalogue [10]. The functions `m.klmr_to_halo_jacobi(C)` and `m.halo_to_klmr_jacobi(C)` convert between the two conventions.
 
-**Forbidden regions.** Since the square of the speed cannot be negative, motion with the constant $C$ is confined to the region $2\Omega \ge C$ ([3], page 70; [2], equation 2.4.2). Its boundary $2\Omega = C$ is the zero-velocity surface. `cr3bp.zero_velocity_grid` evaluates $2\Omega - C$ on a grid in the plane $z = 0$, and `cr3bp.zero_velocity_surface` computes the zero-velocity surface in space.
+**Forbidden regions.** Since the square of the speed cannot be negative, motion with the constant $C$ is confined to the region $2\Omega \ge C$ ([3], page 70; [2], equation 2.4.2). At a given position a smaller value of $C$ corresponds to a larger speed in the rotating frame, and the accessible region grows as $C$ decreases. Its boundary $2\Omega = C$ is the zero-velocity surface. `cr3bp.zero_velocity_grid` evaluates $2\Omega - C$ on a grid in the plane $z = 0$, and `cr3bp.zero_velocity_surface` computes the zero-velocity surface in space.
 
 **Relation to energy and angular momentum.** Let $V = v + K r$ be the inertial velocity, resolved along the rotating axes. With the specific energy $E = \frac12 \lvert V \rvert^2 - (1 - \mu)/r_1 - \mu / r_2$ and the $z$ component $h_z = (K r) \cdot V$ of the specific angular momentum ([3], equations 3.36 and 3.37),
 
@@ -262,7 +262,7 @@ print("largest change over", round(20 * m.tstar / 86400, 1), "days:", abs(m.jaco
 
 ## 1.6 Equilibrium points
 
-The equilibrium points of the CR3BP, also called libration points, are the constant solutions of (1.11).
+A spacecraft can remain at rest in the rotating frame only where the gradient of $\Omega$ vanishes, that is, where the attraction of the two primaries and the centrifugal acceleration cancel. These positions are the equilibrium points of the CR3BP, also called libration points, and they are the constant solutions of (1.11).
 
 **Theorem 1.3.** *For $`0 < \mu \le \frac12`$ the equations of motion (1.11) have exactly five equilibrium points. Three of them, the collinear points, lie on the $`x`$ axis, one in each of the intervals $`(-\infty, -\mu)`$, $`(-\mu, 1 - \mu)`$ and $`(1 - \mu, \infty)`$. The other two, the triangular points $`(\frac12 - \mu, \pm\frac{\sqrt3}{2}, 0)`$, form equilateral triangles with the primaries.*
 
@@ -281,7 +281,7 @@ so that $S = 1$ and $\Omega_x = 0$ imply $r_1 = r_2$. Substituting $r_1 = r_2$ i
 
 The theorem and its proof are given in section 2.5 of [2], and in sections 4.3 and 4.6.4 of [1] for the plane; section 10.2.2 of [1] shows that all equilibrium points lie in the plane of the primaries.
 
-`m.lagrange_points()` computes the three collinear points as roots of $\Omega_x$ with Brent's method. In the numbering used here L1 lies between the primaries, L2 beyond the smaller primary and L3 beyond the larger primary; L4 leads the smaller primary by 60° and L5 trails it by 60° ([2], section 2.5). In [1] the names L1 and L2 are interchanged.
+**Implementation.** The function `m.lagrange_points()` computes the three collinear points as roots of $\Omega_x$ with Brent's method. In the numbering used here L1 lies between the primaries, L2 beyond the smaller primary and L3 beyond the larger primary; L4 leads the smaller primary by 60° and L5 trails it by 60° ([2], section 2.5). In [1] the names L1 and L2 are interchanged.
 
 **Distance of L1 and L2.** For small $\mu$, let $x = 1 - \mu + \varrho$ with $\lvert\varrho\rvert \ll 1$. To lowest order (1.12) gives $\Omega_x = 3\varrho - \mu\varrho/\lvert\varrho\rvert^3$, so that on both sides of the smaller primary the equilibrium point is at the distance
 
@@ -325,6 +325,8 @@ The product of the two values of $\lambda^2$ is $(1 + 2c)(1 - c) < 0$. One of th
 
 The planar part of the theorem is proved in section 5.3 of [1] for $0 < \mu < \frac12$, with $\Omega_{yy} < 0$ from section 4.6.2, and the characteristic equation (1.22) is given in section 2.7 of [2]. The motion in space at L1 and L2 is treated in section 6.4 of [2]. The proof above includes $\mu = \frac12$.
 
+The hyperbolic motion makes the collinear points unstable: in the linear approximation almost every small deviation grows exponentially. The two oscillations are the origin of periodic orbits in the vicinity of these points, in the plane and perpendicular to it ([section 3.5](03-periodic-orbits.md#35-families-of-periodic-orbits-in-the-library)).
+
 The oscillation in the plane is an ellipse about the libration point,
 
 ```math
@@ -346,7 +348,7 @@ where $x_L$ is the $x$ coordinate of the point and $A_x$ the amplitude ([2], equ
 
 Both values of $\lambda^2$ are real, distinct and negative exactly when the discriminant $1 - 27\mu(1 - \mu)$ is positive. The equation in $z$ is $\ddot z = -z$, which is an oscillation for every $\mu$. ∎
 
-The theorem is given in section 5.4 of [1], equations 25 to 27, and in equations 3.141 to 3.145 of [3]. When $27\mu(1 - \mu) = 1$ the linear solution contains secular terms ([1], section 5.4).
+The theorem is given in section 5.4 of [1], equations 25 to 27, and in equations 3.141 to 3.145 of [3]. The condition is satisfied for the Earth and the Moon, with $\mu \approx 0.01215$. When $27\mu(1 - \mu) = 1$ the linear solution contains secular terms ([1], section 5.4).
 
 ```python
 import numpy as np
@@ -482,7 +484,7 @@ By Kepler's third law these values correspond to a distance between the Earth an
 
 ## 1.10 The bicircular problem in the Sun–Earth frame
 
-`BCP_SB1` formulates the bicircular problem in the frame that rotates with the Sun and the barycentre $B_1$ of the Earth and the Moon. This form is suited to trajectories that leave the vicinity of the Earth–Moon pair. The units are those of (1.8) for the Sun and $B_1$ as primaries: the unit of length is the distance between them, and the unit of mass is the sum of the three masses. The Sun, with the mass $1 - \mu$, is at rest at $r_\odot = (-\mu, 0, 0)$, and $B_1$ at $(1 - \mu, 0, 0)$. The Earth and the Moon, with the masses $m_E$ and $m_M$ and $m_E + m_M = \mu$, move on circular orbits about $B_1$ ([13], equation 11),
+The choice of the rotating frame does not change the motion, but it determines which bodies are at rest. For trajectories that leave the vicinity of the Earth–Moon pair, the frame that rotates with the Sun and the barycentre $B_1$ of the Earth and the Moon is more suitable than that of the preceding section. The model `BCP_SB1` formulates the bicircular problem in this frame. The units are those of (1.8) for the Sun and $B_1$ as primaries: the unit of length is the distance between them, and the unit of mass is the sum of the three masses. The Sun, with the mass $1 - \mu$, is at rest at $r_\odot = (-\mu, 0, 0)$, and $B_1$ at $(1 - \mu, 0, 0)$. The Earth and the Moon, with the masses $m_E$ and $m_M$ and $m_E + m_M = \mu$, move on circular orbits about $B_1$ ([13], equation 11),
 
 ```math
 \begin{aligned}
@@ -504,7 +506,7 @@ There is no indirect term, because the origin is the barycentre of the Sun, the 
 
 ## 1.11 The ephemeris model
 
-In the ephemeris model `EphemerisNBody` the spacecraft is attracted by a central body and by further bodies, all regarded as point masses, with the positions of the bodies from the ephemeris DE440 of the Jet Propulsion Laboratory (JPL) or from another SPICE file. The origin is at one of the bodies, called the *centre*, which has the gravitational parameter $\mu_0$, and the axes are those of an inertial frame, by default J2000.
+The models of the preceding sections prescribe the motion of the attracting bodies by circles or ellipses. The ephemeris model makes no such assumption: the positions of the bodies are read from a numerical ephemeris, and the equations of motion depend on the date. In the model `EphemerisNBody` the spacecraft is attracted by a central body and by further bodies, all regarded as point masses, with the positions of the bodies from the ephemeris DE440 of the Jet Propulsion Laboratory (JPL) or from another SPICE file. The origin is at one of the bodies, called the *centre*, which has the gravitational parameter $\mu_0$, and the axes are those of an inertial frame, by default J2000.
 
 **Derivation.** Let $X$, $X_0$ and $X_j$ be the inertial positions of the spacecraft, of the centre and of the other bodies, and let $r = X - X_0$ and $r_j = X_j - X_0$. The body $j$, with the gravitational parameter $\mu_j$, attracts both the spacecraft and the centre. Subtracting the acceleration of the centre from that of the spacecraft yields ([7], equation 8.55; [8], equation 4.25)
 
@@ -594,7 +596,7 @@ For a pole along the $z$ axis this is equation 12.30 of [6].
 \qquad\text{(1.40)}
 ```
 
-to the right-hand side of (1.35) ([9], equations 4.8, 4.9, 4.15 and 4.21). It is included with `figure=True`, the default, if `j2` is given.
+to the right-hand side of (1.35) ([9], equations 4.8, 4.9, 4.15 and 4.21). It is included with `figure=True`, the default, if `j2` or a gravity field (section 1.14) is given. In the second case $J_2$, $R$ and the pole are those of the field.
 
 The pole is a constant direction in the axes of the model. The secular effects of $J_2$ on an orbit are derived in [chapter 9](09-orbits-about-a-body.md#94-secular-perturbations-due-to-the-oblateness).
 
@@ -639,11 +641,11 @@ The cases and these expressions are equations 3.148 to 3.154 of [8], where they 
 
 The apparent discs are treated as plane circles, which is an approximation for small angular radii.
 
-`srp_shadow="conical"` applies this fraction. With `"cylindrical"` the shadow is a cylinder with the radius of the central body, and with `"none"`, the default, the Sun is always visible. Only the central body casts a shadow. The derivative of $\nu_s$ is omitted from the matrix $G$, so that the variational equations are not exact inside the penumbra.
+**Implementation.** The option `srp_shadow="conical"` applies this fraction. With `"cylindrical"` the shadow is a cylinder with the radius of the central body, and with `"none"`, the default, the Sun is always visible. Only the central body casts a shadow. The derivative of $\nu_s$ is omitted from the matrix $G$, so that the variational equations are not exact inside the penumbra.
 
 ## 1.14 Gravity field in spherical harmonics
 
-For low orbits `gravity_field` replaces the single term with $J_2$ by a gravity field of arbitrary degree. In axes fixed to the body, with the distance $r$ from its centre, the latitude $\varphi$ and the longitude $\lambda$, the potential up to the degree $N$ is
+The term with $J_2$ is the first of an infinite series, and its successors become noticeable as the distance from the body decreases, because the term of degree $n$ contains the factor $(R/r)^n$. The argument `gravity_field` of the ephemeris model replaces the single term by a gravity field of arbitrary degree. In axes fixed to the body, with the distance $r$ from its centre, the latitude $\varphi$ and the longitude $\lambda$, the potential up to the degree $N$ is
 
 ```math
 U = \frac{\mu_0}{r} \left[ 1 + \sum_{n=2}^{N} \left( \frac{R}{r} \right)^n \sum_{m=0}^{n} \bar P_{nm}(\sin\varphi) \left( \bar C_{nm}\cos m\lambda + \bar S_{nm}\sin m\lambda \right) \right],
@@ -729,7 +731,7 @@ The first is equation 8.71 of [7], and the second is the sum of its equation 8.7
 
 Multiplying by $N_{nm}/(n - m)$ yields the last line of (1.51). For $m = n - 1$ the last term vanishes, which yields the expression for $\bar A_{n,n-1}$. The highest derivative $A_{nn}$ is a constant with $A_{nn} = (2n - 1) A_{n-1,n-1}$, which yields the expression for $\bar A_{nn}$. ∎
 
-**Orientation and gradient.** The body rotates about a fixed pole at a constant rate. A vector is transformed from the axes of the model to those of the body by $R_3(W_0 + \dot W t)\thinspace Q$. The matrix $Q$ transforms to axes whose third axis is the pole, and $R_3(W)$ to axes rotated about it by the angle $W$. The gradient of the acceleration is obtained by differentiating (1.50) once more ([8], equations 4.56 to 4.72) and contains no further approximation.
+**Orientation and gradient.** The body rotates about a fixed pole at a constant rate. A vector is transformed from the axes of the model to those of the body by $R_3(W_0 + \dot W t)\thinspace Q$. The matrix $Q$ transforms to axes whose third axis is the pole, and $R_3(W) = R(W)^{\mathsf T}$, with the matrix $R$ from (1.4), to axes rotated about it by the angle $W$. The gradient of the acceleration is obtained by differentiating (1.50) once more ([8], equations 4.56 to 4.72) and contains no further approximation.
 
 | Name | Meaning |
 | --- | --- |
@@ -806,7 +808,7 @@ for name in ("earth-moon", "jupiter-europa", "sun-earth"):
 
 ## 1.16 The restricted four-body problem with elliptic and inclined orbits
 
-`ER4BP` combines the models of sections 1.8 to 1.10. The primaries move on a Keplerian ellipse as in section 1.8, and a further body moves on an ellipse of its own, whose plane may be inclined to that of the primaries. The model thus retains the eccentricities of both orbits and their mutual inclination, while both ellipses are fixed.
+The elliptic problem of section 1.8 takes the eccentricity of the primaries into account but no further body, and the bicircular problem of sections 1.9 and 1.10 includes a further body but no eccentricity. The model `ER4BP` combines the two. The primaries move on a Keplerian ellipse as in section 1.8, and a further body moves on an ellipse of its own, whose plane may be inclined to that of the primaries. The model thus retains the eccentricities of both orbits and their mutual inclination, while both ellipses are fixed.
 
 **Position of the further body.** Its orbit has the semi-major axis $a_4$ in units of that of the primaries, the eccentricity $e_4$ and the mean motion $n_4$ in units of that of the primaries. $M_4$ is its mean anomaly at the time at which the primaries are at periapsis. At the true anomaly $\nu$ of the primaries the time since then is the mean anomaly $ℳ(\nu)$ of their orbit, from Kepler's equation. The eccentric anomaly $E$ of the further body follows from $E - e_4 \sin E = M_4 + n_4 ℳ(\nu)$, and its inertial position is
 
@@ -863,9 +865,9 @@ for days in (0, 5, 30):
 
 ## 1.17 Comparison of the models
 
-`fidelity.compare_models` integrates the same initial state numerically in the two-body problem, the CR3BP, the elliptic and bicircular problems and the ephemeris model, and evaluates the distances between the trajectories. For the comparison every state is expressed in the coordinates in which both primaries are at rest. In the elliptic problem and in the ephemeris model these are lengths divided by the instantaneous distance between the primaries (section 1.8 and [chapter 10](10-frames-and-time.md)). The differences are then multiplied by the constant $l^\ast$.
+The effect of a simplification on a particular trajectory can be determined by computing the trajectory in several models. The function `fidelity.compare_models` integrates the same initial state numerically in the two-body problem, the CR3BP, the elliptic and bicircular problems and the ephemeris model, and evaluates the distances between the trajectories. For the comparison every state is expressed in the coordinates in which both primaries are at rest. In the elliptic problem and in the ephemeris model these are lengths divided by the instantaneous distance between the primaries (section 1.8 and [chapter 10](10-frames-and-time.md)). The differences are then multiplied by the constant $l^\ast$.
 
-With `mode="transition"` the trajectory of the CR3BP is corrected by multiple shooting in the elliptic problem, in the bicircular problem and in the ephemeris model `"de440"`, so that it is continuous without impulsive manoeuvres. The trajectory of the two-body problem is integrated from the initial state in both modes. `"de440_hifi"` integrates the corrected states of `"de440"` with the additional accelerations by $J_2$ and by solar radiation pressure and does not correct them again.
+With `mode="transition"` the trajectory of the CR3BP is corrected by multiple shooting in each of the other three-body, four-body and ephemeris models, so that it is continuous without impulsive manoeuvres. This includes `"de440_hifi"`, the ephemeris model `"de440"` with the additional accelerations by $J_2$ and by solar radiation pressure. If the direct correction does not converge in an ephemeris model, the homotopy (3.22) in the masses of the further bodies is used ([section 3.9](03-periodic-orbits.md#39-transition-from-the-cr3bp-to-the-ephemeris-model)), which also defines the unit $t^\ast$ that relates the epochs to the nondimensional time. The trajectory of the two-body problem is integrated from the initial state in both modes.
 
 ```python
 from halo import fidelity

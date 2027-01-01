@@ -6,7 +6,7 @@
 
 **An interactive astrodynamics workbench and compiled Python/Fortran library for multi-body trajectory design, dynamical systems analysis, and mission exploration.**
 
-[**Walkthrough Video**](https://github.com/gianlumolinari/Halo/raw/main/docs/halo_tour.mp4) · [**Overview**](#overview) · [**Capabilities**](#capabilities) · [**Verification**](#verification-and-validation) · [**Installation**](#installation) · [**Python Library**](#python-library)
+[**Walkthrough Video**](https://github.com/gianlumolinari/Halo/raw/main/docs/halo_tour.mp4) · [**Overview**](#overview) · [**Capabilities**](#capabilities) · [**Verification**](#verification-and-validation) · [**Installation**](#installation) · [**Python Library**](#python-library) · [**Browser Version**](https://gianlumolinari.github.io/Halo-web/)
 
 <img src="docs/figures/halo_loop.webp" width="100%" alt="Overview of Halo: flown missions, periodic orbit families, Poincaré sections, and Earth–Moon transfers">
 
@@ -16,9 +16,11 @@
 
 ## Overview
 
-**Halo** helps students and researchers explore spacecraft trajectories. Start with a periodic orbit, follow a manifold to a Poincaré section and compare the resulting transfer with a trajectory propagated using JPL ephemerides. Models include two-body motion, the circular and elliptic restricted three-body problems and the bicircular four-body problem.
+**Halo** helps students and researchers explore spacecraft trajectories. Start with a periodic orbit, follow a manifold to a Poincaré section and compare the resulting transfer with a trajectory propagated using JPL ephemerides. Models include two-body motion, the circular and elliptic restricted three-body problems, Hill's problem, the bicircular problem, a restricted four-body problem with elliptic and inclined orbits, and an N-body model with positions from the JPL ephemeris DE440.
 
 The desktop application combines interactive plots, equations and worked examples. On supported pages, copy Python or MATLAB code to reproduce a calculation or export a GMAT script. The Python library calls compiled Fortran routines for propagation and variational equations. Some searches use OpenMP when available.
+
+The pages of the application can also be used without an installation in the [browser version](https://gianlumolinari.github.io/Halo-web/). The first start takes longer, because the program is downloaded.
 
 ---
 
@@ -43,7 +45,7 @@ Explore planets, moons and small bodies, then inspect flown and planned missions
 
 ### 2. Multi-Body Dynamics, Periodic Orbits, and Invariant Manifolds
 
-Compute Lyapunov, halo, resonant and distant retrograde orbits using differential correction and continuation. Explore stability, bifurcations, invariant tori, Poincaré sections, homoclinic and heteroclinic connections. Trace cyclers in the rotating frame and correct finite arcs in an ephemeris model. Use Monte Carlo simulations to estimate station-keeping costs.
+Compute families of periodic orbits using differential correction and continuation: planar Lyapunov, halo, vertical and axial orbits, butterfly orbits and other branches of the halo family, short- and long-period orbits of the triangular points, distant retrograde and prograde orbits, and resonant orbits. Explore stability, bifurcations, quasi-periodic orbits on invariant tori, Poincaré sections, homoclinic and heteroclinic connections. Trace cyclers in the rotating frame and carry several revolutions into the DE440 ephemeris model by multiple shooting, with a homotopy in the masses of the perturbing bodies and a sweep of the initial epoch ([method](docs/api/03-periodic-orbits.md#39-transition-from-the-cr3bp-to-the-ephemeris-model)). Use Monte Carlo simulations to estimate station-keeping costs.
 
 <p align="center">
   <img src="docs/figures/page_orbits.jpg" width="49%" alt="Earth–Moon L2 southern halo periodic orbit family in the rotating frame">
@@ -163,7 +165,7 @@ for c in out["res"]["connections"]:
 35.01 days, Δv = 0.0000 m/s
 ```
 
-Short examples are in [docs/library-guide.md](docs/library-guide.md), [examples/](examples) and [notebooks/](notebooks). The [guide to the library](docs/api/README.md) contains the equations of motion, theorems and derivations behind the functions, and the [reference](docs/api/reference.md) lists all functions.
+Short examples are in [docs/library-guide.md](docs/library-guide.md), [examples/](examples) and [notebooks/](notebooks). The [guide to the library](docs/api/README.md) explains the equations of motion, theorems, derivations and numerical methods behind the functions in eleven chapters with their sources, and the [reference](docs/api/reference.md) lists all functions.
 
 ---
 

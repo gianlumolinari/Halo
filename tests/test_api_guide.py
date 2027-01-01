@@ -370,7 +370,7 @@ def test_closest_point_and_entry():
     assert np.degrees(np.arcsin(r @ u / np.linalg.norm(r) / np.linalg.norm(u))) == pytest.approx(-9.0, abs=1e-6)
 
 
-def test_nearest_trajectory_satisfies_equation_3_25():
+def test_nearest_trajectory_satisfies_equation_3_29():
     m = CR3BP.system("earth-moon")
     t = np.linspace(0.0, 2.0, 6)
     Z = propagate(m, [1.12, 0.0, 0.02, 0.0, 0.18, 0.0], 0.0, 2.0, t_eval=t).x
@@ -383,6 +383,80 @@ def test_nearest_trajectory_satisfies_equation_3_25():
     d = np.r_[(r["Z"] - Z0).ravel(), (r["t"] - t)[1:-1]]
     rest = d - D.T @ np.linalg.lstsq(D.T, d, rcond=None)[0]                  # the part of the distance along the solutions
     assert np.linalg.norm(rest) < 0.02 * np.linalg.norm(d)
+
+
+def _transition_nodes():
+    from halo import ephemeris_system, shooting
+    m = CR3BP.system("earth-moon")
+    et0 = spice.utc2et("2028-03-10")
+    x, _, _ = shooting.patch_points(m, [1.12, 0.0, 0.02, 0.0, 0.18, 0.0], 0.0, 3.0, 5)
+    eph = ephemeris_system.model("earth-moon", m, et0, 20.0)
+    return m, eph, x, np.linspace(0.0, 3.0, 6), et0
+
+
+def test_nodes_of_the_transition_follow_equation_3_20():
+    from halo.ephemeris_system import time_unit
+    from halo.shooting import cr3bp_to_ephemeris
+    m, eph, x, tau, et0 = _transition_nodes()
+    states, times = cr3bp_to_ephemeris(m, eph, x, tau[:-1], et0)
+    for s, q, xi, k in zip(eph.to_dim(states), eph.et(times), x, tau):
+        assert q == pytest.approx(et0 + k * time_unit(m), abs=1e-5)
+        rv = spice.state("MOON", q, "EARTH", "J2000")
+        R, V = rv[:3], rv[3:]
+        A = (spice.state("MOON", q + 60, "EARTH", "J2000")[3:] - spice.state("MOON", q - 60, "EARTH", "J2000")[3:]) / 120
+        L, h = np.linalg.norm(R), np.cross(R, V)
+        ex, ez = R / L, h / np.linalg.norm(h)
+        D = np.array([ex, np.cross(ez, ex), ez])
+        w = np.array([L * (A @ ez) / np.linalg.norm(h), 0.0, np.linalg.norm(h) / L**2])
+        assert np.allclose(s[:3], m.mu * R + L * D.T @ xi[:3], atol=1e-2)
+        assert np.allclose(s[3:], m.mu * V + D.T @ (L * w[2] * xi[3:] + V @ ex * xi[:3] + np.cross(w, L * xi[:3])), atol=1e-6)
+
+
+def test_count_of_unknowns_and_equations_of_the_transition():
+    """Section 3.9: 8 N unknowns, 7 N - 6 equations, and the step (3.21) is the shortest one."""
+    from halo.ephemeris_system import time_unit
+    from halo.shooting import MultipleShooting, cr3bp_to_ephemeris
+    m, eph, x, tau, et0 = _transition_nodes()
+    states, times = cr3bp_to_ephemeris(m, eph, x, tau[:-1], et0)
+    T = np.diff(eph.tau(et0 + tau * time_unit(m)))
+    s = MultipleShooting(eph, states, times, T, free_epochs=True, fix_first_epoch=True)
+    F, D, _ = s.residual(s.pack(states, T, times), want_jac=True)
+    D, N = D.toarray(), len(T)
+    assert D.shape == (7 * N - 6, 8 * N) and np.linalg.matrix_rank(D) == 7 * N - 6
+    from halo import solvers
+    assert np.allclose(solvers._step(D, F), -D.T @ np.linalg.solve(D @ D.T, F), atol=1e-9)
+
+
+def test_homotopy_is_linear_in_the_right_side_3_22():
+    _, eph, x, tau, _ = _transition_nodes()
+    y, f = np.r_[x[0, :3] + [0.1, 0.2, 0.3], x[0, 3:]], {}
+    for e in (0.0, 0.3, 1.0):
+        eph.eps = e
+        f[e] = eph.f(0.1, y)
+    assert np.allclose(f[0.3], 0.7 * f[0.0] + 0.3 * f[1.0], rtol=0, atol=1e-13) and not np.allclose(f[0.0], f[1.0], rtol=0, atol=1e-6)
+
+
+def test_phase_angles_of_the_moon_and_the_sun_3_23():
+    """The constants of the source against DE440, over ten years."""
+    t = np.arange(0.0, 3650.0, 0.25)
+    et = spice.utc2et("2025-01-01") + t * 86400
+    moon, sun = (spice.state(b, et, "EARTH", "J2000") for b in ("MOON", "SUN"))
+    tstar = 27.321661 / (2 * np.pi)
+    dist = np.linalg.norm(moon[:, :3], axis=1)
+    a = 0.9915 * t / tstar
+    c0, c1, c2 = np.linalg.lstsq(np.column_stack([np.ones_like(a), np.cos(a), np.sin(a)]), dist, rcond=None)[0]
+    assert c0 == pytest.approx(385000, rel=2e-3) and np.hypot(c1, c2) == pytest.approx(20905, rel=2e-2)
+    ex = moon[:, :3] / dist[:, None]
+    ez = np.cross(moon[:, :3], moon[:, 3:])
+    ey = np.cross(ez / np.linalg.norm(ez, axis=1)[:, None], ex)
+    angle = np.unwrap(np.arctan2(np.sum(sun[:, :3] * ey, 1), np.sum(sun[:, :3] * ex, 1)))
+    assert np.polyfit(t / tstar, angle, 1)[0] == pytest.approx(-0.9250, rel=1e-3)
+    assert 1 / (1 / 27.55455 - 1 / 29.530589) == pytest.approx(412, abs=0.5)
+    from halo.ephemeris_system import SYSTEMS, time_unit                       # the unit of (3.20), and the one of the other systems
+    from halo.models import CR3BP
+    for name in SYSTEMS:
+        m = CR3BP.system(name)
+        assert time_unit(m) == (pytest.approx(tstar * 86400, rel=1e-12) if name == "earth-moon" else m.tstar)
 
 
 def test_brouwer_mapping_removes_the_oscillation():

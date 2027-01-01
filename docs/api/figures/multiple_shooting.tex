@@ -1,0 +1,44 @@
+\documentclass[border=3mm]{standalone}
+\usepackage{fontspec,unicode-math,tikz}
+\setmainfont{STIXTwoText}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic]
+\setmathfont{STIXTwoMath-Regular.otf}
+\usetikzlibrary{arrows.meta,backgrounds}
+\definecolor{navy}{HTML}{12356B}\definecolor{defect}{HTML}{C8501E}
+\begin{document}
+\begin{tikzpicture}[show background rectangle, inner frame sep=3mm, background rectangle/.style={fill=white},
+  node/.style={circle,fill=navy,inner sep=1.5pt}, end/.style={circle,draw=navy,fill=white,inner sep=1.3pt},
+  arc/.style={navy,very thick}, orbit/.style={gray,dashed,semithick}, gap/.style={defect,very thick}, every node/.append style={font=\small}]
+% ---- before
+\begin{scope}
+  \node[anchor=west,font=\small\bfseries] at (-0.5,2.75) {(a) initial approximation};
+  \draw[orbit] plot[smooth,tension=0.75] coordinates {(0,0) (1.7,1.35) (3.6,1.65) (5.5,0.95) (7.0,-0.55)};
+  \coordinate (a1) at (0,0); \coordinate (a2) at (1.7,1.35); \coordinate (a3) at (3.6,1.65); \coordinate (a4) at (5.5,0.95);
+  \coordinate (b1) at (1.62,2.0); \coordinate (b2) at (3.72,0.95); \coordinate (b3) at (5.62,1.7); \coordinate (b4) at (6.35,-0.75);
+  \draw[arc] (a1) to[out=52,in=205] (b1); \draw[arc] (a2) to[out=18,in=172] (b2);
+  \draw[arc] (a3) to[out=-2,in=168] (b3); \draw[arc] (a4) to[out=-42,in=102] (b4);
+  \draw[gap] (b1)--(a2); \draw[gap] (b2)--(a3); \draw[gap] (b3)--(a4);
+  \foreach \p in {a1,a2,a3,a4} \node[node] at (\p) {};
+  \foreach \p in {b1,b2,b3,b4} \node[end] at (\p) {};
+  \node[below right=0pt] at (a1) {$x_1,\ t_1$}; \node[below=4pt] at (a2) {$x_2,\ t_2$};
+  \node[above=2pt] at (a3) {$x_3,\ t_3$}; \node[below left=0pt] at (a4) {$x_4,\ t_4$};
+  \node[navy] at (0.35,1.35) {$T_1$}; \node[navy] at (2.55,0.95) {$T_2$}; \node[navy] at (4.75,1.98) {$T_3$}; \node[navy] at (6.55,0.25) {$T_4$};
+  \node[defect,anchor=east] at (1.45,2.2) {$F_1$}; \node[defect,anchor=west] at (3.72,1.22) {$F_2$}; \node[defect,anchor=west] at (5.68,1.38) {$F_3$};
+\end{scope}
+% ---- after
+\begin{scope}[xshift=8.6cm]
+  \node[anchor=west,font=\small\bfseries] at (-0.5,2.75) {(b) after the correction};
+  \draw[orbit] plot[smooth,tension=0.75] coordinates {(0,0) (1.7,1.35) (3.6,1.65) (5.5,0.95) (7.0,-0.55)};
+  \draw[arc] plot[smooth,tension=0.75] coordinates {(-0.15,0.22) (1.55,1.68) (3.68,1.42) (5.62,1.18) (6.75,-0.62)};
+  \foreach \p in {(-0.15,0.22),(1.55,1.68),(3.68,1.42),(5.62,1.18)} \node[node] at \p {};
+  \node[end] at (6.75,-0.62) {};
+  \node[below right=1pt] at (-0.1,0.12) {$x_1,\ t_1$}; \node[above=2pt] at (1.55,1.68) {$x_2,\ t_2$};
+  \node[below=3pt] at (3.68,1.42) {$x_3,\ t_3$}; \node[above right=0pt] at (5.62,1.18) {$x_4,\ t_4$};
+\end{scope}
+% ---- legend
+\begin{scope}[yshift=-1.7cm,xshift=0.2cm]
+  \draw[orbit] (0,0)--(0.8,0) node[right,black] {orbit of the CR3BP};
+  \draw[arc] (4.3,0)--(5.1,0) node[right,black] {trajectory of the ephemeris model};
+  \draw[gap] (10.9,0)--(11.7,0) node[right,black] {defect};
+\end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,6 +1,6 @@
 # 9. Orbits about a body
 
-This chapter describes the motion of a spacecraft about a single central body. The topics are the orbital elements and their relation to the state, the secular perturbations caused by the oblateness, eclipses, visibility, impulsive changes of an orbit, linearised relative motion, the gravity of irregular small bodies, atmospheric drag and the longitude drift of geostationary satellites. The modules are [`orbit`](../../src/halo/orbit.py), [`elements`](../../src/halo/elements.py), [`coverage`](../../src/halo/coverage.py) and [`proximity`](../../src/halo/proximity.py). Numbers in square brackets refer to the sources at the end.
+Close to a planet or a moon the attraction of this body dominates, and a bounded orbit is approximately an ellipse that changes slowly under the action of small perturbations. This chapter describes the motion about a single central body. The topics are the orbital elements and their relation to the state, the secular perturbations caused by the oblateness, eclipses, visibility, impulsive changes of an orbit, linearised relative motion, the gravity of irregular small bodies, atmospheric drag and the longitude drift of geostationary satellites. The modules are [`orbit`](../../src/halo/orbit.py), [`elements`](../../src/halo/elements.py), [`coverage`](../../src/halo/coverage.py) and [`proximity`](../../src/halo/proximity.py). Numbers in square brackets refer to the sources at the end.
 
 **Contents**
 
@@ -22,7 +22,7 @@ Throughout the chapter $\mu$ denotes the gravitational parameter of the central 
 
 ## 9.1 Orbital elements and state
 
-The six Keplerian elements and the state, which consists of the position $r$ and the velocity $v$, are equivalent descriptions of a two-body orbit. This section gives the transformation in both directions.
+The six Keplerian elements and the state, which consists of the position $r$ and the velocity $v$, are equivalent descriptions of a two-body orbit. The state is used for numerical integration, whereas the elements describe the size, the shape and the orientation of the orbit and the position on it. The transformation in both directions is as follows.
 
 Consider the perifocal frame, whose first axis is directed towards the periapsis, whose second axis lies in the orbital plane at the true anomaly 90°, and whose third axis is parallel to the angular momentum. In this frame the state is
 
@@ -59,7 +59,7 @@ is directed towards the periapsis, and its magnitude is the eccentricity ([1], e
 
 The remaining elements are the angle $\Omega$ from the first equatorial axis to $N$, the angle $\omega$ from $N$ to the vector $e$, and the angle $\nu$ from the vector $e$ to $r$ ([1], section 4.4).
 
-The function `orbit.rv2coe` evaluates the three angles with the two-argument arctangent, because the arccosine loses accuracy near 0 and 180°. For an equatorial orbit the node is undefined, and the convention $\Omega = 0$ is used. For a circular orbit the convention is $\omega = 0$, so that $\nu$ is measured from the node.
+**Implementation.** The function `orbit.rv2coe` evaluates the three angles with the two-argument arctangent, because the arccosine loses accuracy near 0 and 180°. For an equatorial orbit the node is undefined, and the convention $\Omega = 0$ is used. For a circular orbit the convention is $\omega = 0$, so that $\nu$ is measured from the node.
 
 ## 9.2 Position and time
 
@@ -101,7 +101,7 @@ where the unit vectors of the equinoctial frame are
 \qquad\text{(9.7)}
 ```
 
-Equations (9.6) and (9.7) are equations 36 to 41 and 23 of [15] for a vanishing perturbing potential, with the notation $p_1 = g$, $p_2 = f$, $q_1 = k$ and $q_2 = h$. They express (9.1) in terms of the true longitude $L$. The vectors $\hat f$ and $\hat g$ are obtained from the first two equatorial axes by the rotation through $i$ about the line of nodes, and $\hat f$ forms the angle $-\Omega$ with the direction of the ascending node.
+Equations (9.6) and (9.7) are equations 36 to 41 and 23 of [15] for a vanishing perturbing potential, with the notation $p_1 = g$, $p_2 = f$, $q_1 = k$ and $q_2 = h$. They express (9.1) in terms of the true longitude $L$. The vectors $\hat f$ and $\hat g$ are obtained from the first two equatorial axes by the rotation through $i$ about the line of nodes, and $\hat f$ forms the angle $-\Omega$ with the direction of the ascending node. The elements $h$ and $k$ are not defined for $i = 180°$. For such orbits the argument `retrograde=True` of `elements.rv_to_mee` and `elements.mee_to_rv` selects a second set with $h = \cot\frac i2\cos\Omega$ and $k = \cot\frac i2\sin\Omega$.
 
 **Relative elements.** For two spacecraft on neighbouring orbits, denoted by the subscripts 1 and 2, `elements.roe_from_states` returns the quasi-nonsingular relative elements
 
@@ -171,7 +171,7 @@ The neglected terms are of second order in $J_2$; in the example at the end of t
 
 ## 9.5 Orbits with a prescribed secular rate
 
-The secular rates (9.10) depend on $a$, $e$ and $i$. Several classes of orbits are defined by a condition on these rates.
+The secular rates (9.10) depend on $a$, $e$ and $i$ and can therefore be adjusted by the choice of the orbit. Several classes of orbits are defined by a condition on these rates.
 
 **Sun-synchronous orbits.** The nodal rate is equal to the mean angular velocity $2\pi/Y$ of the central body about the Sun, where $Y$ is the length of its year. The orientation of the orbital plane relative to the mean Sun is then constant. Equating the first rate of (9.10) with $2\pi/Y$ yields ([14], equation 23.55)
 
@@ -222,7 +222,7 @@ For given $k$, $d$, $e$ and $i$ the function `orbit.repeat_ground_track` solves 
 
 ## 9.6 Eclipses
 
-An eclipse occurs when the central body covers a part of the solar disc or the whole disc as seen from the spacecraft. This section describes the computation of the eclipse intervals and gives the duration in closed form for a circular orbit.
+An eclipse occurs when the central body covers a part of the solar disc or the whole disc as seen from the spacecraft. The eclipse intervals are computed numerically in general, and for a circular orbit the duration is obtained in closed form.
 
 The covered fraction of the solar disc is computed from the apparent radii of the Sun and the body and from the angle between their directions, as described in [section 1.13](01-models.md#113-solar-radiation-pressure-and-shadow). The function `orbit.eclipses` evaluates this fraction on a time grid along the orbit with the secular rates (9.10) and determines the entry into and the exit from the penumbra and the umbra by bisection.
 
@@ -241,7 +241,7 @@ t = \frac P\pi \arccos\frac{\sqrt{a^2 - R^2}}{a\cos\beta} .
 
 ## 9.7 Visibility
 
-This section defines the elevation of a spacecraft, gives the region on the surface from which it is visible, and describes the computation of access intervals.
+Whether a spacecraft is visible from a station on the surface depends on its elevation above the horizon of the station. From the elevation follow the region on the surface from which the spacecraft is visible and the intervals of access.
 
 Consider a station at the position $r_s$ with the unit vector $\hat u$ along the local vertical, which is the radial direction in the spherical model used here. The elevation $\varepsilon$ is the angle of the line of sight above the plane perpendicular to $\hat u$. The third component of equation 5.58 in [1] yields, for a spacecraft at the position $r$,
 
@@ -274,7 +274,7 @@ The interval after the last access is terminated at the end of the time span.
 
 ## 9.8 Orbital manoeuvres
 
-This section gives the total $\Delta v$ of the usual impulsive changes of a two-body orbit. An impulsive manoeuvre changes the velocity at a fixed position. Velocities are in km/s.
+An impulsive manoeuvre changes the velocity at a fixed position, so that the orbits before and after it intersect at the position of the manoeuvre. The total $\Delta v$ of the usual changes of a two-body orbit follows from this property and from the energy equation. Velocities are in km/s.
 
 **Single manoeuvre.** Consider a manoeuvre that changes the magnitude of the velocity from $v_a$ to $v_b$ and its direction by the angle $\Delta i$. By the law of cosines ([1], equation 6.21)
 
@@ -311,7 +311,7 @@ which requires $\lvert\varphi\rvert \le i \le 180° - \lvert\varphi\rvert$ for a
 
 ## 9.9 Relative motion
 
-This section describes the motion of a second spacecraft relative to a first one on a circular orbit, when their distance is small compared with the orbital radius.
+During a rendezvous or a formation flight the quantity of interest is the motion of one spacecraft relative to another. If the first spacecraft moves on a circular orbit and the distance is small compared with the orbital radius, the equations of the relative motion are linear with constant coefficients and can be solved in closed form.
 
 Let $n$ be the mean motion of the circular orbit. Let $x$, $y$ and $z$ be the coordinates of the second spacecraft in the rotating frame of the first one, along the radius vector, along the direction of motion and along the normal of the orbital plane. To first order in the distance the equations of motion are ([1], equations 7.38a to 7.38c)
 
@@ -335,11 +335,11 @@ z &= c\,z_0 + \frac sn\, \dot z_0 , \qquad c = \cos nt, \quad s = \sin nt .
 
 The coordinate $y$ contains the secular term $-3(2nx_0 + \dot y_0)t$. The relative motion is therefore bounded in this approximation only if $\dot y_0 = -2nx_0$.
 
-The function `orbit.cw_propagate` evaluates (9.26). The function `orbit.relative_motion` compares this linear solution with the difference of two Keplerian orbits.
+**Implementation.** The function `orbit.cw_propagate` evaluates (9.26). The function `orbit.relative_motion` compares this linear solution with the difference of two Keplerian orbits.
 
 ## 9.10 Gravity and motion near small bodies
 
-The gravity field of an asteroid, a comet or a small moon can deviate strongly from that of a point mass. This section describes three models for bodies of irregular shape and two non-gravitational effects. In the following, $\sigma$ is the constant density of the body and $G$ the gravitational constant. The functions return the acceleration at a point outside the body.
+The gravity field of an asteroid, a comet or a small moon can deviate strongly from that of a point mass. Three models for bodies of irregular shape are described, followed by two non-gravitational effects. In the following, $\sigma$ is the constant density of the body and $G$ the gravitational constant. The functions return the acceleration at a point outside the body.
 
 **Point masses.** The function `proximity.mascon_gravity` represents the body by point masses with the gravitational parameters $\mu_j$ at the positions $r_j$. The acceleration is the sum of $-\mu_j(r - r_j)/\lvert r - r_j \rvert^3$ over all points.
 
@@ -411,13 +411,13 @@ g = \alpha \left( \frac{\lvert r \rvert}{r_0} \right)^{-m} \left[ 1 + \left( \fr
 \qquad\text{(9.32)}
 ```
 
-where $r$ is the heliocentric position, $\hat r$, $\hat t$ and $\hat n$ are the radial, transverse and normal unit vectors, and the parameters $A_1$, $A_2$ and $A_3$ are in au/day². The constants are $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.1112620426$, the default values of JPL Horizons [13], for which $g = 1$ at 1 au. The default value of the function `proximity.marsden_nongrav_accel` is $\alpha = 0.111262$, for which $g$ is smaller by the relative amount $4 \cdot 10^{-7}$.
+where $r$ is the heliocentric position, $\hat r$, $\hat t$ and $\hat n$ are the radial, transverse and normal unit vectors, and the parameters $A_1$, $A_2$ and $A_3$ are in au/day². The constants are $r_0 = 2.808$ au, $m = 2.15$, $n' = 5.093$, $k = 4.6142$ and $\alpha = 0.1112620426$, the default values of JPL Horizons [13] and of the function `proximity.marsden_nongrav_accel`, for which $g = 1$ at 1 au.
 
 **Yarkovsky effect.** The function `proximity.yarkovsky_dadt` estimates the secular drift of the semi-major axis caused by the anisotropic thermal emission of a rotating asteroid. A reference value of $1.9 \cdot 10^{-3}$ au/Myr, for the diameter 0.49 km, the density 1190 kg/m³ and the semi-major axis 1.126 au of the asteroid (101955) Bennu and for zero eccentricity and obliquity, is scaled with the inverse diameter, the inverse density, the factor $1/(1 - e^2)$ and the cosine of the obliquity. These four factors also occur in the scaling formula of [21], section 4.1, p. 21. The dependence on the semi-major axis is $a^{-2}$, which is described as typical of the effect in [22], p. 341, whereas the formula of [21] contains $a^{-1/2}$. Thermal properties are not modelled, and the result is an order of magnitude.
 
 ## 9.11 Drag and the geostationary orbit
 
-This section describes two slow changes of an orbit about the Earth: the orbital decay caused by atmospheric drag and the longitude drift of a geostationary satellite caused by the ellipticity of the equator.
+Two slow changes of an orbit about the Earth are of practical importance: the orbital decay caused by atmospheric drag and the longitude drift of a geostationary satellite caused by the ellipticity of the equator.
 
 **Drag.** The deceleration by drag is $\frac12\varrho Bv^2$, where $\varrho$ is the density of the atmosphere and $B = c_DA/m$ is formed from the drag coefficient $c_D$, the cross-sectional area $A$ and the mass $m$ ([14], equation 21.46). On a nearly circular orbit the specific energy $ℰ = -\mu/(2a)$ changes at the rate $\dot{ℰ} = -\frac12\varrho Bv^3$. With $v^2 = \mu/a$ this yields the rate of the semi-major axis and, by separation of the variables, the time ([4], equations 12.7.11 and 12.7.13)
 
@@ -444,7 +444,7 @@ A constant transverse acceleration $f_t$ changes the semi-major axis at the rate
 
 The longitudes $\lambda_{22} \pm 90°$ are stable equilibrium points of this equation ([14], p. 582).
 
-The function `orbit.geo_east_west` returns (9.35) and the $\Delta v$ per unit of time that is required to maintain the longitude, $\lvert f_t \rvert = a\lvert\ddot\lambda\rvert/3$. The function `orbit.geo_inclination_drift` integrates the orbit numerically in the ephemeris model with the Sun, the Moon and the $J_2$ term of the Earth, and returns the change of the inclination vector per year.
+**Implementation.** The function `orbit.geo_east_west` returns (9.35) and the $\Delta v$ per unit of time that is required to maintain the longitude, $\lvert f_t \rvert = a\lvert\ddot\lambda\rvert/3$. The function `orbit.geo_inclination_drift` integrates the orbit numerically in the ephemeris model with the Sun, the Moon and the $J_2$ term of the Earth, and returns the change of the inclination vector per year.
 
 ## 9.12 Functions
 

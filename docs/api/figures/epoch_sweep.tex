@@ -1,0 +1,22 @@
+\documentclass[border=3mm]{standalone}
+\usepackage{fontspec,unicode-math,pgfplots}
+\setmainfont{STIXTwoText}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic]
+\setmathfont{STIXTwoMath-Regular.otf}
+\usepgfplotslibrary{groupplots}\usetikzlibrary{backgrounds}\pgfplotsset{compat=1.18}
+\definecolor{navy}{HTML}{12356B}\definecolor{defect}{HTML}{C8501E}
+\begin{document}
+\begin{tikzpicture}[show background rectangle, inner frame sep=2mm, background rectangle/.style={fill=white}]
+\begin{groupplot}[group style={group size=1 by 2, vertical sep=5mm, xticklabels at=edge bottom, xlabels at=edge bottom},
+  width=12cm, xmin=0, xmax=59.1, xtick={0,10,...,50}, minor x tick num=1, grid=major, grid style={gray!25}, tick align=outside, tick pos=left,
+  label style={font=\small}, tick label style={font=\small}, xlabel={initial epoch [days after 1 March 2028]}]
+\nextgroupplot[height=4cm, ylabel={$L(t_0)$ [$10^3$ km]}, ymin=352, ymax=412, ytick={360,380,400}]
+  \addplot[gray!60!black, thick] table[x=day,y=distance] {epoch_sweep.dat};
+  \addplot[defect, dashed, semithick] coordinates {(29.530589,352) (29.530589,412)};
+\nextgroupplot[height=6.4cm, ylabel={$d_{\max}$ [$10^3$ km]}, ymin=0, ymax=11.5, ytick={0,2,...,10},
+  legend style={at={(0.985,0.975)}, anchor=north east, draw=none, fill=white, font=\small, legend columns=3, /tikz/every even column/.append style={column sep=3mm}}]
+  \addplot[navy, thick, mark=*, mark size=1.1pt] table[x=day,y=whole] {epoch_sweep.dat}; \addlegendentry{whole trajectory}
+  \addplot[navy, thick, densely dotted] table[x=day,y=inner] {epoch_sweep.dat}; \addlegendentry{without the ends}
+  \addplot[defect, dashed, semithick] coordinates {(29.530589,0) (29.530589,9.9)}; \addlegendentry{one synodic month}
+\end{groupplot}
+\end{tikzpicture}
+\end{document}

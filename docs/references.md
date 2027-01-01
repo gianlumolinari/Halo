@@ -56,8 +56,16 @@ The works Halo's methods and checks come from. Each page of the application list
 - Dei Tos, D. A., Topputo, F. Trajectory refinement of three-body orbits in the real solar system model. *Advances in Space Research* 59, 2117–2132, 2017.
 - Pavlak, T. A. PhD thesis, Purdue University, 2013, and Boudad, K. K. PhD thesis, Purdue University, 2022, for rotating frames that follow the bodies.
 - Park, B., Howell, K. C. Assessment of dynamical models for transitioning from the Circular Restricted Three-Body Problem to an ephemeris model with applications. *Celestial Mechanics and Dynamical Astronomy* 136, 6, 2024.
+- Park, B., Howell, K. C. Characterization of Earth–Moon L2 halo analogs in an ephemeris model using the elliptic restricted three-body problem. *Advances in Space Research* 75, 5078–5109, 2025.
+- Sanaga, R. R., Park, B., Howell, K. C. Systematic numerical transitions of cislunar trajectories across dynamical models. *The Journal of the Astronautical Sciences* 73, 10, 2026.
+- Bradley, N., Russell, R. P. A continuation method for converting trajectories from patched conics to full gravity models. *The Journal of the Astronautical Sciences* 61, 227–254, 2014.
+- Campana, C. T., Topputo, F. Ephemeris refinement of low-energy Earth–Moon transfers via an astrodynamic model chain. *Acta Astronautica* 232, 271–282, 2025.
 - Meyer, K. R., Offin, D. C. *Introduction to Hamiltonian Dynamical Systems and the N-Body Problem*, 3rd ed., Springer, 2017.
 - Doedel, E. J., Paffenroth, R. C., Keller, H. B., Dichmann, D. J., Galán-Vioque, J., Vanderbauwhede, A. Computation of periodic solutions of conservative systems with application to the 3-body problem. *International Journal of Bifurcation and Chaos* 13, 1353–1381, 2003.
+- Doedel, E. J., Romanov, V. A., Paffenroth, R. C., Keller, H. B., Dichmann, D. J., Galán-Vioque, J., Vanderbauwhede, A. Elemental periodic orbits associated with the libration points in the circular restricted 3-body problem. *International Journal of Bifurcation and Chaos* 17, 2625–2677, 2007.
+- Folta, D. C., Bosanac, N., Guzzetti, D., Howell, K. C. An Earth–Moon system trajectory design reference catalog. *Acta Astronautica* 110, 341–353, 2015.
+- Zimovan-Spreen, E. M., Howell, K. C., Davis, D. C. Dynamical structures nearby NRHOs with applications to transfer design in cislunar space. *The Journal of the Astronautical Sciences* 69, 718–744, 2022.
+- Gómez, G., Masdemont, J., Simó, C. Quasihalo orbits associated with libration points. *The Journal of the Astronautical Sciences* 46, 135–176, 1998.
 - Muralidharan, V. *Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design*. PhD thesis, Purdue University, 2021.
 - Ueda, S. Temporal deep unrolling-based global search for Earth-Moon L2 NRHO transfer trajectories and identification of new solution families. IAC-26-C1.7.1, 2026.
 - JPL Three-Body Periodic Orbit Catalog, <https://ssd.jpl.nasa.gov/tools/periodic_orbits.html>.

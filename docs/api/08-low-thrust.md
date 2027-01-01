@@ -14,7 +14,7 @@ Electric propulsion operates over weeks or months, so that its effect cannot be 
 
 ## 8.1 Thrust and propellant mass
 
-The equations of this section relate the thrust of an engine to the variation of the mass and to the motion of the spacecraft. Let $F$ be the thrust, $I_{sp}$ the specific impulse in seconds and $m$ the mass. The effective exhaust velocity is $c = I_{sp}\thinspace g_0$ with $g_0 = 9.80665$ m/s² ([1], equation 11.21). In the absence of external forces the conservation of momentum gives $m\thinspace dv = -c\thinspace dm$, and hence ([1], equations 11.19 and 11.26)
+An engine that operates for a long time changes the velocity and, through the consumption of propellant, the mass of the spacecraft. The two changes are related by the conservation of momentum. Let $F$ be the thrust, $I_{sp}$ the specific impulse in seconds and $m$ the mass. The effective exhaust velocity is $c = I_{sp}\thinspace g_0$ with $g_0 = 9.80665$ m/s² ([1], equation 11.21). In the absence of external forces the conservation of momentum gives $m\thinspace dv = -c\thinspace dm$, and hence ([1], equations 11.19 and 11.26)
 
 ```math
 F = c\, \lvert \dot m \rvert, \qquad m_1 = m_0\, e^{-\Delta v/c} ,
@@ -32,7 +32,7 @@ Here $F$ is the maximum thrust, and the control $u$ is a vector whose direction 
 
 ## 8.2 Transfers between circular orbits
 
-This section gives the total Δv of a transfer between two circular orbits of different radius and inclination for a small thrust acceleration. The formula is due to Edelbaum [3]. The assumptions are the following ([4], section 2.1; [5], pp. 1–2).
+With a small thrust acceleration a spacecraft can change from one circular orbit to another through a sequence of nearly circular orbits. The total Δv of such a transfer between orbits of different radius and inclination has a closed form, which is due to Edelbaum [3]. The assumptions are the following ([4], section 2.1; [5], pp. 1–2).
 
 - The magnitude $f$ of the thrust acceleration is constant and small compared with the gravitational acceleration, so that the orbit remains approximately circular and its elements can be averaged over a revolution.
 - The thrust is perpendicular to the radius vector and forms the angle $\beta$ with the orbital plane, the yaw angle.
@@ -65,11 +65,11 @@ The right side is the square of the line element of a plane in the polar coordin
 \qquad\text{(8.5)}
 ```
 
-The function `orbit.edelbaum(r1, r2, di, mu)` computes (8.3). The result is the optimum for a constant magnitude of $\beta$ within each revolution and not for general steering. For a transfer from a low Earth orbit to the geostationary orbit with a change of inclination of 28.5°, [5], p. 5, gives 5903 m/s for (8.3) and 5768 m/s if $\beta$ also varies within a revolution.
+**Implementation.** The function `orbit.edelbaum(r1, r2, di, mu)` computes (8.3). The result is the optimum for a constant magnitude of $\beta$ within each revolution and not for general steering. For a transfer from a low Earth orbit to the geostationary orbit with a change of inclination of 28.5°, [5], p. 5, gives 5903 m/s for (8.3) and 5768 m/s if $\beta$ also varies within a revolution.
 
 ## 8.3 The Sims–Flanagan leg
 
-The class `lowthrust.SimsFlanaganLeg` represents the trajectory between two given states by the transcription of Sims and Flanagan [7], described in [2], section 2, and [8], p. 1. The duration of the leg is divided into $N$ segments of equal length $\tau$. The thrust of each segment is replaced by one impulsive velocity change $\Delta v_i$ at its midpoint, and between these impulses the spacecraft moves on a two-body orbit ([section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form)). The magnitude of an impulse is limited to the velocity change at full thrust during the time $\tau$ ([2], equations 1 and 2),
+The direction and the magnitude of the thrust on an interplanetary leg are functions of time. For a numerical optimisation these functions have to be represented by a finite number of variables. The transcription of Sims and Flanagan [7], described in [2], section 2, and [8], p. 1, is implemented in the class `lowthrust.SimsFlanaganLeg` for the trajectory between two given states. The duration of the leg is divided into $N$ segments of equal length $\tau$. The thrust of each segment is replaced by one impulsive velocity change $\Delta v_i$ at its midpoint, and between these impulses the spacecraft moves on a two-body orbit ([section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form)). The magnitude of an impulse is limited to the velocity change at full thrust during the time $\tau$ ([2], equations 1 and 2),
 
 ```math
 \Delta v_i = \frac{F\tau}{\hat m_i}\, u_i, \qquad \lvert u_i \rvert \le 1, \qquad
@@ -92,7 +92,7 @@ The transcription approximates the solution of (8.2) with continuous thrust. Its
 
 ## 8.4 Derivatives of the leg
 
-The function `mismatch_jacobian` returns the derivatives of $\Psi$ with respect to both boundary states, both masses, all $u_i$ and $\tau$. They are obtained by applying the chain rule to (8.6) and to the two-body arcs in the order of the propagation. The same principle is described for a leg with piecewise constant thrust in [8], section III.A. Let $J_x$ and $J_m$ be the derivatives of the current state $x = (r, v)$ and of the current mass $m$ with respect to all variables.
+The controls are determined by an optimisation method that requires the derivatives of the constraints. The function `mismatch_jacobian` returns the derivatives of $\Psi$ with respect to both boundary states, both masses, all $u_i$ and $\tau$. They are obtained by applying the chain rule to (8.6) and to the two-body arcs in the order of the propagation. The same principle is described for a leg with piecewise constant thrust in [8], section III.A. Let $J_x$ and $J_m$ be the derivatives of the current state $x = (r, v)$ and of the current mass $m$ with respect to all variables.
 
 A two-body arc of the duration $\pm\tau/2$ with the state transition matrix $\Phi$ of [section 2.4](02-propagation.md#24-two-body-propagation-in-closed-form) and the gravitational parameter $\mu$ changes $J_x$ according to
 
@@ -119,7 +119,7 @@ The magnitude $\sigma$ is not differentiable at $u_i = 0$. This case is relevant
 
 ## 8.5 Low-thrust trajectories with flybys
 
-The class `lowthrust.MGALowThrust` optimises a trajectory that consists of several legs connected by flybys. The variables are the launch epoch, the durations of the legs, the mass at the end of each leg, all controls $u_i$, and the hyperbolic excess velocities $v_\infty$ relative to the planets. The latter are taken at the launch, before and after every flyby and, for an arrival without rendezvous, at the target. A flyby is represented by an instantaneous rotation of the excess velocity: its magnitude is preserved and its turn angle is limited by the smallest admissible periapsis distance ([1], equations 8.52 to 8.54, pp. 426–427, and section 8.9, p. 433). The constraints are
+Several legs of the type of section 8.3 can be connected by flybys and optimised together. This problem is formulated by the class `lowthrust.MGALowThrust`. The variables are the launch epoch, the durations of the legs, the mass at the end of each leg, all controls $u_i$, and the hyperbolic excess velocities $v_\infty$ relative to the planets. The latter are taken at the launch, before and after every flyby and, for an arrival without rendezvous, at the target. A flyby is represented by an instantaneous rotation of the excess velocity: its magnitude is preserved and its turn angle is limited by the smallest admissible periapsis distance ([1], equations 8.52 to 8.54, pp. 426–427, and section 8.9, p. 433). The constraints are
 
 ```math
 \Psi_k = 0, \qquad \lvert v_{\infty,k}^+ \rvert = \lvert v_{\infty,k}^- \rvert, \qquad

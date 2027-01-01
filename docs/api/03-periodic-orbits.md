@@ -1,6 +1,6 @@
 # 3. Periodic orbits
 
-This chapter describes the computation of periodic orbits of the circular restricted three-body problem (CR3BP) and the analysis of their stability. It treats the symmetries of the equations of motion, differential correction, the numerical continuation of families, searches without an initial approximation, Poincaré maps and multiple shooting. The last three sections concern the transition of an orbit to an ephemeris model, station keeping with impulsive manoeuvres, and the refinement of a given trajectory in another model. The modules are [`cr3bp`](../../src/halo/cr3bp.py), [`solvers`](../../src/halo/solvers.py), [`cr3bp_advanced`](../../src/halo/cr3bp_advanced.py), [`discovery`](../../src/halo/discovery.py), [`poincare`](../../src/halo/poincare.py), [`shooting`](../../src/halo/shooting.py) and [`station_keeping`](../../src/halo/station_keeping.py).
+Periodic orbits are, after the equilibrium points, the simplest solutions of the circular restricted three-body problem (CR3BP). Their stability determines the motion in their vicinity, and they are the starting point of the two following chapters, on [invariant manifolds](04-manifolds.md) and on [tori](05-tori.md). This chapter describes the computation of periodic orbits and the analysis of their stability. It treats the symmetries of the equations of motion, differential correction, the numerical continuation of families, searches without an initial approximation, Poincaré maps and multiple shooting. The last three sections concern the transition of an orbit to an ephemeris model, station keeping with impulsive manoeuvres, and the refinement of a given trajectory in another model. The modules are [`cr3bp`](../../src/halo/cr3bp.py), [`solvers`](../../src/halo/solvers.py), [`cr3bp_advanced`](../../src/halo/cr3bp_advanced.py), [`discovery`](../../src/halo/discovery.py), [`poincare`](../../src/halo/poincare.py), [`shooting`](../../src/halo/shooting.py) and [`station_keeping`](../../src/halo/station_keeping.py).
 
 The notation is that of [chapter 2](02-propagation.md). The function $f$ is the right side of the equations of motion, written as a first-order system for the state $(x, y, z, \dot x, \dot y, \dot z)$. The flow over the time $t$ is denoted by $\varphi_t$, the state transition matrix by $\Phi$, and its elements by $\Phi_{ij}$. All quantities are in the nondimensional units of [section 1.4](01-models.md#14-the-circular-restricted-three-body-problem) unless another unit is given. Numbers in square brackets refer to the sources at the end.
 
@@ -48,7 +48,7 @@ A symmetric orbit is determined by half a revolution, which halves the interval 
 
 ## 3.2 Differential correction
 
-Differential correction determines the initial state and the period of a periodic orbit from an initial approximation. This section states the iteration used for all corrections in the library and the systems of equations for symmetric and for general periodic orbits.
+A trajectory that starts from an approximation of a periodic orbit does not close after one revolution. Differential correction uses the state transition matrix of [section 2.2](02-propagation.md#22-the-state-transition-matrix) to determine the changes of the initial state and of the period that remove the remaining discontinuity. The iteration is the same for all corrections in the library; the systems of equations differ for symmetric and for general periodic orbits.
 
 **Newton's method.** Every correction is formulated as a system $F(X) = 0$ for a vector $X$ of unknowns and solved by `solvers.newton(fun, X0)`, where `fun` returns $F$ and the Jacobian matrix $DF$ of its partial derivatives. Linearisation about the current value of $X$ gives the correction $\delta$ as a solution of ([8], equation 3.6, p. 32)
 
@@ -130,13 +130,13 @@ print("distance between start and end after one revolution", o.periodicity_error
 
 ## 3.3 Families and continuation
 
-Periodic orbits of the CR3BP occur in families that depend on one parameter. This section gives a sufficient condition for the existence of a family through a given orbit and the method for its numerical continuation.
+Periodic orbits of the CR3BP occur in families that depend on one parameter. Once a single member is known, the others can be computed step by step, with each orbit as the initial approximation of the next. The following theorem gives a sufficient condition for the existence of a family through a given orbit, and the method of continuation follows after it.
 
 **Theorem 3.4.** *Let a periodic orbit of (1.11) have the period $`T`$ and the matrix $`M = \Phi(T, 0)`$. If the eigenvalue 1 of $`M`$ has the algebraic multiplicity two, the orbit belongs to a smooth family of periodic orbits with one parameter, and in a neighbourhood of the orbit the members are parametrised by the Jacobi constant.* This is the cylinder theorem, see [4], theorem 6.4.1, p. 161.
 
 *Proof.* The proof follows [4]. Consider a hyperplane through a point of the orbit that is transversal to the flow, and on it the states with one value of $C$. These states form a surface of dimension four, because $\nabla C$ vanishes only at equilibrium points. The return map of this surface depends smoothly on the state and on $C$. Its derivative at the orbit has the eigenvalues of $M$ without one pair $(1, 1)$ ([4], lemma 6.4.6, p. 160), so that 1 is not among them. By the implicit function theorem there is exactly one fixed point in a neighbourhood of the orbit for every value of $C$ close to that of the orbit. ∎
 
-The function `continue_family` computes a family by **pseudo-arclength continuation**. Let $X_k$ be a member of the family, that is a solution of $F(X) = 0$ with $F$ from (3.4), and let $t_k$ be the unit vector with $DF(X_k)\thinspace t_k = 0$, the tangent of the family. The next member is predicted at $X_k + \Delta s\thinspace t_k$ with the step $\Delta s$, and the prediction is corrected with Newton's method for the system ([8], equations 3.66 and 3.67, p. 57)
+The family is computed by **pseudo-arclength continuation**, which is implemented in the function `continue_family`. Let $X_k$ be a member of the family, that is a solution of $F(X) = 0$ with $F$ from (3.4), and let $t_k$ be the unit vector with $DF(X_k)\thinspace t_k = 0$, the tangent of the family. The next member is predicted at $X_k + \Delta s\thinspace t_k$ with the step $\Delta s$, and the prediction is corrected with Newton's method for the system ([8], equations 3.66 and 3.67, p. 57)
 
 ```math
 \begin{pmatrix} F(X) \\ (X - X_k) \cdot t_k - \Delta s \end{pmatrix} = 0 .
@@ -177,7 +177,7 @@ If $\nu_i$ is real and $\lvert\nu_i\rvert < 1$, the multipliers are $\lambda_i =
 
 An orbit is called linearly stable if both indices are real and lie strictly between $-1$ and 1 ([1], p. 14). If the indices are also different from each other, the four nontrivial multipliers are distinct, and displacements in the corresponding four-dimensional subspace remain bounded in the linear approximation. For equal indices the multipliers are double, and this conclusion does not follow from the indices alone. The pair $(1, 1)$ is not included in the definition: a displacement that changes the Jacobi constant leads to a drift along the orbit that is linear in time ([3], p. 65).
 
-The method `o.stability_indices()` returns both indices, the one with the larger absolute value first. The attribute `o.stability` is the single number $\frac12(\lvert\lambda_{\max}\rvert + 1/\lvert\lambda_{\max}\rvert)$, where $\lambda_{\max}$ is the multiplier of largest absolute value ([12], equation 3). It is equal to 1 for linearly stable orbits and corresponds to the stability index listed in the JPL catalogue of periodic orbits.
+**Implementation.** The method `o.stability_indices()` returns both indices, the one with the larger absolute value first. The attribute `o.stability` is the single number $\frac12(\lvert\lambda_{\max}\rvert + 1/\lvert\lambda_{\max}\rvert)$, where $\lambda_{\max}$ is the multiplier of largest absolute value ([12], equation 3). It is equal to 1 for linearly stable orbits and corresponds to the stability index listed in the JPL catalogue of periodic orbits.
 
 **Planar orbits.** For an orbit in the plane $z = 0$ the variational equations of $(z, \dot z)$ are uncoupled from those of $(x, y, \dot x, \dot y)$, and $M$ consists of a $4 \times 4$ block $M_4$ for the motion in the plane and a $2 \times 2$ block $M_2$ for the motion perpendicular to it ([13], pp. 18–19). The pair $(1, 1)$ belongs to $M_4$. Since the trace is the sum of the eigenvalues, (3.8) gives
 
@@ -239,11 +239,11 @@ The continuation of [section 3.3](#33-families-and-continuation) requires a firs
 | Name | Meaning |
 | --- | --- |
 | `cr3bp.lyapunov_family(m, "L1", n=60)` | planar Lyapunov orbits about L1, L2 or L3 |
-| `cr3bp.halo_family(m, "L2", branch="S", n=60)` | halo orbits whose largest distance from the plane of the primaries is north (`"N"`) or south (`"S"`) of it |
+| `cr3bp.halo_family(m, "L2", branch="N", n=60)` | halo orbits whose largest distance from the plane of the primaries is north (`"N"`) or south (`"S"`) of it |
 | `cr3bp.vertical_seed(m, "L1")`, `cr3bp.dro_seed(m, d_km=None)` | first members for `continue_family`; `d_km` is $d$ in km |
 | `cr3bp.from_catalogue(m, sys, family, libr, branch)` | families of the JPL Three-Body Periodic Orbit Catalog, <https://ssd.jpl.nasa.gov/tools/periodic_orbits.html> |
 | `cislunar.get_catalog_orbit(name)` | Earth–Moon orbits by name, such as `"NRHO L2 S 9:2"` |
-| `special_orbits.names()`, `special_orbits.orbit(name)` | further three-dimensional families, stored with their initial states |
+| `special_orbits.names(point)`, `special_orbits.family(key)`, `special_orbits.orbit(key)` | further families of the Earth–Moon problem, listed below |
 | `workflows.family(system, point, kind, n)` | any of these families in one call |
 
 ```python
@@ -258,9 +258,44 @@ for name, o in (("distant retrograde orbit", dro), ("near-rectilinear halo orbit
     print(f"{name:28s} period {o.period * m.tstar / 86400:6.3f} d, lowest pass over the Moon {o.min_altitudes_km()[1]:8.0f} km, stability {o.stability:.3f}")
 ```
 
+The module `special_orbits` contains further families of the Earth–Moon problem with their initial states. They are either families of the JPL catalogue, corrected again, or branches computed with (3.11): at a member of the original family with an index $\nu = \cos(2\pi p/q)$ a family with $q$ times the period begins, and it is followed by the continuation of [section 3.3](#33-families-and-continuation). Such a branch has the name P$m$[originating family]$n$, in which $m$ is the factor of the period and $n$ numbers the bifurcations of the same type in the order of increasing perilune radius; HO stands for the halo orbits ([12], section 3.1). P2HO1 is the butterfly family. The families P6HO1, P8V and P6DRO to P8DRO are named here by the same convention.
+
+| Key | Name | Origin |
+| --- | --- | --- |
+| `axial1`, `axial2`, `axial3` | Axial | planar Lyapunov orbits of the same point, second bifurcation; connects to the vertical orbits ([28], section 3.5) |
+| `butterfly` | Butterfly, P2HO1 | halo orbits of L2, $C = 3.0580$, 2 periods ([12], section 3.1) |
+| `p4ho1` | P4HO1 | halo orbits of L2, $C = 3.0190$, 4 periods ([12], section 3.1) |
+| `p2ho2` | P2HO2 | halo orbits of L2, $C = 3.0171$, 2 periods ([12], section 3.1) |
+| `p4ho2` | P4HO2 | halo orbits of L2, $C = 3.0159$, 4 periods ([12], section 3.1) |
+| `p6ho1` | P6HO1 | halo orbits of L2, $C = 3.0340$, 6 periods |
+| `dragonfly` | Dragonfly | halo orbits of L2, $C = 3.0231$, 2 periods |
+| `p8v` | P8V | vertical orbits of L3, $C = -1.2895$, 8 periods |
+| `short4`, `short5` | Short-period | planar motion of the higher frequency in (1.24); connects L4 to L5 ([28], section 3.2) |
+| `long4`, `long5` | Long-period | planar motion of the lower frequency in (1.24); ends on the short-period family ([28], section 3.2) |
+| `vertical4`, `vertical5` | Vertical | motion perpendicular to the plane at L4 and L5 ([28], section 3.3) |
+| `axial4`, `axial5` | Axial, W4 and W5 in [28] | vertical orbits of L4 and L5; connects to the halo orbits of L1 ([28], section 3.7) |
+| `dpo` | Distant prograde orbits | planar orbits about the Moon ([29], section 4) |
+| `lpo_east`, `lpo_west` | Low prograde orbits | planar orbits about the Moon ([29], section 4), in the two branches of the JPL catalogue |
+| `p6dro` | P6DRO | distant retrograde orbits, $C = 3.0234$, 6 periods |
+| `p7dro` | P7DRO | distant retrograde orbits, $C = 3.0498$, 7 periods |
+| `p8dro` | P8DRO | distant retrograde orbits, $C = 3.0734$, 8 periods |
+| `quasihalo` | Quasi-halo | tori about a halo orbit of L2 ([30]) |
+| `lissajous1`, `lissajous2` | Lissajous | tori about a vertical orbit of L1 and of L2 ([30]) |
+
+```python
+from halo import special_orbits
+
+print("about L2:", special_orbits.names("L2", periodic=True))
+family = special_orbits.family("butterfly")
+first = special_orbits.entry("butterfly")["origin"]
+end = family[-1]
+print("the branch ends at C =", round(end.jacobi, 4), "with the period", round(end.period, 3))
+print("halo orbit at the bifurcation: C =", round(first["C"], 4), "and twice its period", round(2 * first["T"], 3))
+```
+
 ## 3.6 Search without an initial guess
 
-The module `discovery` determines symmetric planar periodic orbits of a given system without an initial approximation. At a prescribed Jacobi constant $C$ an initial state on the $x$ axis with a perpendicular velocity is determined by $x_0$ alone, because (1.14) gives ([7], p. 9)
+Differential correction and continuation presuppose an orbit from which the computation can start. Symmetric planar periodic orbits can also be found without such an initial approximation, because their initial states form a set of low dimension that can be scanned systematically. This is the purpose of the module `discovery`. At a prescribed Jacobi constant $C$ an initial state on the $x$ axis with a perpendicular velocity is determined by $x_0$ alone, because (1.14) gives ([7], p. 9)
 
 ```math
 \dot y_0 = \pm\sqrt{2\Omega(x_0, 0, 0) - C} .
@@ -350,7 +385,7 @@ for r in poincare.resonant_orbits(m, 3.15, 3, 1):
 
 ## 3.8 Multiple shooting
 
-The final state of a long or strongly unstable trajectory is very sensitive to the initial state, and a correction of the initial state alone may therefore fail to converge. In multiple shooting the trajectory is divided into arcs, and the initial states of all arcs are corrected simultaneously. The class `shooting.MultipleShooting` uses $N$ arcs. The unknowns are the initial state $x_i$ and the duration $T_i$ of every arc and, in models that depend on time, its initial epoch $t_i$ ([8], equation 3.46, p. 44, where the last node has no duration because no arc follows it):
+The final state of a long or strongly unstable trajectory is very sensitive to the initial state, and a correction of the initial state alone may therefore fail to converge. In multiple shooting the trajectory is divided into arcs, and the initial states of all arcs are corrected simultaneously. Each arc is short enough for its final state to depend only moderately on its initial state, and the sensitivity of the whole trajectory is distributed over the conditions of continuity between the arcs. The class `shooting.MultipleShooting` uses $N$ arcs. The unknowns are the initial state $x_i$ and the duration $T_i$ of every arc and, in models that depend on time, its initial epoch $t_i$ ([8], equation 3.46, p. 44, where the last node has no duration because no arc follows it):
 
 ```math
 X = \left( x_1, \dots, x_N,\; T_1, \dots, T_N,\; t_1, \dots, t_N \right).
@@ -397,20 +432,139 @@ print("largest gap before and after", r.residuals[0], r.residuals[-1], "in", r.i
 
 ## 3.9 Transition from the CR3BP to the ephemeris model
 
-The function `shooting.transition(m, x0, period, revs, et0)` computes a trajectory of the ephemeris model of [section 1.11](01-models.md#111-the-ephemeris-model) from a periodic orbit of the CR3BP. The attracting bodies are point masses with positions from the ephemeris DE440. The argument `bodies` selects them; by default they are the Earth, the Moon and the Sun.
+The periodic orbits of the preceding sections belong to an autonomous model with two attracting bodies on circular orbits. In the ephemeris model of [section 1.11](01-models.md#111-the-ephemeris-model) the distance of the primaries, the plane of their motion and the positions of all other bodies are prescribed functions of time. An orbit that is periodic in the CR3BP is therefore not periodic in the real solar system, and the most notable cause is the eccentricity of the orbits of the primaries ([2], p. 70), which for the Moon has a mean value of about 0.0549 ([2], p. 40).
 
-The periodic orbit is repeated `revs` times and divided into arcs, by default eight per revolution. The node at the nondimensional time $\tau$ is assigned the epoch $t_0 + \tau t^\ast$, where $t_0$ is the initial epoch `et0` and $t^\ast$ the constant unit of time of the CR3BP. Its state is transformed to the inertial frame by the inverse of (10.7): lengths are multiplied by the instantaneous distance of the primaries, the axes follow their instantaneous directions, and the velocity contains the instantaneous angular velocity and the rate of change of the distance, see [section 10.2](10-frames-and-time.md#102-synodic-frames-from-an-ephemeris).
+The object that takes the place of the periodic orbit is a trajectory of the ephemeris model that is continuous in position, velocity and time and remains near many revolutions of the periodic orbit without retracing itself ([2], p. 71). It is not unique, since infinitely many trajectories of the ephemeris model can be derived from one periodic orbit ([24], p. 5086). Which of them is obtained depends on the initial approximation, on the correction method and on the initial epoch. The computation has three parts, and this section treats them in turn: the correction of a sequence of revolutions by multiple shooting, the homotopy, which introduces the perturbing bodies gradually, and the sweep of the initial epoch, which selects the phases of the Moon and of the Sun.
 
-The transformed arcs are not continuous, because they do not satisfy the equations of motion of the ephemeris model. The lunar orbit has a mean eccentricity of about 0.0549 ([2], p. 40), and this eccentricity is the main reason why a periodic orbit of the CR3BP is not periodic in the ephemeris model ([2], p. 70). Multiple shooting with free states, durations and epochs, but a fixed initial epoch, reduces the defects to a prescribed tolerance. The Euclidean norm of the vector of all defects before the correction, in nondimensional units, is returned as `initial_gap`. The corrected trajectory is continuous in position and velocity within the tolerance, but it is in general not periodic. The corrections of smallest norm favour a trajectory near the original orbit, and its distance from the original orbit is evaluated afterwards.
+![Multiple shooting: the initial approximation with its defects, and the trajectory after the correction](figures/multiple_shooting.svg)
 
-If the correction does not converge, the argument `homotopy=[0, 0.25, 0.5, 1]` multiplies the masses of the perturbing bodies other than the primaries successively by these factors, and each solution is the initial approximation of the next correction. The function `shooting.transition_path` applies the same procedure to a trajectory that consists of several arcs, `shooting.epoch_scan` repeats the transition for several initial epochs, and `workflows.ephemeris_orbit` performs the complete computation of the application.
+**Figure 3.1.** Multiple shooting with four arcs, schematic. (a) The nodes are taken from the orbit of the CR3BP, and the arcs are propagated in the ephemeris model; the defects $F_i$ are the differences between the end of an arc and the next node. (b) After the correction the defects vanish within the tolerance.
+
+**Initial approximation.** The periodic orbit with the period $T_{\mathrm{p}}$ is repeated $n$ times, and each revolution is divided into $p$ arcs of equal duration. This yields $N = np$ nodes at the nondimensional times $\tau_k = (k - 1)\thinspace T_{\mathrm{p}}/p$ with the states $(\xi_k, \xi'_k)$. Let $t_0$ be the initial epoch. Each node is assigned an epoch and an inertial state relative to the larger primary by the inverse of (10.7),
+
+```math
+t_k = t_0 + \tau_k\, t^\ast, \qquad
+r_k = \mu R + L\, C^{\mathsf T} \xi_k, \qquad
+v_k = \mu V + C^{\mathsf T} \left( L\,\omega_z\, \xi'_k + \dot L\, \xi_k + \omega \times L\,\xi_k \right) ,
+\qquad\text{(3.20)}
+```
+
+where $R$, $V$, $L$, $\dot L$, $\omega$ and the matrix $C$ of the axes are evaluated at the epoch $t_k$ from the ephemeris ([section 10.2](10-frames-and-time.md#102-synodic-frames-from-an-ephemeris)). The positions thus follow the instantaneous distance of the primaries, and the velocities include the change of this distance and the instantaneous angular velocity of the axes. The transformation corresponds to equations 2 and 3 of [22], and the relation between the epoch and $\tau$ is the uniform one of its equation 15. With the non-uniform relation, equation 16 of [22], the unit of time would follow the instantaneous distance of the primaries.
+
+The nodes (3.20) are not on one trajectory of the ephemeris model. The motion of the spacecraft between them was computed without the eccentricity of the primaries and without further bodies, and a constant unit $t^\ast$ cannot agree with the varying angular velocity of the primaries. The value of $t^\ast$ has a noticeable influence on the result. Of three values compared in [23], section 5.3, pp. 20–21, for an $L_2$ halo orbit, $t^\ast \approx 4.348$ days gives the trajectory nearest to the original orbit. This value is the inverse of the mean motion of the Moon, as follows from the mean sidereal month of 27.321661 days ([26], p. 257). Halo therefore uses it in (3.20) for the Earth and the Moon. The attribute `tstar` of `CR3BP.system("earth-moon")` is 4.433 days, because it belongs to the unit of length $l^\ast = 389703$ km of the model. Since $l^\ast$ does not occur in (3.20), the difference does not affect the nondimensional orbit. For the other systems the two values agree within 0.1 %, and `tstar` of the model is used. Another value can be prescribed with the argument `tstar` of the functions listed at the end of this section.
+
+**The system of equations.** A long trajectory cannot be corrected through its initial state alone. In an unstable region the deviations grow exponentially, and even round-off errors become large before the end of the trajectory is reached ([2], pp. 53–54). For orbits near a halo orbit about the point $L_1$ of the Sun and the Earth–Moon barycentre the amplification of errors over four years is of the order of $10^{26}$, which is the reason for the parallel shooting of [1], p. 345. Multiple shooting replaces this single sensitive problem by $N$ problems over short intervals, which are coupled through the conditions of continuity (Figure 3.1).
+
+The unknowns are those of (3.17): the states $x_i$, the durations $T_i$ and the epochs $t_i$ of all arcs, together $8N$ numbers. The equations are the continuity of the state and of the epoch (3.18) at the $N - 1$ interior nodes, and the prescribed first epoch $t_1 = t_0$. The first epoch has to be specified because the equations of motion depend on time explicitly ([21], section 3.4, p. 2122). There are thus $7(N - 1) + 1 = 7N - 6$ equations, which leaves $N + 6$ free dimensions. Six of them are the components of the initial state, by which the trajectory is determined once its first epoch is given. The other $N$ are the durations, which only move the nodes and the end along the trajectory. No condition of periodicity is imposed.
+
+The Jacobian matrix $D$ of the equations $F(X) = 0$ consists of the derivatives (3.19) and of entries $\pm 1$. Since the system has more unknowns than equations, Halo uses the correction of smallest norm from (3.3), multiplied by a factor $\lambda$ with $0 < \lambda \le 1$ ([22], equation 52, p. 29; [23], p. 16):
+
+```math
+X^{(j+1)} = X^{(j)} - \lambda\, D^{\mathsf T} \left( D D^{\mathsf T} \right)^{-1} F\!\left( X^{(j)} \right) .
+\qquad\text{(3.21)}
+```
+
+Every iteration begins with $\lambda = 1$, and $\lambda$ is halved while $\lvert F \rvert$ does not decrease. The iteration ends when the Euclidean norm of all defects is below the tolerance `tol`, by default $10^{-9}$ in the units of the model. For the Earth and the Moon this corresponds to less than half a metre in position and to about 0.001 mm/s in velocity.
+
+The step of smallest norm tends to preserve the geometry of the initial approximation ([23], p. 15), but it minimises the change in one iteration and not the distance between the final trajectory and the periodic orbit. This distance is evaluated afterwards, and [section 3.11](#311-refinement-of-a-given-trajectory-in-another-model) describes a method that minimises it. The norm also depends on the units, since states, durations and epochs enter it with equal weight; the influence of such a scaling on the corrected trajectory is shown in [23], section 5.3, p. 20.
+
+**Number of revolutions and nodes.** Since the ends of the trajectory are free, the correction can change the first and the last revolution considerably. A single revolution may lose the shape of the original orbit for this reason. The inner revolutions are better protected, and a common remedy is to correct several revolutions together and to discard the outer ones ([2], pp. 72–73). The result should therefore be computed for more revolutions than required.
+
+The arcs have to be short enough for the linearisation (3.19) to remain useful over their duration. The largest singular value of the state transition matrix $\Phi_i$ measures the amplification of a deviation along the arc $i$. For the $L_2$ halo orbit of the first example below it is about 3600 over a complete revolution and at most 7 over one eighth of it. For orbits with a low perilune the amplification is concentrated near the Moon, and more nodes are advisable where the motion is more unstable, for example near massive bodies ([2], p. 55). Halo distributes the nodes uniformly in time, so that the argument `patches_per_rev` has to be increased for such orbits, for example from 8 to 24 for near-rectilinear halo orbits.
+
+**Homotopy.** If the correction does not converge from the nodes (3.20), a sequence of intermediate models can be placed between the initial approximation and the ephemeris model. Let $f_0$ be the right-hand side of the equations of motion (1.35) with the attraction of the two primaries alone, and $f_1$ that with all bodies. The linear homotopy between the two is ([25], equations 11 and 12, p. 238)
+
+```math
+f_\varepsilon = (1 - \varepsilon)\, f_0 + \varepsilon\, f_1, \qquad 0 \le \varepsilon \le 1 .
+\qquad\text{(3.22)}
+```
+
+Because (1.35) is linear in the gravitational parameters, (3.22) is the ephemeris model in which the parameters $\mu_j$ of all bodies other than the primaries are replaced by $\varepsilon\mu_j$; for the Sun this is the substitution in [23], equation 25, p. 17. The values $0 = \varepsilon_0 < \varepsilon_1 < \dots < \varepsilon_m = 1$ are given by the argument `homotopy`, for example `[0, 0.25, 0.5, 0.75, 1]`. The system $F(X) = 0$ is solved for each of them, and the states, durations and epochs of one solution are the initial approximation for the next value. This is the continuation in a single parameter of [8], section 3.3.3, pp. 55–56. Only the solution for $\varepsilon = 1$ is a trajectory of the ephemeris model.
+
+In (3.22) the primaries move according to the ephemeris for every value of $\varepsilon$. The model with $\varepsilon = 0$ is thus not the CR3BP, and the first correction already contains the step from the circular to the actual motion of the Moon. The homotopy separates this step from the perturbation by the Sun. The formulations of [23], equations 23 to 26, p. 17, and of [24], section 4.3, pp. 5087–5088, also interpolate the motion of the primaries, and their sequence begins at the CR3BP itself. If the correction in Halo fails already for $\varepsilon = 0$, smaller steps in $\varepsilon$ are of no use, and a larger number of nodes or another initial epoch should be tried.
+
+A homotopy does not guarantee a better result. The curve of solutions may end before $\varepsilon = 1$ is reached ([25], p. 248), and steps that are too large may lead to another family of solutions or to no convergence ([25], p. 239). For one $L_1$ Lyapunov orbit in [23], section 5.4, pp. 21–23, three steps give a trajectory closer to the original orbit than the direct correction, whereas the opposite is found with another relation between time and epoch. The authors remark that a single best formulation is difficult to identify. The functions of the application therefore try the direct correction first and use the homotopy only if it fails.
+
+**Sweep of the initial epoch.** The CR3BP is independent of time, and the initial epoch $t_0$ of the transition can be chosen freely. The result depends on this choice, and a favourable epoch has to be searched for ([22], p. 2). Two angles describe the configuration at an epoch to a first approximation. The angle $\theta_1$ gives the phase of the distance $L$ of the primaries, and $\theta_2$ the direction $\hat s$ from the barycentre to the Sun in the plane of the primaries, measured in the synodic frame ([22], equations 27, 37 and 38, pp. 16–18):
+
+```math
+L(t) \approx L_0 - L_1 \cos\theta_1, \quad \theta_1 = \nu_1 \frac{t}{t^\ast} + \theta_{1,0}, \qquad
+\hat s(t) \approx (\cos\theta_2,\ \sin\theta_2), \quad \theta_2 = -\nu_2 \frac{t}{t^\ast} + \theta_{2,0} ,
+\qquad\text{(3.23)}
+```
+
+with $L_0 = 385000$ km, $L_1 = 20905$ km, $\nu_1 \approx 0.9915$ and $\nu_2 \approx 0.9250$. The Moon is near perigee for $\theta_1 = 0°$ and near apogee for $\theta_1 = 180°$. The periods of the two angles are the anomalistic month, 27.55455 days on average, and the synodic month, 29.530589 days on average ([26], p. 257). Within one synodic month both angles take all values, but not all pairs of values. The same pair returns approximately after the time in which the two angles differ by a complete revolution, which is $(1/27.55455 - 1/29.530589)^{-1} \approx 412$ days.
+
+The relative importance of the two angles depends on the orbit. The variation of the distance $L$ is in general the dominant perturbation in the vicinity of the Moon, and the attraction of the Sun gains importance with the distance from the axis of the primaries ([22], p. 20). For a halo orbit in 3:1 sidereal resonance, the transition in [22], p. 30, depends mainly on $\theta_1$. For transfers that leave the vicinity of the Earth and the Moon, the direction of the Sun at the largest distance is the relevant quantity ([27], section 3.2).
+
+The sweep repeats the transition for a set of initial epochs and compares the results. The measure of comparison is the largest distance $d_{\max}$ of the trajectory from the periodic orbit. It is computed from the coordinates $\xi$ of (10.7), in which the primaries are at rest, as the maximum over the trajectory of the smallest distance from any point of the orbit, multiplied by $l^\ast$.
+
+![Largest distance from the periodic orbit as a function of the initial epoch, below the distance of the Earth and the Moon](figures/epoch_sweep.svg)
+
+**Figure 3.2.** Transition of an $L_2$ halo orbit over three revolutions with eight nodes each, for 60 initial epochs in two synodic months and $t^\ast = 4.348$ days. Above: distance of the Earth and the Moon at the initial epoch. Below: largest distance $d_{\max}$ of the corrected trajectory from the periodic orbit, for the whole trajectory and without the first and the last half revolution.
+
+Figure 3.2 shows a sweep for an $L_2$ halo orbit. The largest distance varies between about 900 and 8900 km, and its smallest values occur for initial epochs near a perigee or an apogee of the Moon. The large values arise at the ends of the trajectory (Figure 3.3). Without the first and the last half revolution the distance remains between about 670 and 1430 km for all epochs, in agreement with the remark above on the inner revolutions.
+
+![The corrected trajectories with the largest and the smallest distance from the periodic orbit](figures/epoch_paths.svg)
+
+**Figure 3.3.** The trajectories of the first synodic month of Figure 3.2 with the largest and the smallest value of $d_{\max}$, projected on the $xy$ plane of the synodic frame with the instantaneous distance of the primaries as the unit of length.
+
+**Summary of the method**
+
+1. Select the periodic orbit, the number of revolutions $n$, the number of nodes $p$ per revolution and a set of initial epochs.
+2. For each initial epoch, compute the nodes from (3.20) and solve $F(X) = 0$ with the steps (3.21) for $\varepsilon = 1$.
+3. If the iteration does not converge, solve the sequence of problems (3.22) from $\varepsilon = 0$ to $\varepsilon = 1$.
+4. Propagate the arcs again and verify the defects in position and time and the altitudes above the surfaces of the primaries.
+5. Among the accepted trajectories, select the one with the smallest $d_{\max}$.
+
+The function `workflows.cycler_ephemeris_job` carries out these steps. It distributes the initial epochs uniformly over one synodic month, or over one period of the smaller primary in other systems. A trajectory is accepted if the iteration converged at $\varepsilon = 1$, if the defects are below 1 km and 1 s, and if the altitudes are positive.
+
+**Interpretation of the result.** The corrected trajectory is a solution of the ephemeris model within the tolerance, for the selected bodies and the given initial epoch. It requires no manoeuvre in this model. It is in general not periodic, and the computation makes no statement on its stability or on its continuation beyond the computed interval. If the iteration fails, it does not follow that no trajectory exists near the periodic orbit.
+
+| Name | Meaning |
+| --- | --- |
+| `shooting.transition(m, x0, period, revs, et0)` | transition for one initial epoch, with the arguments `bodies`, `patches_per_rev`, `homotopy` and `tstar`; `info["initial_gap"]` of the result is the norm of all defects before the correction |
+| `shooting.epoch_scan(m, x0, period, revs, epochs)` | the same for several initial epochs |
+| `shooting.transition_path(m, segments, et0)` | transition of a trajectory that consists of several arcs, such as the two manifold arcs of a connection; the velocity may be discontinuous at the times `dv_times`; `homotopy` and `tstar` as above |
+| `shooting.HOMOTOPY` | the values of $\varepsilon$ that the application uses, 0, 0.25, 0.5, 0.75 and 1 |
+| `ephemeris_system.time_unit(m)` | the value of $t^\ast$ in (3.20) for the model `m`, in seconds |
+| `workflows.ephemeris_orbit(orbit, system)` | direct correction, and the homotopy if it fails, for one initial epoch |
+| `workflows.cycler_ephemeris_job(m, x0, period, system)` | sweep of the initial epoch for any periodic orbit, with the number of epochs `dates` |
+
+The first example computes the amplification of deviations along the arcs of a halo orbit, and then the transition of three revolutions with and without homotopy.
 
 ```python
-from halo import workflows
+import numpy as np
+from halo import spice
+from halo.cislunar import get_catalog_orbit
+from halo.propagate import propagate_batch
+from halo.shooting import HOMOTOPY, patch_points, transition
+
+orbit = get_catalog_orbit("L2 Halo S (medium)")
+for p in (1, 8):
+    x, t, T = patch_points(orbit.model, orbit.x0, 0.0, orbit.period, p)
+    arcs = propagate_batch(orbit.model, x, t, t + T, stm=True)
+    print(f"{p} arc(s) per revolution: largest singular value {np.linalg.norm(arcs.stm, 2, axis=(1, 2)).max():.1f}")
+
+et0 = spice.utc2et("2028-03-10")
+for steps in (None, HOMOTOPY):
+    r = transition(orbit.model, orbit.x0, orbit.period, 3, et0, patches_per_rev=8, homotopy=steps)
+    print("direct  " if steps is None else "homotopy", r.converged, f"defects {r.info['initial_gap']:.2f} -> {r.residuals[-1]:.1e}")
+```
+
+The second example is a sweep of ten initial epochs in one synodic month for the orbit of Figure 3.2.
+
+```python
+from halo import spice, workflows
 from halo.cislunar import get_catalog_orbit
 
-r = workflows.ephemeris_orbit(get_catalog_orbit("NRHO L2 S 9:2"), "earth-moon", revs=3, progress=lambda *_: None)
-print("converged:", r["ok"], "in", r["iterations"], "iterations; largest gap before", r["initial_gap"], "and after", r["residuals"][-1])
+orbit = get_catalog_orbit("L2 Halo S (medium)")
+first = float(spice.et_to_mjd2000(spice.utc2et("2028-03-01")))
+r = workflows.cycler_ephemeris_job(orbit.model, orbit.x0, orbit.period, "earth-moon", revs=3, epoch_mjd=first, dates=10,
+                                   patches_per_rev=8, progress=lambda *_: None)
+for t in r["trials"]:
+    print(t["date"], f"{t['dev_km']:6.0f} km" if t["ok"] else "no trajectory accepted")
+print(f"smallest distance {r['max_dev_km']:.0f} km, defects at most {1e3 * r['gap_km']:.2g} m")
 ```
 
 ## 3.10 Station-keeping
@@ -421,21 +575,21 @@ In the linear approximation a deviation from an unstable periodic orbit grows by
 
 ```math
 \delta t = -\frac{\Phi_{2v} \cdot \Delta v}{\dot y} .
-\qquad\text{(3.20)}
+\qquad\text{(3.24)}
 ```
 
 The change of $\dot x$ at the crossing is the sum of the change at constant time and the term $\ddot x\thinspace \delta t$, which gives ([2], equations 6.3 and 6.4)
 
 ```math
 \delta\dot x = a \cdot \Delta v, \qquad a = \Phi_{4v} - \frac{\ddot x}{\dot y}\, \Phi_{2v} .
-\qquad\text{(3.21)}
+\qquad\text{(3.25)}
 ```
 
 Among all $\Delta v$ with $a \cdot \Delta v = -\dot x$ the one of smallest magnitude is given by Theorem 3.3 for a single equation ([2], equation 6.5),
 
 ```math
 \Delta v = -\frac{\dot x}{a \cdot a}\, a .
-\qquad\text{(3.22)}
+\qquad\text{(3.26)}
 ```
 
 The trajectory is then propagated with the nonlinear equations of motion, and the correction is repeated until $\lvert\dot x\rvert$ at the crossing is below 0.001 m/s. In [20], chapter 5, the strategy is applied to near-rectilinear halo orbits in an ephemeris model, where the value of $\dot x$ at the crossing is taken from a reference trajectory instead of zero.
@@ -468,18 +622,18 @@ A trajectory that was computed in one model does not satisfy the equations of mo
 
 ```math
 F_k = \varphi(t_{k+1};\, t_k, Z_k) - Z_{k+1}, \qquad k = 0, \dots, K - 1 .
-\qquad\text{(3.23)}
+\qquad\text{(3.27)}
 ```
 
 An arc ends where the largest singular value of its state transition matrix $\Phi$ would exceed a limit, which is 30 by default. In the linear approximation a deviation of the initial state of an arc is then amplified by at most this factor. The arcs are shorter where the motion is more sensitive to the initial conditions. The limit is doubled as long as more than 240 arcs result.
 
-At an impulsive manoeuvre only the position is continuous. The three rows for the velocity are then omitted from (3.23), and the time of the manoeuvre is fixed. The magnitude of the manoeuvre is a result of the computation.
+At an impulsive manoeuvre only the position is continuous. The three rows for the velocity are then omitted from (3.27), and the time of the manoeuvre is fixed. The magnitude of the manoeuvre is a result of the computation.
 
 The derivatives follow from (3.19) with the final time of an arc as an independent variable. The Jacobian matrix $D$ of all defects contains in the rows of the arc $k$ the blocks
 
 ```math
 \frac{\partial F_k}{\partial(Z_k, Z_{k+1}, t_k, t_{k+1})} = \left[\, \Phi_k,\ -I,\ -\Phi_k f(t_k, Z_k),\ f(t_{k+1}, x_f) \,\right] ,
-\qquad\text{(3.24)}
+\qquad\text{(3.28)}
 ```
 
 where $x_f$ is the final state of the arc. The first two blocks are those of [21], equation 18.
@@ -488,12 +642,12 @@ where $x_f$ is the final state of the arc. The first two blocks are those of [21
 
 ```math
 \delta Y = (Y^{(0)} - Y) - D^{\mathsf T}(DD^{\mathsf T})^{-1} \left[ F + D\,(Y^{(0)} - Y) \right] .
-\qquad\text{(3.25)}
+\qquad\text{(3.29)}
 ```
 
-The same step results from the Newton system of [21], equations 17 and 19, for the objective function $\frac12\lvert Y - Y^{(0)}\rvert^2$ if the second derivatives of the constraints are neglected. At $\delta Y = 0$ the linearised constraint gives $F(Y) = 0$, and by (3.25) the difference $Y - Y^{(0)}$ is a linear combination of the rows of $D$, which is the first-order condition for a minimum of the distance under the constraint.
+The same step results from the Newton system of [21], equations 17 and 19, for the objective function $\frac12\lvert Y - Y^{(0)}\rvert^2$ if the second derivatives of the constraints are neglected. At $\delta Y = 0$ the linearised constraint gives $F(Y) = 0$, and by (3.29) the difference $Y - Y^{(0)}$ is a linear combination of the rows of $D$, which is the first-order condition for a minimum of the distance under the constraint.
 
-The computation begins with corrections of smallest norm (3.3), which are halved while the defects do not decrease. When the defects are below the tolerance, steps (3.25) are applied, each followed by further corrections (3.3), until the distance no longer decreases. The result approximates a local minimum of the distance, and other local minima are not excluded.
+The computation begins with corrections of smallest norm (3.3), which are halved while the defects do not decrease. When the defects are below the tolerance, steps (3.29) are applied, each followed by further corrections (3.3), until the distance no longer decreases. The result approximates a local minimum of the distance, and other local minima are not excluded.
 
 **The models.** The function `refine(own, key)` accepts the following values of `key`. Except for `ephemeris`, the states are in the synodic frame defined by the instantaneous positions of the primaries ([section 10.2](10-frames-and-time.md#102-synodic-frames-from-an-ephemeris)) and the time is the angle (10.8), so that every state of the result corresponds to an epoch.
 
@@ -551,3 +705,12 @@ for key in ("circular", "elliptic", "inclined", "ephemeris"):
 19. C. D. Murray and S. F. Dermott, *Solar System Dynamics*, Cambridge University Press (2000).
 20. V. Muralidharan, *Stretching Directions in Cislunar Space: Stationkeeping and an Application to Transfer Trajectory Design*, PhD thesis, Purdue University (2021).
 21. D. A. Dei Tos and F. Topputo, *Trajectory refinement of three-body orbits in the real solar system model*, Advances in Space Research 59, 2117–2132 (2017).
+22. B. Park and K. C. Howell, *Assessment of dynamical models for transitioning from the Circular Restricted Three-Body Problem to an ephemeris model with applications*, Celestial Mechanics and Dynamical Astronomy 136, 6 (2024).
+23. R. R. Sanaga, B. Park and K. C. Howell, *Systematic numerical transitions of cislunar trajectories across dynamical models*, The Journal of the Astronautical Sciences 73, 10 (2026).
+24. B. Park and K. C. Howell, *Characterization of Earth–Moon L2 halo analogs in an ephemeris model using the elliptic restricted three-body problem*, Advances in Space Research 75, 5078–5109 (2025).
+25. N. Bradley and R. P. Russell, *A continuation method for converting trajectories from patched conics to full gravity models*, The Journal of the Astronautical Sciences 61, 227–254 (2014).
+26. K. F. Wakker, *Fundamentals of Astrodynamics*, Delft University of Technology (2015).
+27. C. T. Campana and F. Topputo, *Ephemeris refinement of low-energy Earth–Moon transfers via an astrodynamic model chain*, Acta Astronautica 232, 271–282 (2025).
+28. E. J. Doedel, V. A. Romanov, R. C. Paffenroth, H. B. Keller, D. J. Dichmann, J. Galán-Vioque and A. Vanderbauwhede, *Elemental periodic orbits associated with the libration points in the circular restricted 3-body problem*, International Journal of Bifurcation and Chaos 17, 2625–2677 (2007).
+29. D. C. Folta, N. Bosanac, D. Guzzetti and K. C. Howell, *An Earth–Moon system trajectory design reference catalog*, Acta Astronautica 110, 341–353 (2015).
+30. G. Gómez, J. Masdemont and C. Simó, *Quasihalo orbits associated with libration points*, The Journal of the Astronautical Sciences 46, 135–176 (1998).

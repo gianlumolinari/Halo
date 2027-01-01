@@ -1,6 +1,6 @@
 # 11. Transfers
 
-This chapter describes transfers from a parking orbit to the Moon, to a periodic orbit of the circular restricted three-body problem and to the planets, and their correction in the ephemeris model. The modules are [`orbit_transfer`](../../src/halo/orbit_transfer.py), [`moon_transfer`](../../src/halo/moon_transfer.py), [`departure`](../../src/halo/departure.py), [`burn_search`](../../src/halo/burn_search.py), [`refine`](../../src/halo/refine.py), [`launch_window`](../../src/halo/launch_window.py), [`launch_vehicles`](../../src/halo/launch_vehicles.py) and [`cislunar`](../../src/halo/cislunar.py). Numbers in square brackets refer to the sources at the end.
+A transfer connects two orbits by arcs of free motion and a small number of manoeuvres, and its design consists in the choice of the arcs that minimise the cost. This chapter applies the methods of the preceding chapters to transfers from a parking orbit to the Moon, to a periodic orbit of the circular restricted three-body problem and to the planets, and to their correction in the ephemeris model. The modules are [`orbit_transfer`](../../src/halo/orbit_transfer.py), [`moon_transfer`](../../src/halo/moon_transfer.py), [`departure`](../../src/halo/departure.py), [`burn_search`](../../src/halo/burn_search.py), [`refine`](../../src/halo/refine.py), [`launch_window`](../../src/halo/launch_window.py), [`launch_vehicles`](../../src/halo/launch_vehicles.py) and [`cislunar`](../../src/halo/cislunar.py). Numbers in square brackets refer to the sources at the end.
 
 **Contents**
 
@@ -18,7 +18,7 @@ This chapter describes transfers from a parking orbit to the Moon, to a periodic
 
 ## 11.1 Optimal impulsive manoeuvre at a given position
 
-This section determines the single manoeuvre with the smallest $\Delta v$ that changes the semi-major axis of a Keplerian orbit. All manoeuvres of this chapter are impulsive: the velocity $v$ changes by the vector $\Delta v$ at a fixed position.
+All manoeuvres of this chapter are impulsive: the velocity $v$ changes by the vector $\Delta v$ at a fixed position. The first question is where on an orbit and in which direction a single manoeuvre should be performed in order to change the semi-major axis with the smallest $\Delta v$.
 
 **Theorem 11.1.** *Among all impulsive manoeuvres that change the velocity $`v`$ to a velocity of the magnitude $`w`$, the one with the smallest magnitude is parallel to $`v`$, and its magnitude is $`\lvert w - \lvert v \rvert \rvert`$. For an elliptic Keplerian orbit with the semi-major axis $`a_1`$, the smallest single manoeuvre that yields the semi-major axis $`a_2 > a_1`$ is performed at the periapsis in the direction of the velocity.*
 
@@ -45,7 +45,7 @@ of which the one with the smaller absolute value is used. The method `search` re
 
 ## 11.2 Transfers from a parking orbit to a periodic orbit
 
-This section describes transfers with two manoeuvres from a circular parking orbit to a periodic orbit of the circular restricted three-body problem ([section 1.4](01-models.md#14-the-circular-restricted-three-body-problem)). The first manoeuvre is the departure from the parking orbit, and the second one is the insertion into the periodic orbit or into its stable manifold.
+The simplest transfer to a periodic orbit has two manoeuvres. It starts from a circular parking orbit and ends on a periodic orbit of the circular restricted three-body problem ([section 1.4](01-models.md#14-the-circular-restricted-three-body-problem)). The first manoeuvre is the departure from the parking orbit, and the second one is the insertion into the periodic orbit or into its stable manifold.
 
 **Departure.** The parking orbit has the radius $r_k$ about one of the primaries, called the departure body, which is at rest at the position $c$ in the rotating frame. By Lemma 1.1 with a constant distance of the primaries, the inertial velocity of the spacecraft relative to the departure body, expressed in components along the axes of the rotating frame, is
 
@@ -92,7 +92,7 @@ From this definition $\partial e/\partial w = U\Sigma D^{-1}$, which has no sing
 
 ## 11.3 Manoeuvre near the smaller primary
 
-The function `orbit_transfer.flyby` computes transfers with an additional manoeuvre during a flyby of the other primary, for example of the Moon for a departure from the Earth.
+A third manoeuvre can be performed during a flyby of the other primary, for example of the Moon for a departure from the Earth. Transfers of this type are computed by the function `orbit_transfer.flyby`.
 
 The unknowns are the state at the flyby (six components), the manoeuvre at this point (three components), the time from the flyby to the arrival, and the phase of the arrival on the periodic orbit. The equality constraints are the condition (11.5) for the arc that is propagated backwards from the flyby, and the continuity of the position at the arrival. The inequality constraints are an upper limit of the time of flight and a lower limit of the altitude at the flyby. The cost function is the sum of the magnitudes of the three manoeuvres.
 
@@ -109,7 +109,7 @@ The initial approximations are obtained from random states near the other primar
 
 ## 11.4 Transfers from the Earth to a lunar orbit
 
-This section describes the transfer from a circular parking orbit about the Earth to a circular orbit about the Moon with two manoeuvres. The function `moon_transfer.transfer` computes it with the patched-conic approximation, and `moon_transfer.integrate` corrects the result by numerical integration.
+The transfer from a circular parking orbit about the Earth to a circular orbit about the Moon is computed in two stages. The patched-conic approximation of `moon_transfer.transfer` supplies the two manoeuvres and the time of flight, and `moon_transfer.integrate` corrects this result by numerical integration.
 
 **Geocentric arc.** The transfer is a Keplerian arc about the Earth, with the gravitational parameter $\mu$ of the Earth, the periapsis distance $r_p$ and the characteristic energy $C_3 = v^2 - 2\mu/r$. The characteristic energy is twice the specific energy ([1], p. 24). Let $r$ be the geocentric distance of the centre of the Moon at the arrival. For $C_3 < 0$ the orbit is an ellipse with $a = -\mu/C_3$ and $e = 1 - r_p/a$, and the time $t$ from the periapsis to the distance $r$ is ([2], equations 3.25, 3.14 and 3.15 with 2.83)
 
@@ -169,7 +169,7 @@ The distance of the Moon is not reached if $v_r^2 < 0$.
 
 ## 11.6 Departure along an unstable manifold
 
-This section describes the departure from a periodic orbit about a libration point of the Sun–Earth system towards a planet or another target.
+A spacecraft on an unstable periodic orbit about a libration point of the Sun–Earth system can leave the vicinity of the Earth along the unstable manifold of the orbit. A departure towards a planet or another target can make use of this motion.
 
 The function `departure.manifold_exits` propagates the unstable manifold of the periodic orbit ([chapter 4](04-manifolds.md)) to a distance of 1.5 million km from the Earth. The function `departure.manifold_porkchop` transforms the states at this distance to the inertial frame for every departure epoch with (10.7). The heliocentric arc from each of these positions to the target is the solution of Lambert's problem ([section 6.2](06-interplanetary.md#62-lamberts-problem)). For every epoch and time of flight the function returns the smallest value of the cost function
 
@@ -182,7 +182,7 @@ over all states of the manifold. Here $v_{\text{exit}}$ is the heliocentric velo
 
 ## 11.7 Refinement of a flyby sequence in the ephemeris model
 
-The function `refine.refine_mga` corrects a patched-conic solution of [chapter 6](06-interplanetary.md) in the ephemeris model ([section 1.11](01-models.md#111-the-ephemeris-model)) by multiple shooting ([section 3.8](03-periodic-orbits.md#38-multiple-shooting)). The model contains, as point masses with positions from the ephemeris DE440, the Sun, the planets of the sequence, Jupiter and Saturn, and in addition the Moon if the Earth is one of the planets.
+A patched-conic trajectory does not satisfy the full equations of motion, since the attraction of the planets is neglected between the encounters and that of the Sun during them. The function `refine.refine_mga` corrects a patched-conic solution of [chapter 6](06-interplanetary.md) in the ephemeris model ([section 1.11](01-models.md#111-the-ephemeris-model)) by multiple shooting ([section 3.8](03-periodic-orbits.md#38-multiple-shooting)). The model contains, as point masses with positions from the ephemeris DE440, the Sun, the planets of the sequence, Jupiter and Saturn, and in addition the Moon if the Earth is one of the planets.
 
 **Nodes.** The first node lies at the departure on the asymptote of the hyperbola. For $v_\infty$ below 2 km/s it is a point on the hyperbola itself, and for a small body it is the position of the body. Further nodes are points on the Keplerian arcs, the positions of the manoeuvres, three points at each flyby, and the arrival.
 
@@ -226,7 +226,7 @@ Let $\varphi$ be the latitude of the launch site and $\alpha$ its right ascensio
 
 For $\lvert\varphi\rvert < i < 180° - \lvert\varphi\rvert$ the site crosses the plane twice per day ([4], p. 385). The azimuth of the velocity is (9.24).
 
-The function `launch_window.compute_launch_windows` corrects the times with the matrix (10.12) of the orientation of the Earth. If the site never reaches the plane, the function returns the time of the smallest angular distance from the plane and the $\Delta v$ of the change of the plane, $2v\sin(\Delta i/2)$ from (9.22).
+**Implementation.** The function `launch_window.compute_launch_windows` corrects the times with the matrix (10.12) of the orientation of the Earth. If the site never reaches the plane, the function returns the time of the smallest angular distance from the plane and the $\Delta v$ of the change of the plane, $2v\sin(\Delta i/2)$ from (9.22).
 
 The function `launch_window.illustrate_ascent` draws a smooth curve with assumed times of the stages. The curve is an illustration and not a simulation of the ascent.
 
@@ -234,7 +234,7 @@ The module `launch_vehicles` contains published values of the payload mass as a 
 
 ## 11.9 Orbits near the Moon
 
-This section describes the selection of reference orbits in the vicinity of the Moon and their transfer to the ephemeris model.
+Orbits in the vicinity of the Moon are subject to the attraction of the Earth as well. Reference orbits are therefore periodic orbits of the CR3BP or, close to the Moon, orbits whose mean eccentricity, inclination and argument of periapsis are constant under the attraction of the Earth.
 
 **Reference orbits.** The function `cislunar.get_catalog_orbit(name)` returns an orbit from a list of known periodic orbits after a differential correction ([section 3.2](03-periodic-orbits.md#32-differential-correction)). The function `cislunar.find_synodic_resonance(p, q)` computes the southern halo orbit about L2 whose period $P$ satisfies $pP = qP_{\text{syn}}$, where $P_{\text{syn}} = 29.53$ days is the synodic month, the mean time between two new Moons ([4], p. 257). With a family as the third argument it returns the member of this family with the nearest period. For $p : q = 9 : 2$ the period is 6.56 days.
 

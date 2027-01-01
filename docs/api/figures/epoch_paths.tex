@@ -1,0 +1,25 @@
+\documentclass[border=3mm]{standalone}
+\usepackage{fontspec,unicode-math,pgfplots}
+\setmainfont{STIXTwoText}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic]
+\setmathfont{STIXTwoMath-Regular.otf}
+\usepgfplotslibrary{groupplots}\usetikzlibrary{backgrounds,calc}\pgfplotsset{compat=1.18}
+\definecolor{navy}{HTML}{12356B}\definecolor{defect}{HTML}{C8501E}
+\begin{document}
+\begin{tikzpicture}[show background rectangle, inner frame sep=2mm, background rectangle/.style={fill=white}]
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=9mm, yticklabels at=edge left, ylabels at=edge left},
+  width=8.6cm, axis equal image, xmin=1.08, xmax=1.2, ymin=-0.13, ymax=0.13, xtick={1.1,1.15,1.2}, ytick={-0.1,-0.05,0,0.05,0.1},
+  xticklabel style={/pgf/number format/.cd,fixed,precision=2}, yticklabel style={/pgf/number format/.cd,fixed,precision=2},
+  grid=major, grid style={gray!25}, tick align=outside, tick pos=left, label style={font=\small}, tick label style={font=\small},
+  title style={font=\small}, xlabel={$x$}, ylabel={$y$}, legend style={font=\small, draw=none, fill=none, /tikz/every even column/.append style={column sep=5mm}}]
+\nextgroupplot[title={(a) largest distance}, legend to name=pathlegend, legend columns=3]
+  \addplot[navy, semithick] table[x=x,y=y] {path_farthest.dat}; \addlegendentry{ephemeris model}
+  \addplot[defect, thick, dashed] table[x=x,y=y] {path_cr3bp.dat}; \addlegendentry{CR3BP}
+  \addplot[only marks, mark=*, mark size=1.8pt, black] table[x=x,y=y,skip coords between index={0}{575}] {path_farthest.dat}; \addlegendentry{end}
+\nextgroupplot[title={(b) smallest distance}]
+  \addplot[navy, semithick] table[x=x,y=y] {path_nearest.dat};
+  \addplot[defect, thick, dashed] table[x=x,y=y] {path_cr3bp.dat};
+  \addplot[only marks, mark=*, mark size=1.8pt, black] table[x=x,y=y,skip coords between index={0}{575}] {path_nearest.dat};
+\end{groupplot}
+\node[anchor=north] at ([yshift=-12mm]$(group c1r1.south)!0.5!(group c2r1.south)$) {\pgfplotslegendfromname{pathlegend}};
+\end{tikzpicture}
+\end{document}

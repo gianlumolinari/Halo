@@ -146,7 +146,7 @@ n_M\, t(\alpha) = \Delta\theta(\alpha) + 2\pi (n - m) .
 \qquad\text{(7.12)}
 ```
 
-The function `tours.leveraging` solves this equation for the pump angle at departure, for a manoeuvre of finite magnitude. The function `tours.leveraging_to_vinf` determines the manoeuvre that leads to a prescribed $V$, and `tours.endgame` combines several such legs with the insertion into an orbit about the moon. A sequence of legs is proposed by `tours.endgame_steps`, which selects the largest gain at each step; the sequence is not optimal in general.
+**Implementation.** The function `tours.leveraging` solves this equation for the pump angle at departure, for a manoeuvre of finite magnitude. The function `tours.leveraging_to_vinf` determines the manoeuvre that leads to a prescribed $V$, and `tours.endgame` combines several such legs with the insertion into an orbit about the moon. A sequence of legs is proposed by `tours.endgame_steps`, which selects the largest gain at each step; the sequence is not optimal in general.
 
 ## 7.7 Transfers between moons
 
@@ -187,7 +187,7 @@ e^2 = 1 - \frac{(𝒯 - 1/a)^2}{4a} .
 
 A ballistic trajectory remains on its curve, and an encounter with the moon moves it along the curve. At an intersection of the curves of two moons, a ballistic transfer between them is possible with respect to energy ([4], equations 10 and 11 and figure 6). Such a transfer is thereby not shown to exist.
 
-An impulsive manoeuvre $dv$ at an apsis changes the constant by $dC = -2 (v_b - r_b)\thinspace dv$ to first order. This relation follows from (7.11) and (7.14) in the present units and is evaluated by `tours3b.jacobi_change_dv`.
+An impulsive manoeuvre $dv$ along the velocity at an apsis changes the velocity in the rotating frame from $w = v_b - r_b$ to $w + dv$ and leaves the position unchanged. The Jacobi constant (1.14) contains only the square of this velocity, so that it changes by $dC = -2w\thinspace dv - dv^2$. To first order this is the relation that follows from (7.11) and (7.14) in the present units. The function `tours3b.jacobi_change_dv` solves the quadratic equation for the manoeuvre $dv = \pm\sqrt{w^2 - dC} - w$ of smaller magnitude, where the sign is that of $w$.
 
 ## 7.10 Energy change in distant encounters
 

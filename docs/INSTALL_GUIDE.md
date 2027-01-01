@@ -83,7 +83,7 @@ The shortcut starts `Halo.bat`, which activates the environment and keeps a mini
 
 ---
 
-## Option C: the Python library alone
+## The Python library alone
 
 For scripts and notebooks, without the application and without Qt. On macOS the command above already includes the library; with Conda, on every system:
 
@@ -119,5 +119,3 @@ The optimiser of `lowthrust.MGALowThrust.solve` also needs [IPOPT](https://coin-
   Install `sudo apt-get install -y libxcb-cursor0 libgl1 libegl1 libxkbcommon0`.
 - **Linux Virtual Machine / headless GPU without OpenGL 3:**
   Force Mesa software rendering: `LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/halo-launcher`.
-- **Linux AppImage `dlopen(): error loading libfuse.so.2`:**
-  Run `sudo apt-get install -y libfuse2`, OR run `./Halo-*.AppImage --appimage-extract-and-run` (no FUSE needed).

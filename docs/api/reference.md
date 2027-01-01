@@ -56,8 +56,6 @@ Dynamical models behind one interface. [Source](../../src/halo/models.py)
 - class `ER3BP`: Elliptic Restricted Three-Body Problem in Szebehely pulsating–rotating coordinates (xi, eta, zeta, xi', eta', zeta') with primary true anomaly ``nu`` as independent variable (primes denote d/dnu). Fields: `mu`, `e`, `nu0`, `lstar`, `tstar`, `primaries`.
   - `system(name: str, *, e: float | None=None, nu0: float=0.0)`
   - `params()`
-  - `f(nu: float, x)`
-  - `A(nu: float, x)`: Exact analytical 6x6 Jacobian df/dx in pulsating–rotating coordinates.
   - `scale(nu)`: Instantaneous pulsating scale ``rho(nu) = (1 - e^2) / (1 + e cos nu)``, derivative ``d rho / d nu``, and true-anomaly rate ``d nu / d tau`` \[rad/TU\].
   - `nu_to_mean_anomaly(nu)`: Unwrapped mean anomaly M(nu) for arbitrary real true anomaly ``nu``.
   - `mean_anomaly_to_nu(M)`: Unwrapped true anomaly ``nu(M)`` via Newton–Raphson Kepler solver.
@@ -94,8 +92,6 @@ Dynamical models behind one interface. [Source](../../src/halo/models.py)
   - `on_date(primaries, et, fourth=None, split=False)`: The ellipses that the bodies have at the moment et (TDB seconds past J2000), from their positions and velocities in the ephemeris. `primaries` are two SPICE names; `fourth` is the further body, or with `split` the smaller one of the two bodies of which the second primary, a barycentre, consists. nu0 is the true anomaly of the pair at et.
   - `inclination`: Angle between the two orbits \[rad\].
   - `params()`
-  - `f(nu, x)`
-  - `A(nu, x)`
   - `fourth_position(nu)`: X4 at the true anomalies nu, in the pulsating-rotating axes.
   - `to_dict()`
 - class `EphemerisNBody`: Point-mass N-body model from SPICE ephemerides, inertial frame centred on `center`. Time is tau = (et - et\_ref) / T\*. Perturber positions come from Chebyshev tables fitted once per run (see halo.spice.EphemerisTable), never from SPICE inside the integration step. Fields: `center`, `bodies`, `et_ref`, `lstar`, `tstar`, `frame`, `span`, `seg_days`, `ncoef`, `slot`, `eps`, `eps_bodies`, `srp_k`, `j2`, `j2_radius`, `pole`, `figure`, `srp_shadow`, `shadow_radius`, `gravity_field`, `gm`.
@@ -140,6 +136,7 @@ The same trajectory in models of increasing detail: two bodies, CR3BP, ER3BP, BC
 
 The motion of the primaries of a three-body system from ephemerides, for the transition of orbits from the CR3BP to an ephemeris model. [Source](../../src/halo/ephemeris_system.py)
 
+- `time_unit(m)`: Seconds per unit of time of a CR3BP when its orbits are placed in an ephemeris: the inverse of the mean motion of the primaries.
 - `from_horizons(system, et0=NOE5_SPAN[0], et1=NOE5_SPAN[1])`: True when the positions of the moon have to come from JPL Horizons.
 - `prepare(system, et0, et1, progress=print)`: Load the ephemerides of a system for a span of time; fetches the moons from Horizons where no file has them.
 - `kernels(system, et0, et1)`: The ephemeris files (SPK) that hold the bodies of a system for a span of time; prepare() has fetched them.
@@ -168,9 +165,9 @@ Propagation with sensitivities and event detection (Fortran DOP853 core). [Sourc
   - `samples`: N x 7 array: time + state, the Segment.samples layout.
   - `events_named(name)`
 - `propagate(model: Model, x0, t0: float, tf: float, *, stm: bool=False, events=None, t_eval=None, rtol: float=1e-12, atol: float=1e-12, hmax: float=0.0, max_records: int=20000, max_events: int=1000, max_steps: int=5000000, stm0=None, strict_bounds: bool=False)`: Integrate model from (t0, x0) to tf (forward or backward).
-- class `BatchResult` Fields: `xf`, `tf`, `stm`, `status`, `nev`, `ev_index`, `ev_t`, `ev_x`.
+- class `BatchResult` Fields: `xf`, `tf`, `stm`, `status`, `nev`, `ev_index`, `ev_t`, `ev_x`, `out_of_bounds`.
   - `crossings(event_index: int=0, k: int=1)`: States at the k-th occurrence of an event for every arc (NaN if absent).
-- `propagate_batch(model: Model, x0, t0, tf, *, stm=False, events=None, rtol=1e-12, atol=1e-12, hmax=0.0, max_events=8, max_steps=5000000)`: Propagate many independent arcs in one OpenMP call.
+- `propagate_batch(model: Model, x0, t0, tf, *, stm=False, events=None, rtol=1e-12, atol=1e-12, hmax=0.0, max_events=8, max_steps=5000000, strict_bounds=False)`: Propagate many independent arcs in one OpenMP call. At most `max_events` events are kept for each arc.
 - `lambert(r1, r2, tof, mu, maxrev=0, cw=False)`: All orbits from the position r1 to r2 in the time tof (Izzo 2015): velocities (n, 3) at r1 and at r2.
 - `kepler(r0, v0, dt, mu, *, return_err: bool=False)`: Universal-variable Kepler propagation, vectorised over rows. Pass `return_err=True` to receive `(r, v, ierr)`; otherwise emits a warning if any element fails to converge. A step on which the kernel's iteration does not converge is repeated as two half steps (see \_kepler\_split).
 - `propagate_taylor(model: Model, x0, t0: float, tf: float, eps: float=1e-16, *, stm: bool=False, stm0=None)`: Taylor-series propagation (order \~ -ln(eps)/2, Jorba-Zou step control) for the two-body problem and the CR3BP. For long arcs where DOP853's accumulated error is too large. Returns (xf, nsteps), or with stm=True (xf, state transition matrix, nsteps).
@@ -282,8 +279,8 @@ CR3BP periodic orbits, families, invariant manifolds, Poincare sections and hete
 - `zero_velocity_surface(model: CR3BP, C: float, *, reach=1.6, depth=None, n=136, layers=34, both=True)`: The surface 2\*Omega = C, and the part of the plane z = 0 that a spacecraft with this Jacobi constant cannot reach.
 - class `Manifold` Fields: `orbit`, `stable`, `branch`, `phases`, `seeds`, `result`, `eps`.
   - `crossings(k=1, event=0)`: (phase, t, state) at the k-th crossing of the section event.
-  - `tubes(n_traj=40, n=300, t_max=None)`: Dense samples of a subset of manifold arcs for 3D plotting.
-- `manifold_directions(po: PeriodicOrbit)`: Unstable and stable eigenvectors of the monodromy matrix (real).
+  - `tubes(n_traj=40, n=300, t_max=None)`: Dense samples of a subset of manifold arcs for 3D plotting, up to `t_max` \[TU\] from the orbit if it is given.
+- `manifold_directions(po: PeriodicOrbit)`: Largest multiplier with the unstable and stable eigenvectors of the monodromy matrix. ValueError for an orbit that is not unstable, and for one whose largest multipliers are complex: it has no single real direction.
 - `manifold(po: PeriodicOrbit, *, stable: bool, branch: int=1, n: int=200, eps_km: float=50.0, t_max: float=10.0, events=None, max_events=8, rtol=1e-12, atol=1e-12)`: Globalise the stable or unstable manifold of po.
 - class `Connection` Fields: `orbit_a`, `orbit_b`, `tau_a`, `tau_b`, `t_a`, `t_b`, `x_patch_a`, `x_patch_b`, `dv`, `eps`, `residual`.
   - `arcs(n=400)`
@@ -292,7 +289,7 @@ CR3BP periodic orbits, families, invariant manifolds, Poincare sections and hete
 - `manifold_toward(po: PeriodicOrbit, *, stable: bool, point, events, **kw)`: The manifold branch whose first event crossings lie closest (median) to `point` (e.g. the secondary for interior L1/L2 branches).
 - class `Bridge`: Two-impulse transfer from W^u(A) to W^s(B) across a section gap. Fields: `x_dep`, `v_dep`, `x_arr`, `t_transfer`, `dv1`, `dv2`, `params`.
   - `dv`
-- `bridge(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, T_guess=None, maxiter=400)`: Close a spatial connection whose section traces do not intersect with two impulses: start from the closest (y, z) pair of crossings, then minimise \|dv1\| + \|dv2\| over (tau\_a, t\_a, tau\_b, t\_b, T) with Nelder-Mead; the transfer arc is found by single shooting on the departure velocity.
+- `bridge(Wu: Manifold, Ws: Manifold, k_u=1, k_s=1, T_guess=None, maxiter=400)`: Close a spatial connection whose section traces do not intersect with two impulses: start from the closest (y, z) pair of crossings, then minimise \|dv1\| + \|dv2\| over (tau\_a, t\_a, tau\_b, t\_b, T) with Nelder-Mead; the transfer arc is found by single shooting on the departure velocity. RuntimeError if a manifold does not reach the section or no arc is found.
 - `homoclinic(po: PeriodicOrbit, *, branch: int=1, k_u: int=1, k_s: int=1, section_x: float | None=None, planar: bool=True, n: int=160, eps_km: float=50.0, t_max: float=12.0, tol: float=1e-10)`: Homoclinic connections ``po -> po`` returning to the same periodic orbit.
 - `connect_orbits(po_a: PeriodicOrbit, po_b: PeriodicOrbit, *, branch_u: int=1, branch_s: int=-1, section_kind: str='x', section_value: float | None=None, k_u: int=1, k_s: int=1, n: int=160, eps_km: float=50.0, t_max: float=12.0, planar: bool=True, tol: float=1e-10)`: Connect arbitrary ``po_a -> po_b`` (homoclinic if ``po_a is po_b``, heteroclinic if same Jacobi energy, or minimum-Δv bridge if energies differ) on an arbitrary Poincaré section (``'x'``, ``'y'``, ``'r'``, ``'apsis'``).
 
@@ -362,14 +359,15 @@ Search known periodic-orbit families against mission requirements. [Source](../.
 
 ### `halo.special_orbits`
 
-Three-dimensional orbits of the Earth-Moon problem outside the families of the libration points. [Source](../../src/halo/special_orbits.py)
+Families of the Earth-Moon problem that are stored with their initial states. [Source](../../src/halo/special_orbits.py)
 
-- `load()`: {key: entry} in the order of the file.
-- `names()`
+- `load()`: {key: entry}, by the point that the families belong to.
+- `entry(key: str)`
+- `names(point: str | None=None, *, periodic: bool=False)`: Keys of the families, all of them or those about one point.
+- `title(key: str)`: Name with the point: “L2 butterfly (P2HO1)”.
 - `model()`
 - `orbit(key: str, member: int | None=None, *, n: int=1600)`: One member of a family, propagated over its period (or over some turns of a torus).
 - `family_curve(key: str)`: Jacobi constant and period \[days\] of the members.
-- `periodic_names()`: {name: key} of the families of periodic orbits, for menus.
 - `family(key: str)`: The stored members of a family as a `cr3bp.OrbitFamily`: manifolds, stability and the ephemeris model work on it.
 
 ### `halo.poincare`
@@ -423,11 +421,11 @@ One multiple-shooting corrector for every model, and the transition of a solutio
   - `trust_box(X0, trust)`: Bounds (lo, hi) around X0 for trust = (d\_state, d\_duration\_fraction, d\_epoch).
   - `solve(mode='feasibility', tol=1e-10, maxiter=40, verbose=False, max_step=None, objective='sumsq', extra_cost=None, ineq=(), nlp='slsqp', trust=None, eq=(), param=None, smooth=0.0, gain=1e-09)`: objective (min-dv): 'sumsq' minimises sum \|dv\|^2 (smooth, reaches zero-Delta-v solutions reliably); 'sum' minimises sum \|dv\|, or sum sqrt(\|dv\|^2 + smooth^2) - smooth, which has no corner at dv = 0. extra\_cost(X, b) -\> (value, gradient) adds terms such as an insertion burn (b: arcs propagated with STMs); ineq is a list of SciPy inequality constraints (dicts with fun, jac). trust = (d\_state, d\_duration\_fraction, d\_epoch) bounds the NLP variables around the start point (trust-constr). param (with nlp='reduced', halo.solvers. reduced\_newton): a reparameterisation with attributes p0, lo, hi (finite box) and methods to\_X(P), jac(P) -\> dX/dP; the minimisation then runs over P, e.g. flyby nodes given by (v\_inf, r\_p, B-plane angle) instead of Cartesian states (halo.refine.FlybyChart), until less than `gain` is to be had.
 - `patch_points(model: Model, x0, t0, tf, n: int)`: Evenly spaced patch points along one propagated arc.
-- `cr3bp_to_ephemeris(cr3bp: CR3BP, eph: EphemerisNBody, x_syn, tau, et0: float, p1: str | None=None, p2: str | None=None)`: Map CR3BP synodic states at nondimensional times tau to the ephemeris model: epochs et = et0 + tau T\*, states re-expressed in the inertial frame with the instantaneous primaries' positions (rotating basis) and their instantaneous distance (length unit). Returns (states, model times).
+- `cr3bp_to_ephemeris(cr3bp: CR3BP, eph: EphemerisNBody, x_syn, tau, et0: float, p1: str | None=None, p2: str | None=None, tstar: float | None=None)`: Map CR3BP synodic states at nondimensional times tau to the ephemeris model: epochs et = et0 + tau T\*, states re-expressed in the inertial frame with the instantaneous primaries' positions (rotating basis) and their instantaneous distance (length unit). T\* is `tstar` \[s\], by default the inverse of the mean motion of the primaries (ephemeris\_system.time\_unit). Returns (states, model times).
 - `ephemeris_to_synodic(eph: EphemerisNBody, x, t, p1='EARTH', p2='MOON')`: Inverse map for plotting an ephemeris solution in the rotating frame.
-- `transition(cr3bp: CR3BP, x0_syn, period: float, revs: int, et0: float, *, bodies=('MOON', 'SUN'), center=None, patches_per_rev: int=8, eph: EphemerisNBody | None=None, homotopy: list | None=None, verbose=False, tol=1e-09)`: Move a CR3BP (periodic) solution into the ephemeris model.
+- `transition(cr3bp: CR3BP, x0_syn, period: float, revs: int, et0: float, *, bodies=('MOON', 'SUN'), center=None, patches_per_rev: int=8, eph: EphemerisNBody | None=None, homotopy: list | None=None, verbose=False, tol=1e-09, tstar: float | None=None)`: Move a CR3BP (periodic) solution into the ephemeris model.
 - `epoch_scan(cr3bp, x0_syn, period, revs, epochs, **kw)`: Run the transition for each candidate epoch; report convergence and the maximum position departure from the CR3BP baseline (km).
-- `transition_path(cr3bp: CR3BP, segments, et0: float, *, bodies=('MOON', 'SUN'), center=None, patch_spacing: float=0.25, dv_times=(), eph: EphemerisNBody | None=None, tol=1e-09, verbose=False)`: Move any CR3BP path (a list of (x0, t0, tf) arcs in synodic units, e.g. the two manifold arcs of a connection, consecutive in time) into the ephemeris model. Patch points every `patch_spacing` TU; impulses allowed at patch points nearest to the CR3BP times in dv\_times. Epochs are et0 + tau T\*; first epoch fixed, everything else free.
+- `transition_path(cr3bp: CR3BP, segments, et0: float, *, bodies=('MOON', 'SUN'), center=None, patch_spacing: float=0.25, dv_times=(), eph: EphemerisNBody | None=None, homotopy: list | None=None, tol=1e-09, verbose=False, tstar: float | None=None)`: Move any CR3BP path (a list of (x0, t0, tf) arcs in synodic units, e.g. the two manifold arcs of a connection, consecutive in time) into the ephemeris model. Patch points every `patch_spacing` TU; impulses allowed at patch points nearest to the CR3BP times in dv\_times. Epochs are et0 + tau T\*; first epoch fixed, everything else free. `homotopy` and `tstar` as in `transition`.
 
 ### `halo.station_keeping`
 
@@ -638,7 +636,7 @@ Interplanetary MGA and MGA-1DSM transfers, porkchops and the Tisserand graph. [S
 - `tisserand_curves(planets, vinf_levels, n=181, mu_sun=C.GM['SUN'])`: Constant-v\_inf contours in (r\_p, r\_a) \[AU\] for planets on circular coplanar orbits: the spacecraft orbit after a flyby with v\_inf at pump angle alpha in \[0, pi\]. Returns {planet: \[(vinf, rp, ra, period\_days)\]}.
 - `tisserand_intersections(curves, p1, p2)`: Points where contours of planets p1 and p2 cross in (rp, ra): the feasible hops of a sequence. Returns list of (vinf1, vinf2, rp, ra, period).
 - `path_to_sequence(path, curves)`: Turn a Tisserand path \[(planet, vinf), ...\] into a sequence and leg TOF bounds: each hop's transfer orbit (from the contour intersection) gives a period P; leg TOF bounds are \[0.25 P, 1.25 P\] (or around k P for same-planet resonant returns).
-- `bplane(vinf_in, vinf_out, mu, k_ref=(0.0, 0.0, 1.0))`: B-plane coordinates of a flyby from the incoming and outgoing v\_inf (planet-relative, km/s). S = incoming asymptote, T = S x k\_ref (normalised), R = S x T. Returns dict with \|B\|, B.T, B.R \[km\], rp \[km\] and turn angle.
+- `bplane(vinf_in, vinf_out, mu, k_ref=(0.0, 0.0, 1.0))`: B-plane coordinates of a flyby from the incoming and outgoing v\_inf (planet-relative, km/s). S = incoming asymptote, T = S x k\_ref (normalised), R = S x T. Returns dict with \|B\|, B.T, B.R \[km\], rp \[km\] and turn angle. T is not defined for an asymptote along k\_ref: ValueError.
 - `pareto_front(prob: MGAProblem, tof_caps, algo='jde', gens=800, restarts=2, seed=0, penalty=10.0)`: Delta-v versus total time of flight by the epsilon-constraint method: for each cap, minimise Delta-v + penalty \* max(0, TOF - cap) / 100 d. Returns (tof, dv, x) arrays of the non-dominated solutions.
 - `sequence_search(departure, target, candidates, max_flybys, t0, tof_leg=(40.0, 1500.0), encoding='mga', gens=300, restarts=1, top=10, seed=0, **kw)`: Enumerate flyby sequences departure -\> \[candidates\]^k -\> target with k \<= max\_flybys, optimise each briefly, and return the best `top` as (sequence, dv, tof, x), cheapest first. kw go to MGAProblem.
 
@@ -1009,7 +1007,7 @@ Coverage and access for any trajectory against ground targets, bodies or other s
   - `span`
   - `from_spice(target, et0, et1, step=60.0, center='MOON', frame='J2000')`
   - `from_trajectory(traj, center='MOON', n_per_seg=400)`: Dimensional ephemeris-model (or two-body km/s) trajectory, re-centred.
-  - `from_cr3bp(model, samples, et0, center='MOON')`: CR3BP samples (N, 7: tau, state) mapped to inertial J2000 at et = et0 + tau T\*, relative to `center`.
+  - `from_cr3bp(model, samples, et0, center='MOON')`: CR3BP samples (N, 7: tau, state) mapped to inertial J2000 at et = et0 + tau T\*, relative to `center`; T\* is the inverse of the mean motion of the primaries.
 - class `GroundTarget` Fields: `name`, `lat`, `lon`, `alt`, `body`, `frame`.
   - `rotation(et)`
   - `position(et)`
@@ -1020,7 +1018,7 @@ Coverage and access for any trajectory against ground targets, bodies or other s
 - `sun_elevation_at(target: GroundTarget, min_deg=0.0)`
 - `sunlit(eph: Ephem, body_radius=None, *, conical: bool=True)`: Spacecraft in sunlight (`>= 0` when sunlit). With `conical=True` (default) uses the conical penumbra boundary (fully sunlit); with `conical=False` uses a point-Sun cylindrical sphere clearance.
 - `body_position(name, center='MOON')`
-- `access_windows(constraints, et0, et1, step=60.0, xtol=0.001)`: Windows \[(start, stop)\] where every g\_k(t) \>= 0 on \[et0, et1\].
+- `access_windows(constraints, et0, et1, step=60.0, xtol=0.001)`: Windows \[(start, stop)\] where every g\_k(t) \>= 0 on \[et0, et1\]. A moment at which a condition only touches zero is not a window.
 - `metrics(windows, et0, et1)`
 - `union(*window_lists)`
 - `nfold(window_lists, n, et0, et1, step=10.0)`: Windows where at least n of the window lists are in view (sampled).
@@ -1038,7 +1036,7 @@ Gravity of small bodies and forces other than gravity: \* Homogeneous triaxial e
 - `icosphere_mesh(radius: float=1.0, subdivisions: int=1)`: Generate a closed outward-oriented triangular icosphere mesh (for testing & sizing).
 - `polyhedron_gravity(r, verts, faces, rho_kgm3: float)`: Werner & Scheeres (1996) exact constant-density polyhedron gravity.
 - `surface_slope_and_geopotential(verts, faces, rho_kgm3: float, omega_vec)`: Compute facet-center gravitational + centrifugal slope \[deg\] and geopotential.
-- `marsden_nongrav_accel(r_km, v_kms, A1: float, A2: float, A3: float=0.0, *, r0_au: float=2.808, alpha: float=0.111262, m: float=2.15, n: float=5.093, k: float=4.6142)`: Marsden–Sekanina–Yeomans comet non-gravitational acceleration \[km/s²\]. ``A1, A2, A3`` in ``AU/day²`` (radial, transverse, normal).
+- `marsden_nongrav_accel(r_km, v_kms, A1: float, A2: float, A3: float=0.0, *, r0_au: float=2.808, alpha: float=0.1112620426, m: float=2.15, n: float=5.093, k: float=4.6142)`: Marsden–Sekanina–Yeomans comet non-gravitational acceleration \[km/s²\]. ``A1, A2, A3`` in ``AU/day²`` (radial, transverse, normal).
 - `yarkovsky_dadt(a_au: float, e: float, obliquity_deg: float, diameter_km: float, *, density_kgm3: float=1300.0)`: First-order empirical diurnal Yarkovsky drift ``da/dt`` \[AU/Myr\] scaled from Bennu/Golevka (Bennu reference: D ≈ 0.49 km, a ≈ 1.126 AU, obliquity ≈ 178° -\> −1.9×10⁻³ AU/Myr).
 
 ## Frames and time
@@ -1412,7 +1410,7 @@ Trajectories of flown missions for display: catalogue (manifest written by tools
 
 Mission trajectories bundled with Halo, read by the Missions tab of the atlas. [Source](../../src/halo/mission_kernels.py)
 
-- `et_to_utc_str(et_s: float, seconds: bool=False)`: SPICE TDB seconds past J2000 -\> ISO UTC string (69.184 s behind TDB, as since 2017).
+- `et_to_utc_str(et_s: float, seconds: bool=False)`: SPICE TDB seconds past J2000 -\> ISO UTC string, with the leap seconds of its date (TDB is taken as TT: below 2 ms).
 - `cubic(t, r, v, at)`: Cubic Hermite interpolation: positions at the times `at` from times `t` (n,), positions `r` (n, 3) and velocities `v` (n, 3).
 - `cubic_rate(t, r, v, at)`: The velocity of the same cubic.
 - `fine_times(t, v, max_turn=MAX_TURN, max_points=MAX_POINTS)`: The times `t` and others between them, so that the velocity turns by `max_turn` degrees at most from one to the next.
@@ -1571,7 +1569,10 @@ Whole tasks in one call: design a transfer, scan launch dates, compute a family,
 - `mga_solution(prob: MGAProblem, x)`: Decoded solution: nodes (flyby geometry), legs (polylines), budget.
 - `flyby_hyperbola(node, n=200)`: Planet-centred flyby path in its plane (km): incoming and outgoing branches of the hyperbolae through the periapsis (powered flybys change the energy at periapsis).
 - `cr3bp_model(system: str)`
-- `family(system, point='L1', kind='lyapunov', n=60, progress=print)`: Periodic-orbit family: lyapunov, halo-N, halo-S, vertical, dro, or a name of `special_orbits`.
+- `family_places(system)`: What the periodic orbits of a system are about: the libration points and the smaller primary.
+- `family_choices(system, place)`: {kind: name} of the families about one of `family_places`; `kind` is the input of `family`.
+- `family_title(system, place, kind)`: Name of a family with its point: “L2 southern halo”, “Distant retrograde (DRO)”.
+- `family(system, point='L1', kind='lyapunov', n=60, progress=print)`: Periodic-orbit family: lyapunov, halo-N, halo-S, vertical, dro, or a key of `special_orbits`, which belongs to one point.
 - `family_through(po, n=60, progress=print)`: The family of a symmetric orbit, followed to both sides of it: {family, member}.
 - `lagrange_points(m)`: {name: (x, y)} in the rotating frame.
 - `manifold_tubes(po, *, stable=False, unstable=True, branches=(1, -1), n_traj=60, t_max=4.0, progress=print, cancel=_noop)`: Invariant-manifold tubes of a periodic orbit for plotting: dense arcs (rotating frame, model units) per (stable/unstable, branch).
