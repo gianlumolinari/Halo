@@ -1487,6 +1487,7 @@ Halo's results against published numbers. [Source](../../src/halo/checks.py)
 - `broucke_orbit(m, line)`
 - `zimovan_family()`: The L2 halo family from the bifurcation to close to the Moon, with the closest distance to the Moon's centre \[km\] and the two stability indices of each member.
 - `gomez_bifurcation(line)`: The halo orbit near a printed one at which one stability parameter lambda + 1/lambda equals 2, and the other parameter.
+- `stability_parameters(M)`: lambda + 1/lambda of the two non-trivial pairs, from the traces of the monodromy matrix and of its square.
 - `klmr_reference()`: μ, C and the points read from Fig. 22(b) of Koon et al. (2000).
 - `de421()`: JPL's DE421 in place of DE440 while the block runs. The file holds only the days the comparison with GMAT needs.
 - `rebound_differences()`: Distance between Halo and REBOUND in each stored case, and what the number is measured against.

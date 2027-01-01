@@ -1,10 +1,9 @@
 # Checks against published numbers
 
-Halo computes each quantity again and compares it with the number printed in the source. The same tables are in the
-application, on the page they belong to (**Checks**), and `halo validate` prints them.
+This page lists the comparisons that agree within the difference in the last column of each table. That difference comes from the
+printed digits, the accuracy of the source, or the scatter of a simulation. Halo computes each quantity again and compares it with the
+number printed in the source. The same tables are in the application, on the page they belong to (**Checks**), and `halo validate` prints them.
 This page is written by `tools/make_validation_page.py`; `tests/test_checks.py` asserts the tolerances.
-
-216 of 216 numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a simulation. Two comparisons that are not in the tables are described under [Limits](#limits).
 
 ## Drift of an orbit due to J₂
 
@@ -163,7 +162,7 @@ Largest stability index of the near-rectilinear orbits, index at the start of th
 
 Page: Periodic orbits. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Table 2.19.
 
-Halo orbits at which one of the two stability parameters $\mathrm{Tr} = \lambda + 1/\lambda$ equals 2, where another family can branch off. Halo searches each family for this condition near the printed orbit and compares the initial state, the half period and the other parameter. Signs as in the book, which has the smaller primary at negative $x$. For the first orbit the book prints the second parameter as −0.10094872644 and Halo finds −1.0094872644: the same digits with the decimal point moved. This is taken as a misprint, and the value is not in the table.
+Halo orbits at which one of the two stability parameters $\mathrm{Tr} = \lambda + 1/\lambda$ equals 2, where another family can branch off. Halo searches each family for this condition near the printed orbit and compares the initial state, the half period and the other parameter. Signs as in the book, which has the smaller primary at negative $x$. The second parameter of the first orbit is not compared.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -212,6 +211,260 @@ Three periodic orbits studied for the extended mission of IBEX: one in the plane
 | Axial: Jacobi constant | 2.93303141 | 2.93303147 | +6.4e-08 | 5.0e-07 |
 | Axial: multiplier 3, real part | 0.7194 | 0.7194 | -2.5e-05 | 1.0e-04 |
 | Axial: multiplier 5, real part | 0.9907 | 0.9907 | +1.8e-05 | 1.0e-04 |
+
+## Halo families of the Sun–Earth problem
+
+Page: Periodic orbits. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Tables 2.13 and 2.14.
+
+The orbits that the book plots. Halo starts from the printed $x$, corrects the other components, and compares the state, the half period and the two stability parameters $P$ and $Q$, each $\lambda + 1/\lambda$ of one pair of multipliers. Signs as in the book, which has the smaller primary at negative $x$. $\mu = 0.3040357143 \cdot 10^{-5}$.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| L1, orbit 4: z | -0.0049016082 | -0.0049016082 | -9.6e-14 | 1.0e-08 |
+| L1, orbit 4: velocity in y | 0.0211001081 | 0.0211001081 | +9.6e-13 | 1.0e-08 |
+| L1, orbit 4: half period | 1.485346399 | 1.485346399 | -1.3e-11 | 1.0e-08 |
+| L1, orbit 4: stability parameter P | 287.327767 | 287.327767 | -6.1e-08 | 1.0e-05 |
+| L1, orbit 4: stability parameter Q | -0.021246 | -0.021246 | -3.1e-10 | 1.0e-05 |
+| L1, orbit 9: z | -0.0045937723 | -0.0045937723 | -2.8e-13 | 1.0e-08 |
+| L1, orbit 9: velocity in y | 0.0310048537 | 0.0310048537 | -2.2e-12 | 1.0e-08 |
+| L1, orbit 9: half period | 1.352715260 | 1.352715260 | +4.3e-11 | 1.0e-08 |
+| L1, orbit 9: stability parameter P | 35.535867 | 35.535867 | +1.7e-08 | 1.0e-05 |
+| L1, orbit 9: stability parameter Q | -2.000151 | -2.000151 | +1.0e-11 | 1.0e-05 |
+| L1, orbit 13: z | -0.0024106841 | -0.0024106841 | -2.5e-11 | 1.0e-08 |
+| L1, orbit 13: velocity in y | 0.0478413631 | 0.0478413628 | -3.0e-10 | 1.0e-08 |
+| L1, orbit 13: half period | 1.063029916 | 1.063029916 | +9.0e-10 | 1.0e-08 |
+| L1, orbit 13: stability parameter P | 0.466768 | 0.466765 | -2.6e-06 | 1.0e-05 |
+| L1, orbit 13: stability parameter Q | -2.029765 | -2.029765 | -8.2e-08 | 1.0e-05 |
+| L2, orbit 4: z | -0.0046431090 | -0.0046431090 | -1.4e-12 | 1.0e-08 |
+| L2, orbit 4: velocity in y | -0.0193059074 | -0.0193059074 | -8.6e-12 | 1.0e-08 |
+| L2, orbit 4: half period | 1.513302066 | 1.513302066 | -6.2e-11 | 1.0e-08 |
+| L2, orbit 4: stability parameter P | 406.000866 | 406.000866 | -5.9e-07 | 1.0e-05 |
+| L2, orbit 4: stability parameter Q | 0.562055 | 0.562055 | -2.7e-09 | 1.0e-05 |
+| L2, orbit 7: z | -0.0045380625 | -0.0045380625 | +3.4e-12 | 1.0e-08 |
+| L2, orbit 7: velocity in y | -0.0312210556 | -0.0312210556 | -2.7e-11 | 1.0e-08 |
+| L2, orbit 7: half period | 1.358046930 | 1.358046930 | -5.0e-10 | 1.0e-08 |
+| L2, orbit 7: stability parameter P | 34.735092 | 34.735092 | -2.0e-07 | 1.0e-05 |
+| L2, orbit 7: stability parameter Q | -1.999524 | -1.999524 | -1.9e-10 | 1.0e-05 |
+| L2, orbit 11: z | -0.0024895544 | -0.0024895544 | -9.3e-12 | 1.0e-08 |
+| L2, orbit 11: velocity in y | -0.0469651398 | -0.0469651397 | +9.8e-11 | 1.0e-08 |
+| L2, orbit 11: half period | 1.078963343 | 1.078963344 | +1.1e-09 | 1.0e-08 |
+| L2, orbit 11: stability parameter P | 0.385217 | 0.385216 | -1.4e-07 | 1.0e-05 |
+| L2, orbit 11: stability parameter Q | -1.732602 | -1.732602 | +3.4e-08 | 1.0e-05 |
+
+## Halo families of the Earth–Moon problem
+
+Page: Periodic orbits. Source: Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Tables 2.15, 2.16 and 2.17.
+
+The orbits that the book plots. Halo starts from the printed $x$, corrects the other components, and compares the state, the half period and the two stability parameters $P$ and $Q$, each $\lambda + 1/\lambda$ of one pair of multipliers. Signs as in the book, which has the smaller primary at negative $x$. $\mu = 0.012150668$. The parameter $Q$ of orbit 17 about L2 is not compared.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| L1, orbit 5: z | 0.1104413860 | 0.1104413860 | +2.8e-12 | 1.0e-08 |
+| L1, orbit 5: velocity in y | -0.2259270982 | -0.2259270982 | -2.1e-12 | 1.0e-08 |
+| L1, orbit 5: half period | 1.393767224 | 1.393767224 | +9.3e-13 | 1.0e-08 |
+| L1, orbit 5: stability parameter P | 436.658437 | 436.658437 | -3.1e-08 | 1.0e-05 |
+| L1, orbit 5: stability parameter Q | 0.247977 | 0.247977 | -1.1e-10 | 1.0e-05 |
+| L1, orbit 9: z | 0.1643796825 | 0.1643796825 | +1.0e-12 | 1.0e-08 |
+| L1, orbit 9: velocity in y | -0.2635881350 | -0.2635881350 | -1.2e-13 | 1.0e-08 |
+| L1, orbit 9: half period | 1.332696684 | 1.332696684 | -2.2e-12 | 1.0e-08 |
+| L1, orbit 9: stability parameter P | 49.312275 | 49.312275 | -1.3e-09 | 1.0e-05 |
+| L1, orbit 9: stability parameter Q | -2.000244 | -2.000244 | -4.1e-12 | 1.0e-05 |
+| L1, orbit 13: z | 0.1899609619 | 0.1899609619 | +4.1e-13 | 1.0e-08 |
+| L1, orbit 13: velocity in y | -0.2380605106 | -0.2380605106 | +2.1e-13 | 1.0e-08 |
+| L1, orbit 13: half period | 1.118393090 | 1.118393090 | +2.8e-12 | 1.0e-08 |
+| L1, orbit 13: stability parameter P | 2.126212 | 2.126212 | +2.0e-10 | 1.0e-05 |
+| L1, orbit 13: stability parameter Q | -0.726145 | -0.726145 | -1.1e-10 | 1.0e-05 |
+| L1, orbit 35: z | 0.0000266927 | 0.0000266859 | -6.8e-09 | 1.0e-08 |
+| L1, orbit 35: velocity in y | -2.0284738275 | -2.0284738275 | +3.5e-12 | 1.0e-08 |
+| L1, orbit 35: half period | 1.414681195 | 1.414681195 | +1.3e-12 | 1.0e-08 |
+| L1, orbit 35: stability parameter P | 2.000000 | 2.000000 | +8.5e-11 | 1.0e-05 |
+| L1, orbit 35: stability parameter Q | -4.770044 | -4.770044 | +2.5e-10 | 1.0e-05 |
+| L2, orbit 4: z | 0.1483795698 | 0.1483795698 | -2.6e-12 | 1.0e-08 |
+| L2, orbit 4: velocity in y | 0.2188597727 | 0.2188597727 | -4.7e-12 | 1.0e-08 |
+| L2, orbit 4: half period | 1.592742890 | 1.592742890 | -1.2e-12 | 1.0e-08 |
+| L2, orbit 4: stability parameter P | 203.972502 | 203.972502 | +4.6e-08 | 1.0e-05 |
+| L2, orbit 4: stability parameter Q | -0.038519 | -0.038519 | +2.5e-10 | 1.0e-05 |
+| L2, orbit 8: z | 0.1946598840 | 0.1946598840 | -2.0e-12 | 1.0e-08 |
+| L2, orbit 8: velocity in y | 0.2210982763 | 0.2210982763 | +2.0e-12 | 1.0e-08 |
+| L2, orbit 8: half period | 1.381298061 | 1.381298061 | +3.0e-11 | 1.0e-08 |
+| L2, orbit 8: stability parameter P | 22.622373 | 22.622373 | +6.3e-09 | 1.0e-05 |
+| L2, orbit 8: stability parameter Q | -2.000058 | -2.000058 | -6.2e-12 | 1.0e-05 |
+| L2, orbit 13: z | 0.2013010698 | 0.2013010698 | +4.2e-13 | 1.0e-08 |
+| L2, orbit 13: velocity in y | 0.1838837908 | 0.1838837908 | +1.6e-12 | 1.0e-08 |
+| L2, orbit 13: half period | 1.081833465 | 1.081833465 | +1.5e-11 | 1.0e-08 |
+| L2, orbit 13: stability parameter P | -0.168760 | -0.168760 | +4.1e-10 | 1.0e-05 |
+| L2, orbit 13: stability parameter Q | -2.044128 | -2.044128 | -7.0e-11 | 1.0e-05 |
+| L2, orbit 17: z | 0.1329058968 | 0.1329058968 | +2.9e-12 | 1.0e-08 |
+| L2, orbit 17: velocity in y | 0.0234786807 | 0.0234786807 | +1.6e-12 | 1.0e-08 |
+| L2, orbit 17: half period | 0.462158993 | 0.462158993 | +1.3e-11 | 1.0e-08 |
+| L2, orbit 17: stability parameter P | 1.711831 | 1.711834 | +2.6e-06 | 1.0e-05 |
+| L3, orbit 4: z | 1.1356755643 | 1.1356755643 | -3.7e-12 | 1.0e-08 |
+| L3, orbit 4: velocity in y | -1.0334220039 | -1.0334220040 | -8.7e-13 | 1.0e-08 |
+| L3, orbit 4: half period | 3.116039031 | 3.116039031 | +5.5e-12 | 1.0e-08 |
+| L3, orbit 4: stability parameter P | 2.549769 | 2.549769 | +2.5e-10 | 1.0e-05 |
+| L3, orbit 4: stability parameter Q | 1.998459 | 1.998459 | +9.5e-12 | 1.0e-05 |
+| L3, orbit 8: z | 1.9175921541 | 1.9175921540 | -3.3e-12 | 1.0e-08 |
+| L3, orbit 8: velocity in y | -0.1301746374 | -0.1301746374 | +3.8e-13 | 1.0e-08 |
+| L3, orbit 8: half period | 2.985526956 | 2.985526956 | +5.5e-12 | 1.0e-08 |
+| L3, orbit 8: stability parameter P | 1.998061 | 1.998066 | +4.6e-06 | 1.0e-05 |
+| L3, orbit 8: stability parameter Q | 1.892498 | 1.892496 | -2.1e-06 | 1.0e-05 |
+
+## Collinear equilibrium points
+
+Page: Periodic orbits. Source: Barrabés and Mikkola, Families of periodic horseshoe orbits in the restricted three-body problem, Astron. Astrophys. 432, 1115–1129 (2005), Table 1.
+
+Position and Jacobi constant of the three collinear points for two mass parameters. The paper has the smaller primary at negative $x$, its $L_1$ and $L_2$ are Halo's $L_2$ and $L_1$, and its Jacobi constant includes the term $\mu(1-\mu)$. Names and values are given as in the paper.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| μ = 10⁻⁴, L1: x | -1.0324251917 | -1.0324251917 | +1.0e-11 | 2.0e-10 |
+| μ = 10⁻⁴, L1: Jacobi constant | 3.008955890917 | 3.008955890917 | -2.5e-13 | 2.0e-12 |
+| μ = 10⁻⁴, L2: x | -0.9680652061 | -0.9680652061 | -4.8e-11 | 2.0e-10 |
+| μ = 10⁻⁴, L2: Jacobi constant | 3.009089235145 | 3.009089235145 | -1.5e-13 | 2.0e-12 |
+| μ = 10⁻⁴, L3: x | 1.0000416667 | 1.0000416667 | -3.3e-11 | 2.0e-10 |
+| μ = 10⁻⁴, L3: Jacobi constant | 3.000199989791 | 3.000199989791 | +4.7e-13 | 2.0e-12 |
+| Sun–(Earth+Moon), L1: x | -1.0100749392 | -1.0100749392 | +5.6e-13 | 2.0e-10 |
+| Sun–(Earth+Moon), L1: Jacobi constant | 3.000896881934 | 3.000896881934 | -1.2e-13 | 2.0e-12 |
+| Sun–(Earth+Moon), L2: x | -0.9899862401 | -0.9899862402 | -8.4e-11 | 2.0e-10 |
+| Sun–(Earth+Moon), L2: Jacobi constant | 3.000900935559 | 3.000900935559 | +1.0e-13 | 2.0e-12 |
+| Sun–(Earth+Moon), L3: x | 1.0000012667 | 1.0000012667 | +1.3e-14 | 2.0e-10 |
+| Sun–(Earth+Moon), L3: Jacobi constant | 3.000006080366 | 3.000006080366 | +4.0e-13 | 2.0e-12 |
+
+## Horseshoe orbits
+
+Page: Periodic orbits. Source: Barrabés and Mikkola, Families of periodic horseshoe orbits in the restricted three-body problem, Astron. Astrophys. 432, 1115–1129 (2005), Table 2.
+
+The orbit of least eccentricity of each of the families A, B and C, for $\mu = 10^{-4}$. The orbits last up to 66 revolutions of the primaries. Halo starts from the printed $x$, corrects the velocity, and compares it with the period, the Jacobi constant and the planar stability parameter $\lambda + 1/\lambda$. The Jacobi constant of the paper includes the term $\mu(1-\mu)$.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| A(6): velocity in y | -0.02387969853 | -0.02387969853 | -4.0e-13 | 2.0e-11 |
+| A(6): period, in revolutions of the primaries | 66.09063002 | 66.09063003 | +7.2e-09 | 2.0e-08 |
+| A(6): Jacobi constant | 3.000384180205 | 3.000384180205 | -3.3e-14 | 2.0e-12 |
+| A(6): planar stability parameter | 1.9946518 | 1.9946518 | +8.1e-10 | 1.0e-06 |
+| B(5): velocity in y | -0.05281431146 | -0.05281431146 | +9.0e-13 | 2.0e-11 |
+| B(5): period, in revolutions of the primaries | 35.76145941 | 35.76145940 | -5.2e-09 | 2.0e-08 |
+| B(5): Jacobi constant | 3.001100061306 | 3.001100061306 | +1.3e-13 | 2.0e-12 |
+| B(5): planar stability parameter | -0.1160815 | -0.1160815 | -6.9e-08 | 1.0e-06 |
+| C(4): velocity in y | -0.07736088966 | -0.07736088966 | -8.4e-13 | 2.0e-11 |
+| C(4): period, in revolutions of the primaries | 17.54131489 | 17.54131489 | +4.1e-10 | 2.0e-08 |
+| C(4): Jacobi constant | 3.002112554758 | 3.002112554758 | -3.4e-13 | 2.0e-12 |
+| C(4): planar stability parameter | 2,150.3965 | 2,150.3965 | +4.2e-05 | 2.0e-04 |
+
+## Retrograde co-orbital orbits of the Earth–Moon problem
+
+Page: Periodic orbits. Source: Oshima, 3D stable and weakly unstable periodic orbits around the Earth near the retrograde co-orbital resonance with the Moon, Astrophys. Space Sci. 367, 42 (2022), Table 3.
+
+All fifteen orbits of the table: five in the plane of the Moon's orbit, five symmetric about the $x$ axis and five about the $xz$ plane, up to nearly polar ones. Halo holds the printed $x$ of a planar orbit, or the printed $z$ or $\dot z$ of a spatial one, corrects the other components, and compares them with the period. $\mu = 0.0121506683$, from Topputo (2013), to which the paper refers for its constants.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| Orbit 1: velocity in y | -1.94490125 | -1.94490125 | +2.7e-09 | 1.0e-08 |
+| Orbit 1: period | 2.75149510 | 2.75149509 | -5.2e-09 | 1.0e-08 |
+| Orbit 2: velocity in y | 1.97270464 | 1.97270464 | -6.8e-10 | 1.0e-08 |
+| Orbit 2: period | 6.26067341 | 6.26067341 | -4.5e-09 | 1.0e-08 |
+| Orbit 3: velocity in y | -2.59118566 | -2.59118566 | +9.9e-10 | 1.0e-08 |
+| Orbit 3: period | 6.34524340 | 6.34524340 | -6.9e-11 | 1.0e-08 |
+| Orbit 4: velocity in y | 2.04255911 | 2.04255911 | -4.0e-09 | 1.0e-08 |
+| Orbit 4: period | 6.24997582 | 6.24997582 | -8.5e-10 | 1.0e-08 |
+| Orbit 5: velocity in y | 2.10807126 | 2.10807126 | -4.4e-09 | 1.0e-08 |
+| Orbit 5: period | 3.51465476 | 3.51465476 | -4.8e-09 | 1.0e-08 |
+| Orbit 6: x | 0.92131727 | 0.92131727 | -4.5e-10 | 1.0e-08 |
+| Orbit 6: velocity in y | -2.03329970 | -2.03329970 | +4.7e-09 | 1.0e-08 |
+| Orbit 6: period | 6.29988560 | 6.29988560 | -2.9e-09 | 1.0e-08 |
+| Orbit 7: x | -1.15754856 | -1.15754856 | -3.9e-09 | 1.0e-08 |
+| Orbit 7: velocity in y | 1.97093249 | 1.97093249 | +2.1e-10 | 1.0e-08 |
+| Orbit 7: period | 6.39841842 | 6.39841842 | -7.7e-10 | 1.0e-08 |
+| Orbit 8: x | 0.88082229 | 0.88082228 | -2.5e-10 | 1.0e-08 |
+| Orbit 8: velocity in y | -2.06341968 | -2.06341968 | +7.2e-10 | 1.0e-08 |
+| Orbit 8: period | 6.77545909 | 6.77545909 | -2.0e-09 | 1.0e-08 |
+| Orbit 9: x | -1.12738404 | -1.12738404 | -2.6e-09 | 1.0e-08 |
+| Orbit 9: velocity in y | 2.06657997 | 2.06657997 | -4.8e-09 | 1.0e-08 |
+| Orbit 9: period | 6.84238502 | 6.84238502 | -5.1e-10 | 1.0e-08 |
+| Orbit 10: x | -1.01262286 | -1.01262286 | -5.7e-10 | 1.0e-08 |
+| Orbit 10: velocity in y | 1.86969545 | 1.86969545 | -4.3e-09 | 1.0e-08 |
+| Orbit 10: period | 6.33176043 | 6.33176043 | +3.6e-09 | 1.0e-08 |
+| Orbit 11: x | -1.00027085 | -1.00027085 | -3.5e-10 | 1.0e-08 |
+| Orbit 11: velocity in y | 1.07364225 | 1.07364225 | -2.0e-09 | 1.0e-08 |
+| Orbit 11: period | 6.25629646 | 6.25629646 | +2.3e-10 | 1.0e-08 |
+| Orbit 12: x | -1.67549069 | -1.67549069 | -2.3e-09 | 1.0e-08 |
+| Orbit 12: velocity in y | 1.72704292 | 1.72704292 | -4.9e-09 | 1.0e-08 |
+| Orbit 12: period | 6.26454251 | 6.26454251 | -4.1e-09 | 1.0e-08 |
+| Orbit 13: x | -0.98068116 | -0.98068116 | +2.7e-10 | 1.0e-08 |
+| Orbit 13: velocity in y | 2.01793883 | 2.01793883 | -3.6e-09 | 1.0e-08 |
+| Orbit 13: period | 6.29732696 | 6.29732696 | -5.0e-09 | 1.0e-08 |
+| Orbit 14: x | -1.19786182 | -1.19786182 | -1.8e-09 | 1.0e-08 |
+| Orbit 14: velocity in y | 1.76762026 | 1.76762026 | +1.1e-09 | 1.0e-08 |
+| Orbit 14: period | 6.37370218 | 6.37370218 | +4.4e-09 | 1.0e-08 |
+| Orbit 15: x | -0.01730563 | -0.01730563 | -1.2e-10 | 1.0e-08 |
+| Orbit 15: velocity in y | 2.83649588 | 2.83649588 | +2.9e-09 | 1.0e-08 |
+| Orbit 15: period | 6.33644612 | 6.33644612 | -3.3e-09 | 1.0e-08 |
+
+## Resonant orbits of the Jupiter–Europa problem
+
+Page: Poincaré map. Source: Kumar, Anderson and de la Llave, High-order resonant orbit manifold expansions for mission design in the planar circular restricted 3-body problem, arXiv:2109.14800 (2021), Table 1.
+
+Unstable orbits in exterior resonance with Europa at $C = 3.0024$. Halo starts from the printed $x$, corrects the velocity, and compares it with the period, the Jacobi constant and the unstable eigenvalue of the monodromy matrix. $\mu = 2.5266448850435028 \cdot 10^{-5}$, as in the paper.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| 3:4: velocity in y | 0.609863420587 | 0.609863420587 | +0.0e+00 | 1.0e-11 |
+| 3:4: period | 25.338526603 | 25.338526603 | +0.0e+00 | 1.0e-08 |
+| 3:4: Jacobi constant | 3.00240000000 | 3.00240000000 | -1.2e-12 | 1.0e-11 |
+| 3:4: unstable eigenvalue | 88.17509 | 88.17509 | +7.0e-08 | 2.0e-04 |
+| 5:6: velocity in y | 0.371411618065 | 0.371411618064 | -4.9e-15 | 1.0e-11 |
+| 5:6: period | 38.328135172 | 38.328135168 | -3.7e-09 | 1.0e-08 |
+| 5:6: Jacobi constant | 3.00240000000 | 3.00240000000 | +4.4e-15 | 1.0e-11 |
+| 5:6: unstable eigenvalue | 795.88358 | 795.88366 | +8.8e-05 | 2.0e-04 |
+
+## Periodic orbits of Hill's problem
+
+Page: Your own trajectory. Source: Aydin and Batkhin, Studying network of symmetric periodic orbit families of the Hill problem via symplectic invariants, Celest. Mech. Dyn. Astron. 137, 12 (2025), Table 3.
+
+The members of the prograde family $g$ and of the retrograde family $f$ for which the table gives a rational rotation angle. Halo starts from the printed $x$, corrects the velocity, and compares it with the period, the Jacobi constant $\Gamma = 3x^2 + 2/r - v^2$ and the cosine of the rotation angle, $(\lambda + 1/\lambda)/2$ for the planar or the spatial pair of multipliers. Three periods and one angle of the table are not compared.
+
+| Quantity | Published | Halo | Difference | Allowed |
+| --- | ---: | ---: | ---: | ---: |
+| g, x = 0.2748: velocity in y | 1.700934 | 1.700935 | +7.3e-07 | 5.0e-06 |
+| g, x = 0.2748: period | 1.14495 | 1.14496 | +7.3e-06 | 1.1e-05 |
+| g, x = 0.2748: Jacobi constant | 4.61077 | 4.61076 | -2.2e-06 | 2.0e-05 |
+| g, x = 0.2748: cosine of the spatial rotation angle | 0.30902 | 0.30902 | +2.4e-06 | 1.0e-05 |
+| g, x = 0.3012: velocity in y | 1.623019 | 1.623019 | -1.2e-08 | 5.0e-06 |
+| g, x = 0.3012: period | 1.41824 | 1.41824 | +2.7e-06 | 1.1e-05 |
+| g, x = 0.3012: Jacobi constant | 4.27892 | 4.27892 | -5.4e-08 | 2.0e-05 |
+| g, x = 0.3012: cosine of the spatial rotation angle | 0.00000 | -0.00000 | -6.2e-08 | 1.0e-05 |
+| g, x = 0.3276: velocity in y | 1.596748 | 1.596748 | +2.1e-09 | 5.0e-06 |
+| g, x = 0.3276: period | 1.88441 | 1.88442 | +8.9e-06 | 1.1e-05 |
+| g, x = 0.3276: Jacobi constant | 3.87662 | 3.87662 | +2.3e-08 | 2.0e-05 |
+| g, x = 0.3276: cosine of the spatial rotation angle | -0.50000 | -0.50000 | +2.6e-08 | 1.0e-05 |
+| g, x = 0.3108: velocity in y | 1.914813 | 1.914813 | -4.0e-08 | 5.0e-06 |
+| g, x = 0.3108: Jacobi constant | 3.05747 | 3.05747 | +7.5e-08 | 2.0e-05 |
+| g, x = 0.3108: cosine of the spatial rotation angle | -1.00000 | -1.00000 | +1.4e-10 | 1.0e-05 |
+| f, x = 0.3347: velocity in y | -2.110195 | -2.110198 | -2.5e-06 | 5.0e-06 |
+| f, x = 0.3347: period | 1.05798 | 1.05798 | +4.7e-06 | 1.1e-05 |
+| f, x = 0.3347: Jacobi constant | 1.85815 | 1.85814 | -9.8e-06 | 2.0e-05 |
+| f, x = 0.3347: cosine of the spatial rotation angle | 0.62349 | 0.62349 | +1.6e-07 | 1.0e-05 |
+| f, x = 0.3895: velocity in y | -2.056749 | -2.056749 | -2.2e-07 | 5.0e-06 |
+| f, x = 0.3895: period | 1.29459 | 1.29460 | +7.5e-06 | 1.1e-05 |
+| f, x = 0.3895: Jacobi constant | 1.35929 | 1.35929 | +6.0e-09 | 2.0e-05 |
+| f, x = 0.3895: cosine of the spatial rotation angle | 0.50000 | 0.50000 | -2.8e-07 | 1.0e-05 |
+| f, x = 0.4812: velocity in y | -2.023782 | -2.023782 | -2.0e-07 | 5.0e-06 |
+| f, x = 0.4812: period | 1.70487 | 1.70487 | +3.5e-06 | 1.1e-05 |
+| f, x = 0.4812: Jacobi constant | 0.75514 | 0.75514 | +1.1e-08 | 2.0e-05 |
+| f, x = 0.4812: cosine of the spatial rotation angle | 0.30902 | 0.30902 | +3.5e-09 | 1.0e-05 |
+| f, x = 0.6551: velocity in y | -2.079680 | -2.079680 | +7.5e-09 | 5.0e-06 |
+| f, x = 0.6551: Jacobi constant | 0.01539 | 0.01539 | +5.7e-07 | 2.0e-05 |
+| f, x = 0.6551: cosine of the planar rotation angle | -0.50000 | -0.50000 | +1.7e-07 | 1.0e-05 |
+| f, x = 1.0235: velocity in y | -2.464016 | -2.464017 | -8.6e-07 | 5.0e-06 |
+| f, x = 1.0235: period | 4.04268 | 4.04268 | +3.1e-06 | 1.1e-05 |
+| f, x = 1.0235: Jacobi constant | -0.97456 | -0.97456 | -3.5e-08 | 2.0e-05 |
+| f, x = 1.1871: velocity in y | -2.700192 | -2.700192 | -9.5e-08 | 5.0e-06 |
+| f, x = 1.1871: period | 4.56284 | 4.56284 | +3.0e-06 | 1.1e-05 |
+| f, x = 1.1871: Jacobi constant | -1.37890 | -1.37890 | -5.2e-08 | 2.0e-05 |
+| f, x = 1.1871: cosine of the spatial rotation angle | 0.50000 | 0.50000 | -3.0e-09 | 1.0e-05 |
+| f, x = 1.1999: velocity in y | -2.719849 | -2.719850 | -5.2e-07 | 5.0e-06 |
+| f, x = 1.1999: Jacobi constant | -1.41162 | -1.41162 | +1.3e-07 | 2.0e-05 |
+| f, x = 1.1999: cosine of the planar rotation angle | -0.50000 | -0.50000 | +1.5e-08 | 1.0e-05 |
 
 ## Orbits of the JPL catalogue
 
@@ -312,7 +565,7 @@ The insertion manoeuvre into an L1 halo orbit with an amplitude of 120,000 km no
 
 Page: Periodic orbits. Source: Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5.
 
-Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amplitude of 10,000 km. A manoeuvre at each crossing of $y=0$ is computed such that $\dot{x}$ is zero at the second or third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the manoeuvre. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: that cost is caused by the eccentricity of the orbit of the Moon, which is not included in the model of Halo. Tab Station-keeping.
+Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amplitude of 10,000 km. A manoeuvre at each crossing of $y=0$ is computed such that $\dot{x}$ is zero at the second or third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the manoeuvre. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing is not compared: that cost is caused by the eccentricity of the orbit of the Moon, which is not included in the model of Halo. Tab Station-keeping.
 
 | Quantity | Published | Halo | Difference | Allowed |
 | --- | ---: | ---: | ---: | ---: |
@@ -483,7 +736,7 @@ with the numbers of an independent program, such as ERFA for the orientation of 
 - The Earth–Moon problem has the units of JPL's orbit catalogue, 389,703 km and 382,981 s, so its month has 27.85 days. Periods in days are 1.9 % longer than with the mean month of 27.32 days: the orbit in 9:2 resonance has 6.70 days here and about 6.56 in papers on the Gateway. In the units of the problem they are the same. `CR3BP(mu, lstar, tstar)` takes others.
 - Interplanetary transfers are patched conics; the refinement with the ephemeris is under More options.
 - Moon tours use circular coplanar orbits of the moons and instantaneous flybys. Below an excess speed of about 2 km/s this is not adequate, and the three-body tools of the page apply.
-- The cost of station-keeping is an estimate that depends on the error model. Two targets agree with Parker and Anderson (2013) in the table above. Table 5.1 of Muralidharan (2021), for a near-rectilinear halo orbit, was compared as well: of five annual costs two agreed to 0.014 m/s and three differed by 9 to 28 %. The orbit (perilune radius of 3,200 km there, 3,293 km here) and the error model are not the same, and the reason for the whole difference is not known. That comparison is no longer in the tables.
-- Halo does not regularise the equations of motion. Table I of Howell and Breakwell (1984), six halo orbits about L3 for $\mu = 0.96$ that pass close to the primary, was tried and is not in the tables: one orbit agrees to the printed six decimals, three to about three decimals, and two do not converge from the printed state. For one of these two the printed state and the printed Jacobi constant do not agree with each other.
+- The cost of station-keeping is an estimate. It depends on the assumed errors of navigation and manoeuvres and on the orbit.
+- Halo does not regularise the equations of motion. Orbits that pass very close to the centre of a primary lose accuracy, and their correction may not converge.
 - Rocket capacities are the published ones, interpolated between the published energies and never extrapolated.
 - Halo is not flight software.

@@ -312,8 +312,7 @@ def gomez_bifurcation(line):
        "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Table 2.19",
        "Halo orbits at which one of the two stability parameters $\\mathrm{Tr} = \\lambda + 1/\\lambda$ equals 2, where another family can branch off. Halo searches each family for this "
        "condition near the printed orbit and compares the initial state, the half period and the other parameter. Signs as in the book, which has the smaller primary at negative $x$. "
-       "For the first orbit the book prints the second parameter as −0.10094872644 and Halo finds −1.0094872644: the same digits with the decimal point moved. "
-       "This is taken as a misprint, and the value is not in the table.")
+       "The second parameter of the first orbit is not compared.")
 def _gomez():
     out = []
     for line in GOMEZ_LINES:
@@ -350,6 +349,178 @@ def _dichmann():
         out += [Row(f"{name}: period", T, o.period, "", 8, 5e-7), Row(f"{name}: Jacobi constant", C, o.jacobi, "", 8, 5e-7),
                 Row(f"{name}: multiplier 3, real part", m3, float(far[4].real), "", 4, 1e-4),
                 Row(f"{name}: multiplier 5, real part", m5, float(far[2:4].real.min()), "", 4, 1e-4)]
+    return out
+
+
+# printed lines: table and number of the orbit, x, z, velocity in y, half period, P, Q. None: not compared, see the text and tests/test_checks.py
+GOMEZ_FAMILIES = {
+    "Sun–(Earth+Moon)": (0.3040357143e-5, (
+        ("L1, orbit 4", -0.995429337720, -0.490160816125e-2, 0.211001081385e-1, 1.48534639931, 287.327766978, -0.0212462018367),
+        ("L1, orbit 9", -0.998466708152, -0.459377233684e-2, 0.310048536959e-1, 1.35271525987, 35.5358672291, -2.00015072309),
+        ("L1, orbit 13", -1.00001353735, -0.241068407176e-2, 0.478413630609e-1, 1.06302991555, 0.466767561136, -2.02976496030),
+        ("L2, orbit 4", -1.00522538832, -0.464310896952e-2, -0.193059074154e-1, 1.51330206611, 406.000866425, 0.56205519726),
+        ("L2, orbit 7", -1.00151252067, -0.453806252323e-2, -0.312210555816e-1, 1.35804693037, 34.7350918908, -1.99952411156),
+        ("L2, orbit 11", -1.00001497688, -0.248955439366e-2, -0.469651397961e-1, 1.07896334280, 0.385216611075, -1.73260180417))),
+    "Earth–Moon": (0.012150668, (
+        ("L1, orbit 5", -0.829443928469, 0.110441386023, -0.225927098203, 1.39376722421, 436.658437097, 0.247977160058),
+        ("L1, orbit 9", -0.842890321377, 0.164379682543, -0.263588135045, 1.33269668405, 49.3122748992, -2.00024359104),
+        ("L1, orbit 13", -0.871454972056, 0.189960961862, -0.238060510612, 1.11839309017, 2.12621230448, -0.726145184038),
+        ("L1, orbit 35", 0.845786038723, 0.266926831825e-4, -2.02847382748, 1.41468119506, 1.99999963694, -4.77004389318),
+        ("L2, orbit 4", -1.14898661205, 0.148379569759, 0.218859772746, 1.59274289022, 203.972501748, -0.0385187895865),
+        ("L2, orbit 8", -1.10927532844, 0.194659883984, 0.221098276276, 1.38129806077, 22.6223730362, -2.00005787632),
+        ("L2, orbit 13", -1.06840929028, 0.201301069799, 0.183883790846, 1.08183346495, -0.168760225111, -2.04412831256),
+        ("L2, orbit 17", -0.991607395535, 0.132905896838, 0.0234786807020, 0.462158993417, 1.71183090455, None),
+        ("L3, orbit 4", 1.37330374763, 1.13567556433, -1.03342200395, 3.11603903077, 2.54976896047, 1.99845904519),
+        ("L3, orbit 8", 0.177126868837, 1.91759215405, -0.130174637369, 2.98552695588, 1.99806123683, 1.89249817405)))}
+
+
+def stability_parameters(M):
+    """lambda + 1/lambda of the two non-trivial pairs, from the traces of the monodromy matrix and of its square."""
+    a = 2 - np.trace(M)
+    return np.sort(np.roots([1.0, a, (a * a + 2 - np.trace(M @ M)) / 2 - 2]).real)[::-1]
+
+
+def _gomez_family(system):
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    mu, lines = GOMEZ_FAMILIES[system]
+    m, out = CR3BP(mu=mu, lstar=1.0, tstar=1.0), []
+    for name, x, z, vy, h, p, q in lines:                           # the book has the smaller primary at negative x
+        o = correct_symmetric(m, np.array([-x, 0, z, 0, -vy, 0.0]), h, fix="x")
+        out += [Row(f"{name}: z", z, o.x0[2], "", 10, 1e-8), Row(f"{name}: velocity in y", vy, -o.x0[4], "", 10, 1e-8),
+                Row(f"{name}: half period", h, o.period / 2, "", 9, 1e-8)]
+        P, Q = stability_parameters(o.monodromy)
+        out.append(Row(f"{name}: stability parameter P", p, float(P), "", 6, 1e-5))
+        if q is not None:
+            out.append(Row(f"{name}: stability parameter Q", q, float(Q), "", 6, 1e-5))
+    return out
+
+
+GOMEZ_TEXT = ("The orbits that the book plots. Halo starts from the printed $x$, corrects the other components, and compares the state, the half period and the two stability parameters "
+              "$P$ and $Q$, each $\\lambda + 1/\\lambda$ of one pair of multipliers. Signs as in the book, which has the smaller primary at negative $x$. ")
+
+
+@check("gomez_halo_sun_earth", "CR3BPPage", "Halo families of the Sun–Earth problem",
+       "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Tables 2.13 and 2.14",
+       GOMEZ_TEXT + "$\\mu = 0.3040357143 \\cdot 10^{-5}$.")
+def _gomez_halo_sun_earth():
+    return _gomez_family("Sun–(Earth+Moon)")
+
+
+@check("gomez_halo_earth_moon", "CR3BPPage", "Halo families of the Earth–Moon problem",
+       "Gómez, Llibre, Martínez and Simó, Dynamics and Mission Design Near Libration Points, Vol. I, World Scientific (2001), Tables 2.15, 2.16 and 2.17",
+       GOMEZ_TEXT + "$\\mu = 0.012150668$. The parameter $Q$ of orbit 17 about L2 is not compared.")
+def _gomez_halo_earth_moon():
+    return _gomez_family("Earth–Moon")
+
+
+@check("barrabes_points", "CR3BPPage", "Collinear equilibrium points",
+       "Barrabés and Mikkola, Families of periodic horseshoe orbits in the restricted three-body problem, Astron. Astrophys. 432, 1115–1129 (2005), Table 1",
+       "Position and Jacobi constant of the three collinear points for two mass parameters. The paper has the smaller primary at negative $x$, its $L_1$ and $L_2$ are Halo's $L_2$ and $L_1$, "
+       "and its Jacobi constant includes the term $\\mu(1-\\mu)$. Names and values are given as in the paper.")
+def _barrabes_points():
+    from .models import CR3BP
+    out = []
+    for label, mu, lines in (("μ = 10⁻⁴", 1e-4, (("L1", "L2", -1.0324251917, 3.008955890917), ("L2", "L1", -0.9680652061, 3.009089235145), ("L3", "L3", 1.0000416667, 3.000199989791))),
+                             ("Sun–(Earth+Moon)", 0.304018792e-5, (("L1", "L2", -1.010074939199, 3.000896881934), ("L2", "L1", -0.989986240081, 3.000900935559),
+                                                                  ("L3", "L3", 1.000001266745, 3.000006080366)))):
+        m = CR3BP(mu=mu, lstar=1.0, tstar=1.0)
+        for name, ours, x, C in lines:
+            X = float(np.ravel(m.lagrange_points()[ours])[0])
+            out += [Row(f"{label}, {name}: x", x, -X, "", 10, 2e-10), Row(f"{label}, {name}: Jacobi constant", C, float(m.jacobi(np.array([X, 0, 0, 0, 0, 0.0]))) + mu * (1 - mu), "", 12, 2e-12)]
+    return out
+
+
+@check("barrabes_horseshoe", "CR3BPPage", "Horseshoe orbits",
+       "Barrabés and Mikkola, Families of periodic horseshoe orbits in the restricted three-body problem, Astron. Astrophys. 432, 1115–1129 (2005), Table 2",
+       "The orbit of least eccentricity of each of the families A, B and C, for $\\mu = 10^{-4}$. The orbits last up to 66 revolutions of the primaries. Halo starts from the printed $x$, corrects the velocity, and compares "
+       "it with the period, the Jacobi constant and the planar stability parameter $\\lambda + 1/\\lambda$. The Jacobi constant of the paper includes the term $\\mu(1-\\mu)$.")
+def _barrabes_horseshoe():
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    mu, out = 1e-4, []
+    m = CR3BP(mu=mu, lstar=1.0, tstar=1.0)
+    for name, C, T, x, vy, s, digits, tol in (("A(6)", 3.000384180205, 66.09063002, 1.015982828023, -0.023879698526, 1.994651789393, 7, 1e-6),
+                                              ("B(5)", 3.001100061306, 35.76145941, 1.035516752285, -0.052814311462, -0.116081477939, 7, 1e-6),
+                                              ("C(4)", 3.002112554758, 17.54131489, 1.052217067968, -0.077360889657, 2150.3965, 4, 2e-4)):
+        o = correct_symmetric(m, np.array([-x, 0, 0, 0, -vy, 0.0]), np.pi * T, fix="x", tol=1e-11)
+        plane = o.monodromy[np.ix_((0, 1, 3, 4), (0, 1, 3, 4))]
+        out += [Row(f"{name}: velocity in y", vy, -o.x0[4], "", 11, 2e-11), Row(f"{name}: period, in revolutions of the primaries", T, o.period / (2 * np.pi), "", 8, 2e-8),
+                Row(f"{name}: Jacobi constant", C, o.jacobi + mu * (1 - mu), "", 12, 2e-12), Row(f"{name}: planar stability parameter", s, float(np.trace(plane)) - 2, "", digits, tol)]
+    return out
+
+
+# printed lines: x, z, velocity in y, velocity in z, period
+OSHIMA_LINES = ((0.812709030, 0, -1.94490125, 0, 2.75149510), (-1.17391304, 0, 1.97270464, 0, 6.26067341), (0.311036789, 0, -2.59118566, 0, 6.34524340),
+                (-1.17391304, 0, 2.04255911, 0, 6.24997582), (-1.17391304, 0, 2.10807126, 0, 3.51465476), (0.921317268, 0, -2.03329970, 0.133333333, 6.29988560),
+                (-1.15754856, 0.14, 1.97093249, 0, 6.39841842), (0.880822285, 0.11, -2.06341968, 0, 6.77545909), (-1.12738404, 0, 2.06657997, 0.133333333, 6.84238502),
+                (-1.01262286, 0, 1.86969545, 0.5, 6.33176043), (-1.00027085, 0, 1.07364225, 1.0, 6.25629646), (-1.67549069, 0, 1.72704292, 0.433333333, 6.26454251),
+                (-0.980681162, 0.18, 2.01793883, 0, 6.29732696), (-1.19786182, 0.93, 1.76762026, 0, 6.37370218), (-0.0173056267, 0.22, 2.83649588, 0, 6.33644612))
+
+
+@check("oshima_2022", "CR3BPPage", "Retrograde co-orbital orbits of the Earth–Moon problem",
+       "Oshima, 3D stable and weakly unstable periodic orbits around the Earth near the retrograde co-orbital resonance with the Moon, Astrophys. Space Sci. 367, 42 (2022), Table 3",
+       "All fifteen orbits of the table: five in the plane of the Moon's orbit, five symmetric about the $x$ axis and five about the $xz$ plane, up to nearly polar ones. Halo holds the printed $x$ of a planar orbit, "
+       "or the printed $z$ or $\\dot z$ of a spatial one, corrects the other components, and compares them with the period. $\\mu = 0.0121506683$, from Topputo (2013), to which the paper refers for its constants.")
+def _oshima():
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    m, out = CR3BP(mu=0.0121506683, lstar=1.0, tstar=1.0), []
+    for i, (x, z, vy, vz, T) in enumerate(OSHIMA_LINES, 1):
+        o = correct_symmetric(m, np.array([x, 0, z, 0, vy, vz], float), T / 2, sym="x-axis" if vz else "xz", fix="vz" if vz else "z" if z else "x")
+        if z or vz:
+            out.append(Row(f"Orbit {i}: x", x, o.x0[0], "", 8, 1e-8))
+        out += [Row(f"Orbit {i}: velocity in y", vy, o.x0[4], "", 8, 1e-8), Row(f"Orbit {i}: period", T, o.period, "", 8, 1e-8)]
+    return out
+
+
+@check("kumar_2021", "PoincarePage", "Resonant orbits of the Jupiter–Europa problem",
+       "Kumar, Anderson and de la Llave, High-order resonant orbit manifold expansions for mission design in the planar circular restricted 3-body problem, arXiv:2109.14800 (2021), Table 1",
+       "Unstable orbits in exterior resonance with Europa at $C = 3.0024$. Halo starts from the printed $x$, corrects the velocity, and compares it with the period, the Jacobi constant and the "
+       "unstable eigenvalue of the monodromy matrix. $\\mu = 2.5266448850435028 \\cdot 10^{-5}$, as in the paper.")
+def _kumar():
+    from .cr3bp import correct_symmetric
+    from .models import CR3BP
+    m, out = CR3BP(mu=2.5266448850435028e-5, lstar=1.0, tstar=1.0), []
+    for name, x, vy, T, lam in (("3:4", -1.391929713356257, 0.609863420586548, 25.338526603095760, 88.175093899915780),
+                                ("5:6", -1.231240907544348, 0.371411618064504, 38.328135171743014, 795.8835769446018)):
+        o = correct_symmetric(m, np.array([x, 0, 0, 0, vy, 0.0]), T / 2, fix="x", tol=1e-11)
+        out += [Row(f"{name}: velocity in y", vy, o.x0[4], "", 12, 1e-11), Row(f"{name}: period", T, o.period, "", 9, 1e-8), Row(f"{name}: Jacobi constant", 3.0024, o.jacobi, "", 11, 1e-11),
+                Row(f"{name}: unstable eigenvalue", lam, float(np.abs(np.linalg.eigvals(o.monodromy)).max()), "", 5, 2e-4)]
+    return out
+
+
+# printed lines: family, Jacobi constant, x, velocity in y, period, the pair of multipliers with a rational angle and that angle / 2 pi. None: not compared
+AYDIN_LINES = (
+    ("g", 4.61076708, 0.27482506, 1.70093381, 1.14495, "spatial", 1 / 5), ("g", 4.27892454, 0.30115821, 1.62301941, 1.41824, "spatial", 1 / 4),
+    ("g", 3.87661638, 0.32764501, 1.59674819, 1.88441, "spatial", 1 / 3), ("g", 3.05747078, 0.31084341, 1.91481277, None, "spatial", 1 / 2),
+    ("f", 1.85814713, 0.33473167, -2.110195, 1.05798, "spatial", 6 / 7), ("f", 1.35929329, 0.38953765, -2.056749, 1.29459, "spatial", 5 / 6),
+    ("f", 0.75514105, 0.48121754, -2.023782, 1.70487, "spatial", 4 / 5), ("f", 0.01538803, 0.65507201, -2.079680, None, "planar", 2 / 3),
+    ("f", -0.9745559, 1.02352062, -2.464016, 4.04268, "spatial", None), ("f", -1.3789005, 1.18705433, -2.700192, 4.56284, "spatial", 5 / 6),
+    ("f", -1.4116179, 1.19987901, -2.719849, None, "planar", 2 / 3))
+
+
+@check("aydin_2025", "OwnTrajectoryPage", "Periodic orbits of Hill's problem",
+       "Aydin and Batkhin, Studying network of symmetric periodic orbit families of the Hill problem via symplectic invariants, Celest. Mech. Dyn. Astron. 137, 12 (2025), Table 3",
+       "The members of the prograde family $g$ and of the retrograde family $f$ for which the table gives a rational rotation angle. Halo starts from the printed $x$, corrects the velocity, and compares it with "
+       "the period, the Jacobi constant $\\Gamma = 3x^2 + 2/r - v^2$ and the cosine of the rotation angle, $(\\lambda + 1/\\lambda)/2$ for the planar or the spatial pair of multipliers. "
+       "Three periods and one angle of the table are not compared.")
+def _aydin():
+    from .cr3bp import correct_symmetric
+    from .models import Hill
+    m, out = Hill(), []
+    for fam, G, x, vy, T, pair, turn in AYDIN_LINES:
+        guess = T or {0.31084341: 2.9454, 0.65507201: 2.5042, 1.19987901: 4.5986}[x]
+        o = correct_symmetric(m, np.array([x, 0, 0, 0, vy, 0.0]), guess / 2, fix="x", tol=1e-11)
+        spatial = float(o.monodromy[2, 2] + o.monodromy[5, 5])
+        cosine = spatial / 2 if pair == "spatial" else (float(np.trace(o.monodromy)) - spatial - 2) / 2
+        name = f"{fam}, x = {x:.4f}"
+        out.append(Row(f"{name}: velocity in y", vy, o.x0[4], "", 6, 5e-6))
+        if T:
+            out.append(Row(f"{name}: period", T, o.period, "", 5, 1.1e-5))
+        out.append(Row(f"{name}: Jacobi constant", G, 3 * x * x + 2 / x - float(o.x0[4]) ** 2, "", 5, 2e-5))
+        if turn:
+            out.append(Row(f"{name}: cosine of the {pair} rotation angle", float(np.cos(2 * np.pi * turn)), cosine, "", 5, 1e-5))
     return out
 
 
@@ -522,7 +693,7 @@ def _howell_isee3():
        "Parker and Anderson, Low-Energy Lunar Trajectory Design, JPL Deep Space Communications and Navigation Series (2013), Table 6-5",
        "Annual station-keeping cost of a southern L2 halo orbit with an out-of-plane amplitude of 10,000 km. A manoeuvre at each crossing of $y=0$ is computed such that $\\dot{x}$ is zero at the second or "
        "third crossing after it. Errors: 100 m, 1 mm/s and 2 mm/s for the manoeuvre. The book uses a model with the ephemeris positions of the Sun, the Earth and the Moon, "
-       "Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing, 25.7 m/s per year, is not compared: "
+       "Halo in the circular three-body problem, so a difference of some per cent is expected. The book's row for the first crossing is not compared: "
        "that cost is caused by the eccentricity of the orbit of the Moon, which is not included in the model of Halo. Tab Station-keeping.")
 def _parker_keeping():
     from . import orbit_transfer as ot

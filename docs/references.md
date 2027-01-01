@@ -43,7 +43,11 @@ The works Halo's methods and checks come from. Each page of the application list
 - Parker, J. S., Anderson, R. L. *Low-Energy Lunar Trajectory Design*. JPL Deep Space Communications and Navigation Series, 2013.
 - Gómez, G., Llibre, J., Martínez, R., Simó, C. *Dynamics and Mission Design Near Libration Points*, Vol. I. World Scientific, 2001.
 - Dichmann, D. J., Lebois, R., Carrico, J. P. Dynamics of orbits near 3:1 resonance in the Earth–Moon system. *The Journal of the Astronautical Sciences* 60, 51–86, 2013.
-- Howell, K. C., Breakwell, J. V. Almost rectilinear halo orbits. *Celestial Mechanics* 32, 29–52, 1984.
+- Barrabés, E., Mikkola, S. Families of periodic horseshoe orbits in the restricted three-body problem. *Astronomy & Astrophysics* 432, 1115–1129, 2005.
+- Oshima, K. 3D stable and weakly unstable periodic orbits around the Earth near the retrograde co-orbital resonance with the Moon. *Astrophysics and Space Science* 367, 42, 2022.
+- Topputo, F. On optimal two-impulse Earth–Moon transfers in a four-body model. *Celestial Mechanics and Dynamical Astronomy* 117, 279–313, 2013.
+- Kumar, B., Anderson, R. L., de la Llave, R. High-order resonant orbit manifold expansions for mission design in the planar circular restricted 3-body problem. arXiv:2109.14800, 2021.
+- Aydin, C., Batkhin, A. Studying network of symmetric periodic orbit families of the Hill problem via symplectic invariants. *Celestial Mechanics and Dynamical Astronomy* 137, 12, 2025.
 - Gómez, G., Marcote, M., Mondelo, J. M. The invariant manifold structure of the spatial Hill's problem. *Dynamical Systems* 20, 115, 2005.
 - Carletta, S., Pontani, M., Teofilatto, P. *Aerospace* 9, 175, 2022, for the restricted four-body problem with elliptic and inclined orbits.
 - Simó, C., Gómez, G., Jorba, À., Masdemont, J. The bicircular model near the triangular libration points of the RTBP. 1995.

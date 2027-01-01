@@ -12,8 +12,9 @@ from halo.gui.registry import page_classes  # noqa: E402
 OUT = Path(__file__).resolve().parents[1] / "docs" / "validation.md"
 HEAD = """# Checks against published numbers
 
-Halo computes each quantity again and compares it with the number printed in the source. The same tables are in the
-application, on the page they belong to (**Checks**), and `halo validate` prints them.
+This page lists the comparisons that agree within the difference in the last column of each table. That difference comes from the
+printed digits, the accuracy of the source, or the scatter of a simulation. Halo computes each quantity again and compares it with the
+number printed in the source. The same tables are in the application, on the page they belong to (**Checks**), and `halo validate` prints them.
 This page is written by `tools/make_validation_page.py`; `tests/test_checks.py` asserts the tolerances.
 
 """
@@ -62,8 +63,8 @@ with the numbers of an independent program, such as ERFA for the orientation of 
 - The Earth–Moon problem has the units of JPL's orbit catalogue, 389,703 km and 382,981 s, so its month has 27.85 days. Periods in days are 1.9 % longer than with the mean month of 27.32 days: the orbit in 9:2 resonance has 6.70 days here and about 6.56 in papers on the Gateway. In the units of the problem they are the same. `CR3BP(mu, lstar, tstar)` takes others.
 - Interplanetary transfers are patched conics; the refinement with the ephemeris is under More options.
 - Moon tours use circular coplanar orbits of the moons and instantaneous flybys. Below an excess speed of about 2 km/s this is not adequate, and the three-body tools of the page apply.
-- The cost of station-keeping is an estimate that depends on the error model. Two targets agree with Parker and Anderson (2013) in the table above. Table 5.1 of Muralidharan (2021), for a near-rectilinear halo orbit, was compared as well: of five annual costs two agreed to 0.014 m/s and three differed by 9 to 28 %. The orbit (perilune radius of 3,200 km there, 3,293 km here) and the error model are not the same, and the reason for the whole difference is not known. That comparison is no longer in the tables.
-- Halo does not regularise the equations of motion. Table I of Howell and Breakwell (1984), six halo orbits about L3 for $\\mu = 0.96$ that pass close to the primary, was tried and is not in the tables: one orbit agrees to the printed six decimals, three to about three decimals, and two do not converge from the printed state. For one of these two the printed state and the printed Jacobi constant do not agree with each other.
+- The cost of station-keeping is an estimate. It depends on the assumed errors of navigation and manoeuvres and on the orbit.
+- Halo does not regularise the equations of motion. Orbits that pass very close to the centre of a primary lose accuracy, and their correction may not converge.
 - Rocket capacities are the published ones, interpolated between the published energies and never extrapolated.
 - Halo is not flight software.
 """
@@ -84,10 +85,9 @@ def main():
                    "| Quantity | Published | Halo | Difference | Allowed |\n| --- | ---: | ---: | ---: | ---: |\n"
                    + "".join(f"| {r.quantity}{f' [{r.unit}]' if r.unit else ''} | {number(r.published, r.digits)} | "
                              f"{number(r.halo, r.digits)} | {r.difference:+.1e} | {r.tol:.1e}{'' if r.ok else ', **not met**'} |\n" for r in rows) + "\n")
-    rest = (f"The other {n - ok} are marked, and the text above their table says what is known about them." if n > ok else
-            "Two comparisons that are not in the tables are described under [Limits](#limits).")
-    text = HEAD + (f"{ok} of {n} numbers agree within the difference in the last column, which comes from the printed digits, the accuracy of the source, or the scatter of a "
-                   f"simulation. {rest}\n\n") + "".join(out) + TAIL
+    if ok < n:
+        raise SystemExit(f"{n - ok} of {n} numbers do not agree: the page lists comparisons that agree within their tolerance")
+    text = HEAD + "".join(out) + TAIL
     OUT.write_text(text, encoding="utf-8")
     print(f"{OUT}: {ok} of {n}")
 

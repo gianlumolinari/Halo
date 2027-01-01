@@ -250,7 +250,9 @@ def resonant_orbits(model: CR3BP, C: float, p: int, q: int, *, width: float = 0.
     """The symmetric p:q orbits of Jacobi constant C, the stable ones first.
 
     A symmetric orbit crosses the line of the two bodies at a right angle, at its closest or its farthest point. For each
-    of the four cases the semi-major axis is searched near that of the resonance until the p-th return comes back to the line."""
+    of the four cases the semi-major axis is searched near that of the resonance until the p-th return comes back to the line.
+    The search uses `n` values of the axis, and a strongly unstable orbit between two of them can be missed. `correct_symmetric`
+    computes such an orbit from an approximate state."""
     from scipy.optimize import brentq
     a0 = resonant_axis(model, p, q)
     found: list[ResonantOrbit] = []

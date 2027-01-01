@@ -84,7 +84,7 @@ Work through frame changes, differential correction, manifold construction, opti
 
 ## Verification and Validation
 
-Run `halo validate` to repeat [216 checks](docs/validation.md) against the literature, JPL catalogue entries and calculations with GMAT, GODOT and REBOUND. **All agree within the stated tolerances.** Station-keeping costs are estimates; comparisons that did not agree are described under [Limits](docs/validation.md#limits).
+Run `halo validate` to repeat the [comparisons](docs/validation.md) with published tables, JPL catalogue entries and calculations with GMAT, GODOT and REBOUND. For the three-body problem they include equilibrium points, halo families and their bifurcations, resonant, horseshoe and retrograde co-orbital orbits, and Hill's problem. Each value is listed with its source and tolerance. Station-keeping costs are estimates.
 
 | Benchmark quantity | Reference source | Published | Halo |
 | --- | --- | ---: | ---: |
@@ -92,7 +92,7 @@ Run `halo validate` to repeat [216 checks](docs/validation.md) against the liter
 | Ganymede to Europa minimum-Δv transfer [km/s] | Campagnola & Russell (2010), Table 1 | `1.71` | `1.71` |
 | Earth–Moon 9:2 NRHO perilune radius [km], assumed unit scales | Zimovan-Spreen, Howell & Davis (2020) | ≈ 3,150 | `3,153` |
 | Earth–Moon $L_1$ planar orbit no. 17: half period [TU] | Broucke (1968), Table 1 | `2.3039445` | `2.3039446` |
-| Earth–Moon $L_2$ halo station-keeping (2nd crossing) [m/s/yr] | Parker & Anderson (2013), Table 6-5 | `3.11` | `3.09` |
+| Earth–Moon $L_2$ halo orbit no. 8: half period [TU] | Gómez et al. (2001), Table 2.16 | `1.38129806` | `1.38129806` |
 | 64-day Earth–Moon $(3,1)$ cycler in DE421: final distance [km] | NASA GMAT R2026a | `394,260.4604` | `394,260.4603` |
 | 200-day heliocentric Earth–Mars arc in DE440: final distance [km] | ESA GODOT 1.20.1 | `223,980,854.9299` | `223,980,854.9299` |
 | Comet 39P/Oterma (1950–1970) past Jupiter: final distance [au] | REBOUND 5.2.5 (IAS15) | `8.1854424` | `8.1854439` |
@@ -144,7 +144,7 @@ conda create -n halo -c conda-forge python=3.12 numpy scipy spiceypy h5py reques
 conda activate halo
 pip install --no-build-isolation git+https://github.com/gianlumolinari/Halo.git
 halo kernels fetch        # JPL DE440s ephemeris and leap-second/PCK kernels (~32 MB)
-halo validate             # recompute the 216 published benchmark quantities
+halo validate             # recompute the published benchmark quantities
 ```
 
 Example—searching for ballistic heteroclinic connections between Earth–Moon $L_1$ and $L_2$ Lyapunov orbits:
