@@ -290,13 +290,13 @@ class CR3BPPage(FamilyTools, Page):
         self.family_text.set_math(self._family_html(system, point, key))
 
     def choose(self, system, point, kind):
-        """Set the selectors to a family. A family that is not about `point` brings its own point."""
+        """Set the selectors to a family. A family that is not about `point` (or with `point` None) brings its own point."""
         from ..special_orbits import RENAMED
         kind = RENAMED.get(kind, kind)
         if kind in self.stored:
             system = "earth-moon"
         self.system.setCurrentText(system)
-        if kind not in S.family_choices(system, point):
+        if point not in S.family_places(system) or kind not in S.family_choices(system, point):
             point = next((p for p in S.family_places(system) if kind in S.family_choices(system, p)), None)
             if point is None:
                 raise KeyError(kind)

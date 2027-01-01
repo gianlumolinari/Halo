@@ -99,6 +99,16 @@ def test_halo_from_the_bifurcation_changes_the_theory(page):
     assert page.kind.currentData() == "halo-S" and "southern" in page.family_text.title
 
 
+@pytest.mark.parametrize("key", SO.names(periodic=True))
+def test_every_stored_family_opens_from_more_families(page, key):
+    page.special_tab.show_family(key)
+    page.special_tab.slider.setValue(3)
+    page.special_tab.b_open.click()
+    page.win.flush()
+    assert (page.point.currentText(), page.kind.currentData()) == (SO.entry(key)["point"], key)
+    assert page.fam is not None and page.member.value() == 3
+
+
 def test_legend_and_results_do_not_overlap_in_a_narrow_window(page, window):
     size = window.size()
     try:
