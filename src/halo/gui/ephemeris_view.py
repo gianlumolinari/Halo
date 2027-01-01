@@ -27,6 +27,8 @@ def ephemeris_theory(r, theme):
           "continuous in position and velocity and remains close to the periodic orbit over a finite number of revolutions.")
     T.head("1. Initial approximation in the rotating–pulsating frame")
     T.par(r"The periodic orbit is sampled at the states $(\boldsymbol{\rho}_i,\boldsymbol{\rho}'_i)$ at the nondimensional times $\tau_i$, which correspond to the epochs $t_i=t_0+\tau_i\,TU$. "
+          r"Here $TU$ is the inverse of the mean motion of the primaries. For the Earth and the Moon it is 4.348 days, from the mean sidereal month of 27.321661 days ([3], p. 257), whereas the unit of time "
+          r"that belongs to the unit of length of the CR3BP is 4.433 days. Of three values compared for an $L_2$ halo orbit in [4], section 5.3, the former gives the trajectory nearest to the periodic orbit. "
           r"Let $d$ be the instantaneous distance of the primaries, $\mathbf{b}$ the position of their barycentre, and $\mathbf{C}$ the matrix whose columns are the unit vectors along the line of the "
           "primaries, normal to it in their instantaneous orbital plane, and along their orbital angular momentum. The position in the non-rotating frame is ([2], equations 1 to 3)")
     T.eq(r"\mathbf{r}_i=\mathbf{b}+d\,\mathbf{C}\,\boldsymbol{\rho}_i")
@@ -47,8 +49,13 @@ def ephemeris_theory(r, theme):
     T.par("The number of unknowns exceeds the number of constraints, and the solution is therefore not unique. Each iteration of Newton's method applies the correction of minimum norm, which leads to a "
           "solution in the neighbourhood of the initial approximation ([1], equation 3.12):")
     T.eq(r"\delta\mathbf{X}=-J^{T}\left(JJ^{T}\right)^{-1}\mathbf{F}")
-    T.par("If the iteration does not converge, a continuation in the masses of the perturbing bodies is applied: these masses are multiplied by a factor that increases from 0 to 1 in four steps, and "
-          "the solution of each step is the initial approximation of the next one.")
+    T.head("4. Homotopy in the masses of the perturbing bodies")
+    T.par(r"If the iteration does not converge, a sequence of intermediate models is used. Let $\mathbf{f}_0$ be the vector field with the attraction of the two primaries alone and $\mathbf{f}_1$ that with all "
+          "bodies. The linear homotopy between the two is ([5], equations 11 and 12)")
+    T.eq(r"\mathbf{f}_\varepsilon=(1-\varepsilon)\,\mathbf{f}_0+\varepsilon\,\mathbf{f}_1\,,\qquad \varepsilon=0,\ \frac{1}{4},\ \frac{1}{2},\ \frac{3}{4},\ 1")
+    T.par(r"Since the equation of motion is linear in the gravitational parameters, this corresponds to the factor $\varepsilon$ in front of $\mu_k$ for all bodies other than the primaries. The problem is solved for "
+          r"each value of $\varepsilon$, and the solution is the initial approximation for the next value. Only the solution for $\varepsilon=1$ is a trajectory of the ephemeris model. The primaries follow the "
+          r"ephemeris for every value of $\varepsilon$.")
     if r is not None:
         n = len(r["patches"]["days"])
         T.head("Numerical values of this solution")
@@ -59,6 +66,9 @@ def ephemeris_theory(r, theme):
     T.head("Sources")
     T.par("[1] T. A. Pavlak, Trajectory design and orbit maintenance strategies in multi-body dynamical regimes, Ph.D. thesis, Purdue University (2013).")
     T.par("[2] D. A. Dei Tos and F. Topputo, Trajectory refinement of three-body orbits in the real solar system model, Adv. Space Res. 59 (2017), 2117–2132.")
+    T.par("[3] K. F. Wakker, Fundamentals of Astrodynamics, Delft University of Technology (2015).")
+    T.par("[4] R. R. Sanaga, B. Park and K. C. Howell, Systematic numerical transitions of cislunar trajectories across dynamical models, J. Astronaut. Sci. 73 (2026), 10.")
+    T.par("[5] N. Bradley and R. P. Russell, A continuation method for converting trajectories from patched conics to full gravity models, J. Astronaut. Sci. 61 (2014), 227–254.")
     T.par("Ephemerides: R. S. Park et al., The JPL planetary and lunar ephemerides DE440 and DE441, Astron. J. 161 (2021), 105; V. Lainey et al., NOE-5, for the moons of Jupiter; "
           "JPL Horizons for the other moons.")
     return T.html()

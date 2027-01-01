@@ -154,3 +154,65 @@ def test_residual_jacobian_matches_finite_differences_with_free_epochs():
     assert np.abs(J - Jfd).max() < 1e-6 * max(1.0, np.abs(Jfd).max())
     it = 7 * ms.N + ms.N - 1                          # epoch of the last arc
     assert np.abs(J[-4:-1, it]).max() > 1e-3          # final-position rows depend on it
+
+
+def test_epochs_follow_the_mean_motion_of_the_primaries():
+    """The unit of time of the transition against the mean angular rate of the primaries in DE440."""
+    from halo import constants as C, ephemeris_system as E, spice
+    for system, years in (("earth-moon", 18.6), ("sun-venus", 40.0), ("sun-earth", 40.0), ("sun-mars", 47.0)):
+        m = CR3BP.system(system)
+        et = np.linspace(-0.5, 0.5, 20001) * years * 365.25 * C.DAY
+        s = spice.state(m.primaries[1], et, m.primaries[0], "J2000")
+        rate = np.linalg.norm(np.cross(s[:, :3], s[:, 3:]), axis=1) / np.sum(s[:, :3]**2, axis=1)
+        assert E.time_unit(m) * rate.mean() == pytest.approx(1.0, abs=1e-3)
+    assert CR3BP.system("earth-moon").tstar / E.time_unit(CR3BP.system("earth-moon")) == pytest.approx(1.0194, abs=1e-4)
+
+
+def test_ephemeris_orbit_stays_nearer_with_the_mean_motion():
+    from halo.cislunar import get_catalog_orbit
+    from halo.workflows import _distance_from
+    o = get_catalog_orbit("L2 Halo S (medium)")
+    base, far = o.states(5001).x[:, :3], {}
+    for unit in (None, o.model.tstar):
+        d = []
+        for k in range(3):
+            r = transition(o.model, o.x0, o.period, 6, ET0 + 10 * k * 86400.0, tstar=unit)
+            assert r.converged and r.info["tstar"] == (unit or 27.321661 * 86400 / (2 * np.pi))
+            d.append(_distance_from(base, ephemeris_to_synodic(r.model, r.states, r.epochs)[:, :3]).max())
+        far[unit] = np.mean(d)
+    assert far[None] < 0.6 * far[o.model.tstar]
+
+
+def test_homotopy_for_a_path():
+    """Each factor of the masses starts from the solution of the last one; the primaries keep their masses."""
+    from halo.cislunar import get_catalog_orbit
+    from halo.shooting import HOMOTOPY, transition_path
+    o = get_catalog_orbit("Butterfly S")
+    arcs = [(o.x0, 0.0, 2 * o.period)]
+    r = transition_path(o.model, arcs, ET0, homotopy=HOMOTOPY)
+    assert r.converged and r.residuals[-1] < 1e-9 and r.model.eps == 1.0
+    assert r.info["homotopy"] == list(HOMOTOPY) and r.model.eps_bodies == ("SUN",)
+    half = transition_path(o.model, arcs, ET0, homotopy=[0.0, 0.5])
+    assert half.converged and half.model.eps == 0.5
+    alone = transition_path(o.model, arcs, ET0, bodies=("MOON",), homotopy=HOMOTOPY)      # no further body: nothing to continue
+    assert alone.converged and alone.info["homotopy"] == [1.0]
+
+
+def test_model_comparison_corrects_in_the_full_model_and_falls_back_to_the_homotopy(monkeypatch):
+    from halo import fidelity as F, shooting
+    seed = F.get_archetype_seed("Near-rectilinear halo orbit, L2 (9:2)")
+    kw = dict(models=("cr3bp", "de440", "de440_hifi"), mode="transition")
+    r = F.compare_models("earth-moon", seed["x0_syn"], 13.0, **kw)["results"]
+    assert r["de440"]["converged"] and r["de440_hifi"]["converged"]
+    # J2 and the radiation pressure change the path by little; with states in other units it had gaps of thousands of km
+    assert np.linalg.norm(r["de440"]["syn_km"][:, :3] - r["de440_hifi"]["syn_km"][:, :3], axis=1).max() < 500.0
+    first, calls = shooting.transition_path, []
+
+    def fails_at_first(*a, homotopy=None, **k):
+        out = first(*a, homotopy=homotopy, **k)
+        calls.append(homotopy)
+        out.converged = homotopy is not None
+        return out
+    monkeypatch.setattr(shooting, "transition_path", fails_at_first)
+    q = F.compare_models("earth-moon", seed["x0_syn"], 6.6, models=("cr3bp", "de440"), mode="transition")["results"]["de440"]
+    assert q["ok"] and q["converged"] and calls == [None, shooting.HOMOTOPY]

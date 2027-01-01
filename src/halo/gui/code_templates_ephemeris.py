@@ -16,7 +16,7 @@ from scipy.spatial import cKDTree
 # 1. The orbit of the CR3BP: one state on it and its period ("Animation" gives the script that finds them)
 mu = <<mu>>          # mass of <<p2_all>> over the total mass
 L = <<lstar>>        # unit of length [km]
-T_s = <<tstar>>      # unit of time of the CR3BP [s]
+T_s = <<tstar>>      # unit of time of the CR3BP [s], for the epochs: 1/mean motion of the primaries
 state = np.array(<<x0>>)
 period = <<period>>
 revs = <<revs>>                  # number of periods
@@ -241,7 +241,7 @@ addpath('mice/src/mice', 'mice/lib')          % where Mice is
 %% 1. The orbit of the CR3BP: one state on it and its period ("Animation" gives the script that finds them)
 mu = <<mu>>;         % mass of <<p2_all>> over the total mass
 L = <<lstar>>;       % unit of length [km]
-T_s = <<tstar>>;     % unit of time of the CR3BP [s]
+T_s = <<tstar>>;     % unit of time of the CR3BP [s], for the epochs: 1/mean motion of the primaries
 state = <<x0>>';
 period = <<period>>;
 revs = <<revs>>;                 % number of periods

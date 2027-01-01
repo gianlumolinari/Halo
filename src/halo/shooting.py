@@ -119,7 +119,7 @@ class MultipleShooting:
         b = propagate_batch(self.model, different[:, :6], different[:, 6], different[:, 7], stm=True, rtol=self.rtol,
                             atol=self.atol, max_steps=self.max_steps)
         which = which.reshape(len(Xs), self.N)
-        self._arcs = {self._key(X, True): type(b)(**{f: getattr(b, f)[k] for f in b.__dataclass_fields__})
+        self._arcs = {self._key(X, True): type(b)(**{f: v[k] if isinstance(v, np.ndarray) else v for f, v in vars(b).items()})
                       for X, k in zip(Xs, which)}
 
     def residual(self, X, want_jac=True):
@@ -405,18 +405,24 @@ def patch_points(model: Model, x0, t0, tf, n: int):
     return sol.x[:-1], tt[:-1], np.diff(tt)
 
 
+HOMOTOPY = (0.0, 0.25, 0.5, 0.75, 1.0)       # factors of the masses of the further bodies, when the direct correction fails
+
+
 def cr3bp_to_ephemeris(cr3bp: CR3BP, eph: EphemerisNBody, x_syn, tau, et0: float,
-                       p1: str | None = None, p2: str | None = None):
+                       p1: str | None = None, p2: str | None = None, tstar: float | None = None):
     """Map CR3BP synodic states at nondimensional times tau to the ephemeris
     model: epochs et = et0 + tau T*, states re-expressed in the inertial frame
     with the instantaneous primaries' positions (rotating basis) and their
-    instantaneous distance (length unit). Returns (states, model times)."""
+    instantaneous distance (length unit). T* is `tstar` [s], by default the
+    inverse of the mean motion of the primaries (ephemeris_system.time_unit).
+    Returns (states, model times)."""
     from . import spice
+    from .ephemeris_system import time_unit
     p1 = p1 or cr3bp.primaries[0]
     p2 = p2 or cr3bp.primaries[1]
     x_syn = np.atleast_2d(x_syn)
     tau = np.atleast_1d(tau)
-    et = et0 + tau * cr3bp.tstar
+    et = et0 + tau * (tstar or time_unit(cr3bp))
     out = np.zeros((len(tau), 6))
     for k in range(len(tau)):
         b = spice.synodic_basis(p1, p2, et[k], eph.frame)
@@ -434,9 +440,31 @@ def ephemeris_to_synodic(eph: EphemerisNBody, x, t, p1="EARTH", p2="MOON"):
                      for k in range(len(et))])
 
 
+def _correct(cr3bp, eph, states, times, durations, homotopy, tol, verbose, dv_nodes=()):
+    """Minimum-norm multiple shooting with free states, durations and epochs (first epoch fixed), for each factor of `homotopy` in turn:
+    it multiplies the masses of the bodies other than the primaries, and every solution is the initial approximation of the next one."""
+    steps = [eph.eps]
+    if homotopy is not None and len(homotopy):
+        others = tuple(b for b in eph.bodies if b not in cr3bp.primaries)
+        steps = [float(e) for e in homotopy] if others else [1.0]
+        eph.eps_bodies = eph.eps_bodies or others
+    gap = res = None
+    for e in steps:
+        eph.eps = e
+        ms = MultipleShooting(eph, states, times, durations, free_epochs=True, dv_nodes=dv_nodes, fix_first_epoch=True)
+        if gap is None:
+            gap = float(np.linalg.norm(ms.residual(ms.pack(states, durations, times), want_jac=False)[0]))
+        res = ms.solve("feasibility", tol=tol, verbose=verbose)
+        if not res.converged:
+            break
+        states, times, durations = res.states, res.epochs, res.durations
+    res.info.update(initial_gap=gap, eph=eph, homotopy=steps)
+    return res
+
+
 def transition(cr3bp: CR3BP, x0_syn, period: float, revs: int, et0: float, *, bodies=("MOON", "SUN"),
                center=None, patches_per_rev: int = 8, eph: EphemerisNBody | None = None,
-               homotopy: list | None = None, verbose=False, tol=1e-9):
+               homotopy: list | None = None, verbose=False, tol=1e-9, tstar: float | None = None):
     """Move a CR3BP (periodic) solution into the ephemeris model.
 
     The CR3BP orbit is stacked for `revs` revolutions, sampled at patch points,
@@ -444,7 +472,11 @@ def transition(cr3bp: CR3BP, x0_syn, period: float, revs: int, et0: float, *, bo
     multiple shooting with free states, durations and epochs (first epoch
     fixed). `homotopy` is an optional list of eps values for the perturbers in
     eph.eps_bodies (e.g. [0, 0.25, 0.5, 1] for the Sun), continued with the
-    previous solution as initial guess."""
+    previous solution as initial guess. `tstar` [s] relates the epochs to the
+    time of the CR3BP; the default is the inverse of the mean motion of the
+    primaries."""
+    from .ephemeris_system import time_unit
+    tstar = float(tstar or time_unit(cr3bp))
     center = center or cr3bp.primaries[0]
     n = revs * patches_per_rev
     tau_all = np.linspace(0.0, revs * period, n + 1)
@@ -452,25 +484,13 @@ def transition(cr3bp: CR3BP, x0_syn, period: float, revs: int, et0: float, *, bo
     xs_one = sol.x[:-1]
     xs = np.vstack([xs_one] * revs)
     if eph is None:
-        span = (-5.0, revs * period * cr3bp.tstar / 86400 + 5.0)
+        span = (-5.0, revs * period * tstar / 86400 + 5.0)
         eph = EphemerisNBody(center=center, bodies=tuple(bodies), et_ref=et0, lstar=cr3bp.lstar, span=span,
                              eps_bodies=tuple(b for b in bodies if b not in cr3bp.primaries))
-    states, times = cr3bp_to_ephemeris(cr3bp, eph, xs, tau_all[:-1], et0)
-    durations = np.diff(eph.tau(et0 + tau_all * cr3bp.tstar))
-    initial_gap = None
-    steps = homotopy or [eph.eps]
-    res = None
-    for e in steps:
-        eph.eps = e
-        ms = MultipleShooting(eph, states, times, durations, free_epochs=True, fix_first_epoch=True)
-        if initial_gap is None:
-            F0 = ms.residual(ms.pack(states, durations, times), want_jac=False)[0]
-            initial_gap = float(np.linalg.norm(F0))
-        res = ms.solve("feasibility", tol=tol, verbose=verbose)
-        if not res.converged:
-            break
-        states, times, durations = res.states, res.epochs, res.durations
-    res.info.update(initial_gap=initial_gap, eph=eph, cr3bp_states=xs, et0=et0, homotopy=steps)
+    states, times = cr3bp_to_ephemeris(cr3bp, eph, xs, tau_all[:-1], et0, tstar=tstar)
+    durations = np.diff(eph.tau(et0 + tau_all * tstar))
+    res = _correct(cr3bp, eph, states, times, durations, homotopy, tol, verbose)
+    res.info.update(cr3bp_states=xs, et0=et0, tstar=tstar)
     return res
 
 
@@ -490,12 +510,15 @@ def epoch_scan(cr3bp, x0_syn, period, revs, epochs, **kw):
 
 def transition_path(cr3bp: CR3BP, segments, et0: float, *, bodies=("MOON", "SUN"), center=None,
                     patch_spacing: float = 0.25, dv_times=(), eph: EphemerisNBody | None = None,
-                    tol=1e-9, verbose=False):
+                    homotopy: list | None = None, tol=1e-9, verbose=False, tstar: float | None = None):
     """Move any CR3BP path (a list of (x0, t0, tf) arcs in synodic units, e.g.
     the two manifold arcs of a connection, consecutive in time) into the
     ephemeris model. Patch points every `patch_spacing` TU; impulses allowed
     at patch points nearest to the CR3BP times in dv_times. Epochs are
-    et0 + tau T*; first epoch fixed, everything else free."""
+    et0 + tau T*; first epoch fixed, everything else free. `homotopy` and
+    `tstar` as in `transition`."""
+    from .ephemeris_system import time_unit
+    tstar = float(tstar or time_unit(cr3bp))
     center = center or cr3bp.primaries[0]
     xs, taus = [], []
     for x0, t0, tf in segments:
@@ -508,14 +531,11 @@ def transition_path(cr3bp: CR3BP, segments, et0: float, *, bodies=("MOON", "SUN"
     xs = np.vstack(xs + [last[None, :]])
     taus = np.concatenate(taus + [[segments[-1][2]]])
     if eph is None:
-        span = (-5.0, (taus[-1] - taus[0]) * cr3bp.tstar / 86400 + 5.0)
+        span = (-5.0, (taus[-1] - taus[0]) * tstar / 86400 + 5.0)
         eph = EphemerisNBody(center=center, bodies=tuple(bodies), et_ref=et0, lstar=cr3bp.lstar, span=span,
                              eps_bodies=tuple(b for b in bodies if b not in cr3bp.primaries))
-    states, times = cr3bp_to_ephemeris(cr3bp, eph, xs, taus - taus[0], et0)
+    states, times = cr3bp_to_ephemeris(cr3bp, eph, xs, taus - taus[0], et0, tstar=tstar)
     dv_nodes = sorted({int(np.argmin(np.abs(taus - t))) for t in dv_times} - {0, len(taus) - 1})
-    ms = MultipleShooting(eph, states[:-1], times[:-1], np.diff(times), free_epochs=True, dv_nodes=dv_nodes,
-                          fix_first_epoch=True)
-    F0 = ms.residual(ms.pack(ms.x0, ms.T0, ms.t0), want_jac=False)[0]
-    res = ms.solve("feasibility", tol=tol, verbose=verbose)
-    res.info.update(initial_gap=float(np.linalg.norm(F0)), eph=eph, cr3bp_states=xs, taus=taus, dv_nodes=dv_nodes)
+    res = _correct(cr3bp, eph, states[:-1], times[:-1], np.diff(times), homotopy, tol, verbose, dv_nodes)
+    res.info.update(cr3bp_states=xs, taus=taus, dv_nodes=dv_nodes, et0=et0, tstar=tstar)
     return res

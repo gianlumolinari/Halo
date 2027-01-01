@@ -90,6 +90,9 @@ CR3BP_SYSTEMS = {
                        primaries=("EARTH", "MOON")),
 }
 
+# Mean sidereal month [days of 86400 s] (K. F. Wakker, Fundamentals of Astrodynamics, TU Delft (2015), p. 257)
+SIDEREAL_MONTH = 27.321661
+
 # Bicircular problem, Earth-Moon rotating frame (Simo et al. 1995 values)
 BCP_EARTH_MOON = dict(ms=328900.5614, a_s=388.811143, omega_s=-0.925195985520347)
 

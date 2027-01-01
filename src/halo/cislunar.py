@@ -28,7 +28,7 @@ from .models import CR3BP, EphemerisNBody
 from .propagate import propagate
 
 T_SYNODIC_MOON_DAYS = 29.530588853
-T_SIDEREAL_MOON_DAYS = 27.321661
+T_SIDEREAL_MOON_DAYS = C.SIDEREAL_MONTH
 SYNODIC_MONTH = 2.0 * math.pi * T_SYNODIC_MOON_DAYS / T_SIDEREAL_MOON_DAYS     # in the unit of time of the three-body problem
 R_MOON = 1737.4
 R_EARTH = 6378.1366
@@ -219,11 +219,12 @@ def eclipse_phasing_scan(po: cr3bp.PeriodicOrbit, et0: float, *, years: float = 
                          n_phases: int = 18, step_hours: float = 2.0) -> dict:
     """Sweep initial orbit phase over ``years`` and measure total/max Earth & Moon eclipse duration."""
     from . import spice
+    from .ephemeris_system import time_unit
     spice.load_default()
     m = po.model
-    T_s = po.period * m.tstar
+    T_s = po.period * time_unit(m)
     sol = po.states(400)
-    t_orb = sol.t * m.tstar
+    t_orb = sol.t * time_unit(m)
     x_orb = sol.x
 
     dt_s = step_hours * 3600.0
@@ -290,9 +291,10 @@ def stack_ephemeris(po: cr3bp.PeriodicOrbit, et0: float, *, revs: int = 4,
     """Stack ``revs`` revolutions of ``po`` into a continuous Earth–Moon–Sun DE440 N-body trajectory
     using minimum-norm multiple shooting (position continuity; reports residual Δv)."""
     from . import spice
+    from .ephemeris_system import time_unit
     spice.load_default()
     m = po.model
-    T_s = po.period * m.tstar
+    T_s = po.period * time_unit(m)
     N = revs * nodes_per_rev + 1
     ts = et0 + np.linspace(0.0, revs * T_s, N)
     sol_orb = po.states(400)

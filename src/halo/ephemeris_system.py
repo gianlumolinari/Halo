@@ -50,6 +50,17 @@ NOE5_SPAN = (631152000.0 + 2 * 86400.0, 1577880000.0 - 2 * 86400.0)      # 2020 
 _loaded: dict[str, tuple[float, float]] = {}
 
 
+def time_unit(m) -> float:
+    """Seconds per unit of time of a CR3BP when its orbits are placed in an ephemeris: the inverse of the mean motion of the primaries.
+
+    For the Earth and the Moon this is the sidereal month over 2 pi, 4.348 days. The `tstar` of the model, 4.433 days, belongs to the unit
+    of length of the JPL catalogue (389,703 km), which is longer than the mean distance of the Moon; with it an orbit falls behind the Moon
+    by 2 % of every revolution. For the other systems of this module `tstar` agrees with the ephemerides to better than 0.1 %."""
+    if tuple(p.upper() for p in m.primaries) == ("EARTH", "MOON"):
+        return C.SIDEREAL_MONTH * C.DAY / (2 * np.pi)
+    return float(m.tstar)
+
+
 def from_horizons(system, et0=NOE5_SPAN[0], et1=NOE5_SPAN[1]) -> bool:
     """True when the positions of the moon have to come from JPL Horizons."""
     c = SYSTEMS[system]["center"]
@@ -154,7 +165,7 @@ def model(system, cr3bp, et0, days):
     kw = {}
     if c in OBLATENESS:
         j2, radius = OBLATENESS[c]
-        pole = np.array(sp.pxform(f"IAU_{c}", "J2000", float(et0)))[2]
+        pole = np.array(sp.pxform(f"IAU_{c}", "J2000", float(et0)))[:, 2]          # the z axis of the body, in J2000
         kw = dict(j2=j2, j2_radius=radius, pole=tuple(pole))
     turn = 2 * np.pi * cr3bp.tstar / C.DAY
     margin = max(5.0, 0.05 * days) if c not in CENTRES else max(1.0, 0.02 * days)

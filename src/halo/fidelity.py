@@ -4,7 +4,9 @@ BCR4BP, the DE440 ephemeris, and DE440 with J2 and sunlight pressure.
 compare_models(mode="open_loop"): the same initial state in every model; distance
     and velocity difference from a reference model, change of the Jacobi constant.
 compare_models(mode="transition"): the trajectory is corrected in each model by
-    multiple shooting, without burns; residual and distance.
+    multiple shooting, without burns; residual and distance. If the direct
+    correction in the ephemeris does not converge, the masses of the bodies
+    other than the primaries are increased from 0 to 1.
 sweep_model_parameter: one parameter of the ER3BP or BCR4BP over a range.
 """
 from __future__ import annotations
@@ -17,6 +19,7 @@ import numpy as np
 
 from . import constants as C
 from . import cr3bp, spice
+from .ephemeris_system import time_unit
 from .models import BCP, CR3BP, ER3BP, EphemerisNBody, TwoBody
 from .propagate import propagate
 from .time import Epoch
@@ -101,19 +104,19 @@ def _archetype_seed(arch: MissionArchetype) -> tuple[CR3BP, np.ndarray, float]:
     m = CR3BP.system(arch.system)
     if arch.seed_kind == "state":
         x0 = np.asarray(arch.seed_data[:6], float)
-        per_d = float(arch.seed_data[6]) * m.tstar / C.DAY if len(arch.seed_data) > 6 else arch.duration_days
+        per_d = float(arch.seed_data[6]) * time_unit(m) / C.DAY if len(arch.seed_data) > 6 else arch.duration_days
         return m, x0, per_d
     if arch.seed_kind == "halo":
         L, branch, target_C = arch.seed_data
         ly = cr3bp.lyapunov_family(m, L, n=80)
         fam = cr3bp.halo_family(m, L, from_family=ly, branch=branch, n=50)
         po = fam.at_jacobi(float(target_C)) if target_C is not None else fam[min(18, len(fam) - 1)]
-        return m, po.x0.copy(), float(po.period * m.tstar / C.DAY)
+        return m, po.x0.copy(), float(po.period * time_unit(m) / C.DAY)
     if arch.seed_kind == "lyapunov":
         L, target_C = arch.seed_data
         fam = cr3bp.lyapunov_family(m, L, n=40)
         po = fam.at_jacobi(float(target_C))
-        return m, po.x0.copy(), float(po.period * m.tstar / C.DAY)
+        return m, po.x0.copy(), float(po.period * time_unit(m) / C.DAY)
     if arch.seed_kind == "llo":
         alt_km, inc_deg = float(arch.seed_data[0]), float(arch.seed_data[1])
         r2 = (C.RADIUS.get(m.primaries[1], 1737.4) + alt_km) / m.lstar
@@ -372,44 +375,38 @@ def _run_ephem(m: CR3BP, system: str, x0_syn: np.ndarray, tau_grid: np.ndarray, 
                hifi: bool = False, srp_am: float = 0.02, mode: str = "open_loop",
                cr3bp_ref: np.ndarray | None = None) -> tuple[np.ndarray, dict]:
     """Propagate (or multiple-shoot transition) in DE440 or DE440 + J2 + SRP."""
-    from .shooting import ephemeris_to_synodic, transition_path
+    from .shooting import HOMOTOPY, ephemeris_to_synodic, transition_path
 
     cfg = _EPHEM_CFG.get(system.lower())
     if cfg is None:
         raise ValueError(f"DE440 ephemeris comparison requires a SPICE-covered system (not {system!r})")
     p1, p2 = m.primaries
-    dur_days = float(tau_grid[-1] * m.tstar / C.DAY)
+    unit = time_unit(m)
+    dur_days = float(tau_grid[-1] * unit / C.DAY)
     j2 = cfg["j2"] if hifi else 0.0
     srp_k = float(1.3 * srp_am * C.SRP_FLUX_1AU) if hifi else 0.0
     meta = dict(converged=True, iterations=0, residual=0.0, transition_dv_ms=0.0)
+    eph = EphemerisNBody(center=cfg["center"], bodies=cfg["bodies"], et_ref=et0, lstar=m.lstar, tstar=m.tstar,
+                         span=(-5.0, dur_days + 5.0), j2=j2, j2_radius=cfg["j2_radius"], srp_k=srp_k,
+                         eps_bodies=tuple(b for b in cfg["bodies"] if b not in m.primaries))
+    eph.ensure()
 
     if mode == "transition" and cr3bp_ref is not None:
         n_seg = max(6, min(18, int(round(dur_days / 2.0)) + 2))
         idx_seg = np.linspace(0, len(tau_grid) - 1, n_seg + 1, dtype=int)
         segs = [(cr3bp_ref[idx_seg[k]], float(tau_grid[idx_seg[k]]), float(tau_grid[idx_seg[k + 1]]))
                 for k in range(n_seg)]
-        res = transition_path(m, segs, et0, bodies=cfg["bodies"], center=cfg["center"])
+        res = transition_path(m, segs, et0, eph=eph)
         if not res.converged:
-            res = transition_path(m, segs, et0, bodies=cfg["bodies"], center=cfg["center"],
-                                  homotopy=[0.0, 0.5, 1.0])
-        eph = res.info["eph"]
-        if hifi and (j2 > 0.0 or srp_k > 0.0):
-            # Re-propagate transitioned initial states or re-run with J2/SRP
-            eph_hi = EphemerisNBody(center=cfg["center"], bodies=cfg["bodies"], et_ref=et0,
-                                    lstar=m.lstar, tstar=m.tstar, span=(-3.0, dur_days + 5.0),
-                                    j2=j2, j2_radius=cfg["j2_radius"], srp_k=srp_k)
-            eph_hi.ensure()
-            eph_use = eph_hi
-        else:
-            eph_use = eph
+            res = transition_path(m, segs, et0, eph=eph, homotopy=HOMOTOPY)
         # Sample transitioned segments onto dense common time grid
         ts_all, xs_all = [], []
         for k in range(len(res.states)):
             t0k, t1k = float(res.epochs[k]), float(res.epochs[k] + res.durations[k])
             tk = np.linspace(t0k, t1k, max(16, len(tau_grid) // max(1, len(res.states)) + 2))
-            sk = propagate(eph_use, res.states[k], t0k, t1k, t_eval=tk, rtol=1e-11, atol=1e-11)
-            syn_k = ephemeris_to_synodic(eph_use, sk.x, sk.t, p1, p2)
-            t_rel = (eph_use.et(sk.t) - et0) / m.tstar
+            sk = propagate(eph, res.states[k], t0k, t1k, t_eval=tk, rtol=1e-11, atol=1e-11)
+            syn_k = ephemeris_to_synodic(eph, sk.x, sk.t, p1, p2)
+            t_rel = (eph.et(sk.t) - et0) / unit
             if k > 0:
                 t_rel, syn_k = t_rel[1:], syn_k[1:]
             ts_all.append(t_rel)
@@ -424,16 +421,12 @@ def _run_ephem(m: CR3BP, system: str, x0_syn: np.ndarray, tau_grid: np.ndarray, 
         return x_interp, meta
 
     # Open-loop ballistic propagation from the exact initial physical synodic state
-    eph = EphemerisNBody(center=cfg["center"], bodies=cfg["bodies"], et_ref=et0,
-                         lstar=m.lstar, tstar=m.tstar, span=(-3.0, dur_days + 5.0),
-                         j2=j2, j2_radius=cfg["j2_radius"], srp_k=srp_k)
-    eph.ensure()
     x0_j2k = spice.synodic_to_inertial(x0_syn, et0, p1, p2, "J2000")
     # synodic_to_inertial returns state centered on p1 in J2000
     if cfg["center"].upper() != p1.upper():
         x0_j2k = x0_j2k + spice.state(p1, et0, cfg["center"], "J2000")
     x0_nd = eph.from_dim(x0_j2k)
-    t_eval_eph = eph.tau(et0 + tau_grid * m.tstar)
+    t_eval_eph = eph.tau(et0 + tau_grid * unit)
     sol = propagate(eph, x0_nd, float(t_eval_eph[0]), float(t_eval_eph[-1]),
                     t_eval=t_eval_eph, rtol=1e-11, atol=1e-11)
     syn = ephemeris_to_synodic(eph, sol.x, sol.t, p1, p2)
@@ -484,9 +477,9 @@ def compare_models(
     nu0_rad = ang["nu0_rad"] if sync_epoch else float(np.radians(nu0_deg))
     th_s0_rad = ang["theta_s0_rad"] if sync_epoch else float(np.radians(theta_s0_deg))
 
-    tau_end = float(duration_days) * C.DAY / m.tstar
+    tau_end = float(duration_days) * C.DAY / time_unit(m)
     tau_grid = np.linspace(0.0, tau_end, int(max(40, n_samples)))
-    t_days = tau_grid * m.tstar / C.DAY
+    t_days = tau_grid * time_unit(m) / C.DAY
 
     # Always compute CR3BP first as baseline / reference seed
     req_list = [k for k in MODEL_ORDER if k in models]
@@ -653,7 +646,7 @@ def sweep_model_parameter(
     m = CR3BP.system(sys_key)
     x0 = np.asarray(x0_syn, float)[:6]
     e_nom = C.SYSTEM_ECCENTRICITY.get(sys_key, 0.05) if e is None else float(e)
-    tau_end = float(duration_days) * C.DAY / m.tstar
+    tau_end = float(duration_days) * C.DAY / time_unit(m)
     tau_grid = np.linspace(0.0, tau_end, 220)
     X_cr = propagate(m, x0, 0.0, tau_end, t_eval=tau_grid, rtol=1e-11, atol=1e-11).x
     r2_km = C.RADIUS.get(m.primaries[1], 0.0)

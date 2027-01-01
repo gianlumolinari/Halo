@@ -85,9 +85,11 @@ class Ephem:
     @classmethod
     def from_cr3bp(cls, model, samples, et0, center="MOON"):
         """CR3BP samples (N, 7: tau, state) mapped to inertial J2000 at
-        et = et0 + tau T*, relative to `center`."""
+        et = et0 + tau T*, relative to `center`; T* is the inverse of the
+        mean motion of the primaries."""
+        from .ephemeris_system import time_unit
         tau = samples[:, 0]
-        et = et0 + tau * model.tstar
+        et = et0 + tau * time_unit(model)
         p1, p2 = model.primaries
         X = np.array([spice.synodic_to_inertial(samples[k, 1:7], et[k], p1, p2, "J2000", center=p1)
                       for k in range(len(et))])
@@ -125,12 +127,16 @@ class GroundTarget:
 # ------------------------------------------------------------ constraints
 # Each returns g(et_array) -> array; access where g >= 0. Angles in degrees.
 
+def _elevation_deg(rho, n):
+    """Angle [deg] of the directions rho (n, 3) above the planes with the unit normals n; rounding at the zenith must not leave [-1, 1]."""
+    return np.degrees(np.arcsin(np.clip(np.einsum("ij,ij->i", rho, n) / np.linalg.norm(rho, axis=1), -1.0, 1.0)))
+
+
 def elevation(target: GroundTarget, eph: Ephem, min_deg=0.0):
     def g(et):
         r_t, n = target.position(et)
         rho = eph(et)[:, :3] - r_t
-        el = np.degrees(np.arcsin(np.einsum("ij,ij->i", rho, n) / np.linalg.norm(rho, axis=1)))
-        return el - min_deg
+        return _elevation_deg(rho, n) - min_deg
     return g
 
 
@@ -150,7 +156,8 @@ def line_of_sight(p_from, p_to, radius):
     def g(et):
         a, b = p_from(et), p_to(et)
         d = b - a
-        s = np.clip(-np.einsum("ij,ij->i", a, d) / np.einsum("ij,ij->i", d, d), 0, 1)
+        dd = np.einsum("ij,ij->i", d, d)
+        s = np.clip(-np.einsum("ij,ij->i", a, d) / np.where(dd > 0.0, dd, 1.0), 0, 1)       # both ends at one point: that point
         closest = a + s[:, None] * d
         return np.linalg.norm(closest, axis=1) - radius
     return g
@@ -168,7 +175,7 @@ def sun_elevation_at(target: GroundTarget, min_deg=0.0):
     def g(et):
         r_t, n = target.position(et)
         s = spice.position("SUN", np.atleast_1d(et), target.body, "J2000") - r_t
-        return np.degrees(np.arcsin(np.einsum("ij,ij->i", s, n) / np.linalg.norm(s, axis=1))) - min_deg
+        return _elevation_deg(s, n) - min_deg
     return g
 
 
@@ -205,7 +212,7 @@ def body_position(name, center="MOON"):
 
 
 def access_windows(constraints, et0, et1, step=60.0, xtol=1e-3):
-    """Windows [(start, stop)] where every g_k(t) >= 0 on [et0, et1]."""
+    """Windows [(start, stop)] where every g_k(t) >= 0 on [et0, et1]. A moment at which a condition only touches zero is not a window."""
     grid = np.arange(et0, et1, step)
     grid = np.append(grid, et1)
     G = np.min(np.vstack([g(grid) for g in constraints]), axis=0)
@@ -213,21 +220,20 @@ def access_windows(constraints, et0, et1, step=60.0, xtol=1e-3):
     def gmin(t):
         return float(min(g(np.array([t]))[0] for g in constraints))
 
-    edges = []
-    for k in np.nonzero(np.sign(G[:-1]) != np.sign(G[1:]))[0]:
-        if G[k] == 0:
-            edges.append(grid[k])
-            continue
-        edges.append(brentq(gmin, grid[k], grid[k + 1], xtol=xtol))
-    windows, inside, start = [], G[0] >= 0, et0
-    for e in edges:
-        if inside:
+    # an edge lies between two points of the grid of which one is inside (g >= 0) and the other is not
+    within = G >= 0
+    windows, start = [], et0
+    for k in np.nonzero(within[:-1] != within[1:])[0]:
+        a, b = float(grid[k]), float(grid[k + 1])
+        ga, gb = gmin(a), gmin(b)
+        e = float(brentq(gmin, a, b, xtol=xtol)) if ga * gb < 0 else (a if abs(ga) <= abs(gb) else b)
+        if within[k]:
             windows.append((start, e))
         else:
             start = e
-        inside = not inside
-    if inside:
+    if within[-1]:
         windows.append((start, et1))
+    windows = [w for w in windows if w[1] > w[0]]
     return windows
 
 
@@ -302,7 +308,7 @@ def grid_coverage(ephs, et0, et1, lats, lons, body="MOON", min_el=10.0, step=300
             vis = np.zeros(len(t), bool)
             for p in pos:
                 rho = p - rt
-                el = np.degrees(np.arcsin(np.einsum("ij,ij->i", rho, n) / np.linalg.norm(rho, axis=1)))
+                el = _elevation_deg(rho, n)
                 vis |= el >= min_el
             pct[i, j] = 100 * vis.mean()
             run, best = 0, 0
